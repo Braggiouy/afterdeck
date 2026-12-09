@@ -35,6 +35,8 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Music widget corners are rounded from the first frame (no square corners while the artwork fades in)
 - [ ] Launcher and Running Apps show the real app icons; URL tiles show the site icon; an unknown app keeps its lettered tile
 - [ ] Calendar: events appear with their calendar colours; times match the Mac's time zone
+- [ ] WhatsApp: Open brings WhatsApp forward on the Mac; a favourite chat opens that conversation
+- [ ] Shortcuts: tiles list the Shortcuts in the Afterdeck folder; tapping one runs it and shows a checkmark
 - [ ] Next Meeting: counts down to the next event; Join appears two minutes before and opens the link on the Mac
 - [ ] Edit mode: opening Pages and Display doesn't flicker or freeze (iPad 3)
 - [ ] Focus switch: the first flip offers to set up the Shortcuts; after adding them it turns Do Not Disturb on and off
@@ -48,7 +50,6 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Mac controls: slider changes volume; Mute toggles; Lock locks the Mac; Screen off sleeps the display
 - [ ] Launcher: app buttons open apps, URL buttons open in the Mac's default browser
 - [ ] Macros: the example macros run; an error shows in a toast
-- [ ] Notes: typing saves (reload to check); the keyboard doesn't break the layout; text survives a page change
 - [ ] Checklist: add (button and Return key), tick, delete, Clear done; survives a reload
 
 ## Resilience

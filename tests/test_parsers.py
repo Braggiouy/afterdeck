@@ -30,14 +30,6 @@ utun0      1380  <Link#15>                         100     0      70000      100
 en1        1500  <Link#7>                           10     0       1000       20     0       2000     0
 """
 
-PS = """  PID  %CPU %MEM COMM
-    1   0.1  0.1 launchd
-  321  25,5  2.0 Google Chrome Helper
-  400   3.0  1.5 Spotify
-  bad   x    y   junk
-"""
-
-
 class ParserTests(unittest.TestCase):
     def test_top_uses_last_sample(self):
         self.assertEqual(macos.parse_top_cpu(TOP), 20.0)
@@ -57,10 +49,6 @@ class ParserTests(unittest.TestCase):
     def test_netstat_sums_physical_interfaces_once(self):
         self.assertEqual(macos.parse_netstat(NETSTAT), (9001000, 1002000))
 
-    def test_ps_sorts_by_cpu_and_handles_comma_decimals(self):
-        rows = macos.parse_ps(PS, 2)
-        self.assertEqual([r['name'] for r in rows], ['Google Chrome Helper', 'Spotify'])
-        self.assertEqual(rows[0]['cpu'], 25.5)
 
 
 if __name__ == '__main__':

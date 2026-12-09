@@ -367,9 +367,6 @@ input, textarea, select {
 .ring-sub { font-size: 12px; color: rgba(235, 235, 245, 0.4); }
 .net { padding: 10px 0; font-size: 15px; font-weight: 500; }
 .net-item svg { margin-right: 6px; }
-.top-item { min-height: 34px; font-size: 14px; }
-.top-item:after { left: 0; }
-.top-cpu { width: 60px; text-align: right; color: rgba(235, 235, 245, 0.6); }
 
 /* Spotify / Now Playing */
 .np-bg {
@@ -455,9 +452,6 @@ input, textarea, select {
 .tile svg { position: absolute; top: 12px; left: 12px; }
 .tile-name { position: absolute; left: 12px; right: 12px; bottom: 11px; font-size: 15px; font-weight: 600; line-height: 1.2; }
 
-/* Notes */
-.notes-title { margin-bottom: 8px; font-size: 22px; font-weight: 700; color: #ffd60a; }
-.notes-text { resize: none; font-size: 17px; line-height: 1.45; }
 
 /* Checklist (Reminders style) */
 .rem-title { font-size: 24px; font-weight: 700; color: #0a84ff; }
@@ -674,7 +668,7 @@ input, textarea, select {
 .light { color: #000; }
 .light .glass { background-color: rgba(255, 255, 255, 0.55); border-color: rgba(255, 255, 255, 0.5); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12); }
 .light .np, .light .wx { color: #fff; }
-.light .secondary, .light .widget-title, .light .widget-msg, .light .empty-hint, .light .ring-label, .light .top-cpu,
+.light .secondary, .light .widget-title, .light .widget-msg, .light .empty-hint, .light .ring-label,
 .light .cal-day, .light .cal-time, .light .group-label, .light .group-footer, .light .round-label, .light .clock-date,
 .light .notif-meta, .light .notif-body, .light .cell input, .light .cell select { color: rgba(60, 60, 67, 0.6); }
 .light .tertiary, .light .ring-sub, .light .rem-check, .light .rem-del, .light .rem-item.done .rem-text,
@@ -700,7 +694,6 @@ input, textarea, select {
 .light #notif-banner .notif, .light .toast { background: rgba(255, 255, 255, 0.96); color: #000; }
 .light .sheet, .light .alert { background: rgba(242, 242, 247, 0.98); }
 .light .group { background: #fff; }
-.light .notes-title { color: #d9a400; }
 
 /* Next meeting */
 .next-meet { -webkit-box-align: center; align-items: center; }
@@ -712,3 +705,10 @@ input, textarea, select {
 .next-btn.join { background: #30d158; color: #fff; }
 .widget-hint { font-size: 13px; line-height: 1.35; color: rgba(235, 235, 245, 0.45); }
 .light .next-when, .light .widget-hint, .light .next-btn[disabled] { color: rgba(60, 60, 67, 0.6); }
+
+/* WhatsApp */
+.wa-head { margin-bottom: 6px; -webkit-box-align: center; align-items: center; }
+.wa-head .widget-title { margin: 0 0 0 10px; }
+.wa-logo { width: 30px; height: 30px; border-radius: 7px; background-color: #25d366; font-weight: 700; }
+.wa-chat { width: 100%; text-align: left; font-size: 16px; -webkit-box-align: center; align-items: center; }
+.wa-avatar { width: 32px; height: 32px; margin-right: 12px; border-radius: 16px; background: #25d366; color: #fff; font-weight: 600; }

@@ -229,7 +229,44 @@ def open_url(url):
 def open_app(name):
     if not isinstance(name, str) or not name.strip():
         raise ActionError('Missing app name')
+    if '/' in name or name.strip().startswith('.'):
+        raise ActionError('Use the app name, not a path')
     run(['open', '-a', name.strip()])
+
+
+# --- WhatsApp and Shortcuts ------------------------------------------------
+
+def open_whatsapp(phone=None):
+    """Bring WhatsApp forward on the Mac, or open the chat with a phone number (with country code)."""
+    if not phone:
+        run(['open', '-b', 'net.whatsapp.WhatsApp'])
+        return
+    digits = re.sub(r'[\s()+.-]', '', str(phone))
+    if not re.match(r'^\d{6,15}$', digits):
+        raise ActionError('Use the full number with its country code, e.g. +44 7700 900123')
+    run(['open', 'whatsapp://send?phone=' + digits])
+
+
+# A Shortcut can run shell scripts, so only those the owner puts in this folder are offered to the iPad.
+SHORTCUTS_FOLDER = 'Afterdeck'
+SHORTCUT_LINE = re.compile(r'^(.*) \(([0-9A-F-]{36})\)$', re.I)
+
+
+def list_shortcuts():
+    found = []
+    for line in run(['shortcuts', 'list', '--folder-name', SHORTCUTS_FOLDER, '--show-identifiers']).splitlines():
+        match = SHORTCUT_LINE.match(line.strip())
+        if match:
+            found.append({'name': match.group(1), 'id': match.group(2)})
+    return sorted(found, key=lambda s: s['name'].lower())
+
+
+def run_shortcut(shortcut_id):
+    shortcut = next((s for s in list_shortcuts() if s['id'] == shortcut_id), None)
+    if not shortcut:
+        raise ActionError('Only Shortcuts in the "%s" folder can be run' % SHORTCUTS_FOLDER)
+    run(['shortcuts', 'run', shortcut['id']], timeout=60)
+    return shortcut['name']
 
 
 APPS_SCRIPT = '''

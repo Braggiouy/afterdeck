@@ -1,7 +1,9 @@
 """Real icons as PNG: apps rendered by macOS itself, websites from their own touch icon or favicon."""
 import hashlib
+import ipaddress
 import os
 import re
+import socket
 import urllib.parse
 import urllib.request
 
@@ -44,9 +46,33 @@ def find_app(name):
     raise LookupError('No app named %s' % name)
 
 
+def _check_host(url):
+    """Refuse the Mac itself: its local-only services must not be reachable through the icon fetcher."""
+    if not re.match(r'^https?://', url):
+        raise ValueError('Only http(s) icons')
+    try:
+        infos = socket.getaddrinfo(urllib.parse.urlsplit(url).hostname, None)
+    except (OSError, UnicodeError):
+        raise ValueError('Unknown host')
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0].split('%')[0])
+        if ip.is_loopback or ip.is_link_local or ip.is_unspecified:
+            raise ValueError('Icons are not fetched from this Mac')
+
+
+class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _check_host(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_opener = urllib.request.build_opener(_CheckedRedirects)
+
+
 def _get(url, limit):
+    _check_host(url)
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 Afterdeck'})
-    with urllib.request.urlopen(req, timeout=6) as resp:
+    with _opener.open(req, timeout=6) as resp:
         return resp.read(limit)
 
 

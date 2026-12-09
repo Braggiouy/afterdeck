@@ -10,19 +10,15 @@
   LD.registerWidget({
     type: 'stats',
     name: 'System Stats',
-    size: { w: 2, h: 4 },
+    size: { w: 2, h: 3 },
     refresh: 0, // live
     permissions: ['stats'],
-    settings: [
-      { key: 'topCount', label: 'Top Processes', type: 'select', 'default': 5, options: [
-        { value: 0, label: 'Hide' }, { value: 3, label: '3' }, { value: 5, label: '5' }, { value: 8, label: '8' }
-      ] }
-    ],
+    settings: [],
     create: function (ctx) {
       var root = LD.el('div', 'col fill');
       var title = LD.el('div', 'widget-title ellipsis', 'Mac');
-      // Rings fill the width, but must leave room for the title, labels, network row and process list.
-      var reserved = 28 + 2 * 58 + (ctx.size.h > 2 ? 44 + (ctx.settings.topCount || 0) * 34 : 0);
+      // Rings fill the width, but must leave room for the title, labels and network row.
+      var reserved = 28 + 2 * 58 + (ctx.size.h > 2 ? 44 : 0);
       var size = Math.max(54, Math.min(112, Math.floor((ctx.el.clientWidth - 32) / 2) - 18,
         Math.floor((ctx.el.clientHeight - reserved) / 2)));
       var cpu = LD.ring('#0a84ff', size, 'CPU');
@@ -34,7 +30,6 @@
       var net = LD.el('div', 'row net between');
       var down = LD.el('span');
       var up = LD.el('span');
-      var top = LD.el('div', 'list grow');
       var downItem = LD.el('div', 'row net-item');
       var upItem = LD.el('div', 'row net-item');
 
@@ -52,7 +47,6 @@
       root.appendChild(row1);
       if (ctx.size.h > 1) { root.appendChild(row2); }
       if (ctx.size.h > 2) { root.appendChild(net); }
-      if (ctx.settings.topCount && ctx.size.h > 2) { root.appendChild(top); }
       ctx.el.appendChild(root);
 
       function show(d) {
@@ -65,13 +59,6 @@
         if (b) { battery.set(b.percent, b.percent + '%', b.state); }
         down.textContent = d.network ? LD.formatBytes(d.network.rx) + '/s' : '\u2013';
         up.textContent = d.network ? LD.formatBytes(d.network.tx) + '/s' : '\u2013';
-        LD.clear(top);
-        LD.each((d.top || []).slice(0, ctx.settings.topCount), function (p) {
-          var row = LD.el('div', 'list-item row top-item');
-          row.appendChild(LD.el('div', 'grow ellipsis', p.name));
-          row.appendChild(LD.el('div', 'top-cpu', p.cpu.toFixed(1) + '%'));
-          top.appendChild(row);
-        });
       }
 
       ctx.subscribe('stats', function (d) {

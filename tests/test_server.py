@@ -1,13 +1,15 @@
 import json
 import os
+import socket
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
 from unittest import mock
 
-from agent import actions, events
+from agent import __main__ as main, actions, events, network
 from agent.config import Store, load_config
 from agent.server import App, make_server
 
@@ -51,6 +53,20 @@ class ServerTests(unittest.TestCase):
         except urllib.error.HTTPError as e:
             with e:
                 return e.code, e.read()
+
+    def test_config_is_private_to_the_owner(self):
+        self.assertEqual(os.stat(self.tmp.name).st_mode & 0o777, 0o700)
+        self.assertEqual(os.stat(os.path.join(self.tmp.name, 'config.json')).st_mode & 0o777, 0o600)
+
+    def test_negative_content_length_is_refused(self):
+        import http.client
+        conn = http.client.HTTPConnection(*self.server.server_address[:2], timeout=5)
+        conn.putrequest('POST', '/api/notify')
+        conn.putheader('X-Token', self.config['token'])
+        conn.putheader('Content-Length', '-1')
+        conn.endheaders()
+        self.assertEqual(conn.getresponse().status, 400)
+        conn.close()
 
     def test_token_is_generated_and_persisted(self):
         self.assertEqual(len(self.config['token']), 10)
@@ -149,6 +165,42 @@ class ServerTests(unittest.TestCase):
 
     def test_unknown_route(self):
         self.assertEqual(self.request('GET', '/api/nope')[0], 404)
+
+
+
+class TrustedNetworkTests(unittest.TestCase):
+    def test_port_is_closed_off_trusted_networks(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        store = Store(tmp.name)
+        config = load_config(store)
+        app = App(config, store, FakeStats(), os.path.join(ROOT, 'web'), [])
+        with socket.socket() as s:
+            s.bind(('127.0.0.1', 0))
+            port = s.getsockname()[1]
+        state = {'trusted': True}
+
+        def reachable():
+            for _ in range(40):
+                try:
+                    socket.create_connection(('127.0.0.1', port), timeout=1).close()
+                    return True
+                except OSError:
+                    time.sleep(0.05)
+            return False
+
+        with mock.patch.object(network, 'is_trusted', lambda c: state['trusted']), \
+                mock.patch.object(main, 'NETWORK_CHECK_SECONDS', 0.05):
+            threading.Thread(target=main.serve_on_trusted_networks, args=(app, config, '127.0.0.1', port), daemon=True).start()
+            self.assertTrue(reachable())
+            state['trusted'] = False
+            time.sleep(0.5)
+            self.assertTrue(app.paused)
+            with self.assertRaises(OSError):
+                socket.create_connection(('127.0.0.1', port), timeout=1).close()
+            state['trusted'] = True
+            self.assertTrue(reachable())
+            self.assertFalse(app.paused)
 
 
 if __name__ == '__main__':

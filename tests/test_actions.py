@@ -38,6 +38,16 @@ class IconTest(unittest.TestCase):
             with self.assertRaises(actions.ActionError):
                 icons.find_app(name)
 
+    def test_icons_are_never_fetched_from_this_mac(self):
+        for url in ('http://127.0.0.1:8765/', 'http://localhost:5000/x', 'http://[::1]/', 'ftp://example.com/'):
+            with self.assertRaises(ValueError):
+                icons._check_host(url)
+
+    def test_apps_open_by_name_only(self):
+        for name in ('/tmp/evil.app', '../evil', '.hidden'):
+            with self.assertRaises(actions.ActionError):
+                actions.open_app(name)
+
     def test_image_sniffing(self):
         self.assertEqual(actions.image_type(b'\x89PNG\r\n'), 'image/png')
         self.assertEqual(actions.image_type(b'\x00\x00\x01\x00'), 'image/x-icon')
@@ -61,6 +71,13 @@ class EventsTest(unittest.TestCase):
         self.assertRegex(data['events'][0]['from'], r'^\d\d:\d\d$')
         self.assertEqual(data['events'][0]['link'], 'https://teams.microsoft.com/l/meetup-join/19%3a1')
         self.assertIn('now', events.get_events(1))  # also when served from the cache
+
+
+class MeetingLinkTest(unittest.TestCase):
+    def test_only_real_meeting_domains_count(self):
+        self.assertEqual(events.MEETING_LINK.search('see https://us02web.zoom.us/j/123 ').group(0), 'https://us02web.zoom.us/j/123')
+        self.assertIsNone(events.MEETING_LINK.search('https://evilzoom.us/j/1'))
+        self.assertIsNone(events.MEETING_LINK.search('https://zoom.us.evil.com/j/1'))
 
 
 class HubTest(unittest.TestCase):

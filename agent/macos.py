@@ -12,9 +12,9 @@ class CommandError(Exception):
     """A macOS command failed or could not run."""
 
 
-def run(args, timeout=10):
+def run(args, timeout=10, input=None):
     try:
-        proc = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        proc = subprocess.run(args, capture_output=True, text=True, timeout=timeout, input=input)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise CommandError(str(e))
     if proc.returncode != 0:
@@ -81,25 +81,6 @@ def parse_netstat(text):
         rx += int(ibytes)
         tx += int(obytes)
     return rx, tx
-
-
-def parse_ps(text, limit):
-    rows = []
-    for line in text.splitlines()[1:]:
-        parts = line.split(None, 3)
-        if len(parts) < 4:
-            continue
-        try:
-            rows.append({
-                'pid': int(parts[0]),
-                'cpu': float(parts[1].replace(',', '.')),
-                'mem': float(parts[2].replace(',', '.')),
-                'name': parts[3].strip(),
-            })
-        except ValueError:
-            continue
-    rows.sort(key=lambda r: r['cpu'], reverse=True)
-    return rows[:limit]
 
 
 def sysctl_int(name):
@@ -184,7 +165,6 @@ class StatsCollector:
             'disk': disk_usage(),
             'battery': self._safe(lambda: parse_pmset(run(['pmset', '-g', 'batt']))),
             'network': self._safe(self._network),
-            'top': self._safe(lambda: parse_ps(run(['ps', '-Aceo', 'pid,pcpu,pmem,comm']), 8)),
         }
         with self._lock:
             self._data = data

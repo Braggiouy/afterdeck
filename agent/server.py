@@ -42,6 +42,7 @@ class App:
         self.templates = templates
         self.verbose = verbose
         self.data_lock = threading.Lock()
+        self.paused = False  # set while the Mac is on an untrusted network
         self.icons = IconCache(store.base_dir)
         self.hub = Hub()
         self.notifications = Notifications(self.hub, config, stats)
@@ -220,6 +221,10 @@ ROUTES = {
     ('POST', '/api/notifications'): ('notifications', notifications_change),
     ('POST', '/api/notify'): ('notifications', lambda app, q, b: app.notifications.add(
         b.get('title'), b.get('body'), b.get('app'))),
+    ('POST', '/api/whatsapp'): ('whatsapp', lambda app, q, b: actions.open_whatsapp(b.get('phone')) or {'ok': True}),
+    ('GET', '/api/shortcuts'): ('shortcuts', lambda app, q, b: {
+        'shortcuts': actions.list_shortcuts(), 'folder': actions.SHORTCUTS_FOLDER}),
+    ('POST', '/api/shortcuts/run'): ('shortcuts', lambda app, q, b: {'name': actions.run_shortcut(b.get('id'))}),
     ('POST', '/api/power'): ('power', power),
     ('POST', '/api/open'): ('open', open_target),
     ('GET', '/api/macros'): ('macros', lambda app, q, b: {
@@ -246,6 +251,9 @@ class Handler(BaseHTTPRequestHandler):
         self._handle('POST')
 
     def _handle(self, method):
+        if self.server.app.paused:
+            self.close_connection = True  # an open keep-alive connection must not outlive the pause
+            return
         url = urlparse(self.path)
         if not url.path.startswith('/api/'):
             if method != 'GET':
@@ -292,7 +300,7 @@ class Handler(BaseHTTPRequestHandler):
         q = app.hub.subscribe(topics)
         try:
             self.wfile.write(b'retry: 3000\n\n')
-            while True:
+            while not app.paused:
                 try:
                     topic, text = q.get(timeout=15)
                     message = 'event: %s\ndata: %s\n\n' % (topic, text)
@@ -306,7 +314,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _read_body(self):
         length = int(self.headers.get('Content-Length') or 0)
-        if length > MAX_BODY:
+        if length < 0 or length > MAX_BODY:
             raise ValueError('Request body too large')
         body = json.loads(self.rfile.read(length) or b'null')
         if not isinstance(body, dict):
@@ -332,6 +340,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type', ctype)
         self.send_header('Content-Length', str(len(data)))
         self.send_header('Cache-Control', cache)
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('X-Frame-Options', 'DENY')
+        self.send_header('Referrer-Policy', 'no-referrer')
         self.end_headers()
         self.wfile.write(data)
 

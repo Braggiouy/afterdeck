@@ -22,6 +22,8 @@ DEFAULT_PERMISSIONS = {
     'meeting': True,
     'reminders': True,
     'notifications': True,
+    'whatsapp': True,
+    'shortcuts': True,
 }
 
 EXAMPLE_MACROS = [
@@ -50,6 +52,7 @@ class Store:
     def __init__(self, base_dir):
         self.base_dir = base_dir
         os.makedirs(base_dir, exist_ok=True)
+        os.chmod(base_dir, 0o700)  # holds the token, the log and the layout: owner only
         self._lock = threading.Lock()
 
     def _path(self, name):
@@ -66,7 +69,7 @@ class Store:
         path = self._path(name)
         tmp = path + '.tmp'
         with self._lock:
-            with open(tmp, 'w', encoding='utf-8') as f:
+            with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w', encoding='utf-8') as f:
                 json.dump(data, f, indent=2)
             os.replace(tmp, path)
 

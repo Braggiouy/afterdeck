@@ -53,7 +53,7 @@ Rules:
 - Only widgets on the visible page are created and polled. Every page change and every save in edit mode rebuilds them,
   so keep state on the agent, not in the widget.
 - Use the UI kit in `core.js`: `LD.icon` (SF Symbols-style glyphs), `LD.ring`, `LD.slider`, `LD.toggle`, `LD.segmented`,
-  `LD.sheet`, `LD.alert`/`LD.confirm`, `LD.toast`, `LD.tint` (app-icon gradients), `LD.realIcon` (real app or site icon), `LD.locate` (current place), `LD.formatBytes`. The widget box
+  `LD.sheet`, `LD.alert`/`LD.confirm`, `LD.toast`, `LD.tint` (app-icon gradients), `LD.realIcon` (real app or site icon), `LD.actionTile` (Shortcuts-style tile that runs something), `LD.locate` (current place), `LD.formatBytes`. The widget box
   is already frosted glass; to give a widget its own background (like Weather), cover it with a child element.
 - If a widget needs new data from the Mac, add a route in `agent/server.py`. Guard it with a permission, and add
   that permission's default to `agent/config.py`.

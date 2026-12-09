@@ -439,6 +439,29 @@
     };
   };
 
+  var TILE_COLORS = [['#ff6b6b', '#e03e52'], ['#5e9bff', '#3a63e0'], ['#ffb347', '#f07b1d'], ['#4cd98a', '#20a35f'],
+    ['#b18cff', '#7b4fe0'], ['#5ad8e6', '#1e9fc0']];
+
+  /** Shortcuts-app style tile; run(done) does the work and calls done(err), then a checkmark flashes. */
+  LD.actionTile = function (name, index, run) {
+    var wrap = LD.el('div', 'tile-wrap');
+    var c = TILE_COLORS[index % TILE_COLORS.length];
+    var tile = LD.button(LD.icon('bolt', 24), 'tile', function () {
+      run(function (err) {
+        if (err) {
+          LD.toast(err);
+          return;
+        }
+        tile.replaceChild(LD.icon('check', 24), tile.firstChild);
+        setTimeout(function () { tile.replaceChild(LD.icon('bolt', 24), tile.firstChild); }, 1500);
+      });
+    });
+    tile.style.backgroundImage = 'linear-gradient(to bottom right, ' + c[0] + ', ' + c[1] + ')';
+    tile.appendChild(LD.el('div', 'tile-name', name));
+    wrap.appendChild(tile);
+    return wrap;
+  };
+
   /** iOS notification card: app icon, app name, time, title, body; onDismiss adds a close button. */
   LD.notificationCard = function (n, onDismiss) {
     var card = LD.el('div', 'notif row');

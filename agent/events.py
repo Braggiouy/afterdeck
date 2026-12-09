@@ -52,7 +52,7 @@ function run() {
 '''
 
 # Video-call links, searched in the event's URL, location and notes.
-MEETING_LINK = re.compile(r'https://[\w.-]*(?:zoom\.us|teams\.microsoft\.com|teams\.live\.com|meet\.google\.com|webex\.com)/[^\s<>"\'\])]+')
+MEETING_LINK = re.compile(r'https://(?:[\w-]+\.)*(?:zoom\.us|teams\.microsoft\.com|teams\.live\.com|meet\.google\.com|webex\.com)/[^\s<>"\'\])]+')
 
 CACHE_SECONDS = 60
 _cache = {}

@@ -48,7 +48,7 @@ Inspired by [phonebox](https://github.com/ersinkoc/phonebox), which does the sam
   - **Calendar**: today's and upcoming events from every account in the Mac's Calendar (iCloud, Google, Exchange…)
   - **Next Meeting**: a countdown to your next meeting; two minutes before it starts, **Upcoming** turns into **Join**,
     which opens the Zoom, Teams, Google Meet or Webex link on the Mac. Only links found in the calendar event can be opened.
-  - **System stats**: CPU, memory, disk, battery, network, top processes
+  - **System stats**: CPU, memory, disk, battery, network
   - **Running apps**: with their real icons; force quit, with a confirmation step
   - **Now Playing**: Spotify or Apple Music, whichever is playing, with the player's logo, album art, live progress, controls and volume
   - **Mac controls**: volume, mute, lock screen, screen off, sleep
@@ -56,7 +56,10 @@ Inspired by [phonebox](https://github.com/ersinkoc/phonebox), which does the sam
   - **Notifications**: a notification centre with a Focus switch; new notifications also slide in as banners
   - **Launcher**: open apps (shown with their real icons) or URLs (shown with the site's own icon)
   - **Macros**: sequences of steps defined on the Mac
-  - **Notes**, and **Reminders**: kept by Afterdeck or synced with a list in Apple Reminders
+  - **Shortcuts**: run the Mac's Shortcuts, including HomeKit scenes, from tiles. Only the ones in a Shortcuts folder named **Afterdeck** are offered,
+    because a Shortcut can run shell scripts
+  - **WhatsApp**: open WhatsApp, or a favourite chat, on the Mac. WhatsApp has no API, so messages and unread counts can't be shown
+  - **Reminders**: kept by Afterdeck or synced with a list in Apple Reminders
 - Tap the clock or weather to change its city, or switch on **Use Current Location**.
 - Live updates: music, volume, microphone, system stats and notifications are pushed by the Mac the moment they change
   (server-sent events, which Safari has supported since iOS 4), so controls react instantly and the iPad polls less.
@@ -138,8 +141,9 @@ The first time a feature needs one of these, macOS asks the app that runs the ag
   "permissions": {
     "stats": true, "weather": true, "music": true, "calendar": true, "processes": true, "processes.kill": true,
     "volume": true, "power": true, "open": true, "macros": true, "notes": true, "meeting": true,
-    "reminders": true, "notifications": true
+    "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true
   },
+  "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}],
   "macros": [
     {"id": "focus", "name": "Focus mode", "steps": [
       {"action": "music", "value": "playpause"},
@@ -153,9 +157,10 @@ The first time a feature needs one of these, macOS asks the app that runs the ag
 - **macros**: each step's `action` is one of `volume` (0–100), `mute` (true/false), `music` (`playpause` / `next` / `previous`, sent to whichever player is active),
   `open_app`, `open_url`, `lock`, `display_sleep`, `wait` (seconds, up to 10), `applescript` or `shell`.
   Macros can only be defined in this file, never from the iPad.
+- **trusted_networks**: added by `--trust` (see Security). Remove it to listen on every network again.
 - To change the token, delete the `token` line and restart the agent. Then open the new URL on the iPad.
 
-Command-line options: `python3 -m agent --port 9000 --verbose`. Set `AFTERDECK_HOME` to use a different config folder.
+Command-line options: `python3 -m agent --port 9000 --verbose`, `--trust NAME`, `--notify TITLE --body TEXT`, `--install`, `--uninstall`. Set `AFTERDECK_HOME` to use a different config folder.
 
 ### Notifications
 
@@ -219,10 +224,25 @@ What the iPad can and can't do:
 - It can only call the actions listed in `permissions`. It can't run arbitrary commands: macros, which may contain
   shell or AppleScript steps, are defined only in `config.json` on the Mac. Force quit only accepts apps from the running-apps list.
 - It reads the Mac's stats, calendar events, reminders and notes, and can change what the widgets change.
+- It opens things on the Mac only in checked forms: apps by name (not by path), http(s) links, meeting links found in your
+  calendar events, WhatsApp chats by phone number, and Shortcuts from the **Afterdeck** folder.
+- Site icons are never fetched from the Mac itself, so services that listen only on the Mac stay unreachable.
+- The page tells Safari not to send its address, which holds the token, to other sites (such as album-art servers).
+- `~/.afterdeck`, with the token, the layout and the log, is readable only by your macOS user.
 - The agent never opens ports on your router, and nothing is reachable from the internet unless you forward the port yourself.
 
+### Trusted networks only
+
 If you start the agent at login (`--install`), it also runs when your Mac joins other networks, such as a café or an office.
-On untrusted networks, stop it (`launchctl bootout gui/$(id -u)/com.afterdeck.agent`) or switch off the permissions you don't need.
+To stop that, run this once while on your home network (and again on any other network you trust):
+
+```sh
+python3 -m agent --trust Home
+```
+
+From then on the agent listens only on trusted networks. Elsewhere it closes its port within 10 seconds and ends open connections,
+and opens it again when you're back. A network is recognised by its router's hardware address, as macOS itself does:
+reading the Wi-Fi name would need Location Services. Remove `trusted_networks` from `config.json` to listen everywhere again.
 To change the token, see Configuration above.
 
 ## Development
@@ -240,7 +260,7 @@ To write a widget, see [docs/widgets.md](docs/widgets.md). To regenerate the wal
 
 ```
 agent/          Mac agent (stdlib only): server.py routes and event stream, live.py, macos.py stats, actions.py,
-                weather.py, events.py, reminders.py, notifications.py, icons.py
+                weather.py, events.py, reminders.py, notifications.py, icons.py, network.py
 agent/templates.json   starter pages
 web/            what the iPad loads: index.html, css/, js/core.js, js/app.js, js/widgets/*.js
 tests/          python3 -m unittest
@@ -248,7 +268,6 @@ tests/          python3 -m unittest
 
 ## Roadmap
 
-- Run only on trusted Wi-Fi networks, automatically
 - More widgets: other music players, Home Assistant, clipboard, timers
 
 ## License
