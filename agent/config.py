@@ -23,6 +23,7 @@ DEFAULT_PERMISSIONS = {
     'notifications': True,
     'whatsapp': True,
     'shortcuts': True,
+    'github': True,
 }
 
 class Store:

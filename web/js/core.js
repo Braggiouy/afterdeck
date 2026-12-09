@@ -341,6 +341,10 @@
     chat: [fill('M12 3.5c-4.9 0-8.5 3.4-8.5 7.7 0 2.2 1 4.2 2.6 5.6l-.6 3.7 4-1.8c.8.2 1.6.3 2.5.3 4.9 0 8.5-3.4 8.5-7.8S16.9 3.5 12 3.5z')],
     sliders: [stroke('M4 7.5h16M4 16.5h16'), ['circle', { cx: 9, cy: 7.5, r: 2.8, fill: 'currentColor' }],
       ['circle', { cx: 15, cy: 16.5, r: 2.8, fill: 'currentColor' }]],
+    pullRequest: [['circle', { cx: 6, cy: 5.5, r: 2.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }],
+      ['circle', { cx: 6, cy: 18.5, r: 2.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }],
+      ['circle', { cx: 18, cy: 18.5, r: 2.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }],
+      stroke('M6 7.8v8.4M18 16.2V9.5a3 3 0 0 0-3-3h-3.5M13.5 4l-2.5 2.5 2.5 2.5')],
     checklist: [stroke('M3.8 6.5l1.6 1.6 2.9-3M3.8 12.5l1.6 1.6 2.9-3M3.8 18.5l1.6 1.6 2.9-3M11.5 7h8.5M11.5 13h8.5M11.5 19h8.5')],
     xmarkCircle: [['circle', { cx: 12, cy: 12, r: 10, fill: 'currentColor' }],
       ['path', { d: 'M8.5 8.5l7 7M15.5 8.5l-7 7', fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round' }]]

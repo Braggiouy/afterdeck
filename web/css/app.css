@@ -648,6 +648,17 @@ input, textarea, select {
 .notif-close { width: 30px; height: 30px; margin: -4px -6px 0 4px; color: rgba(235, 235, 245, 0.5); }
 .notif-close svg { margin: 0 auto; }
 .notif-focus { margin-bottom: 10px; font-size: 16px; }
+
+.gh-section { margin: 10px 0 2px; font-size: 13px; font-weight: 600; color: rgba(235, 235, 245, 0.6); }
+.gh-section:first-child { margin-top: 0; }
+.gh-pr { min-height: 48px; }
+.gh-pr.list-item:after { left: 22px; }
+.gh-dot { width: 10px; height: 10px; margin-right: 12px; border-radius: 5px; background: rgba(235, 235, 245, 0.3); }
+.gh-dot.success { background: #30d158; }
+.gh-dot.failure { background: #ff453a; }
+.gh-dot.pending { background: #ff9f0a; }
+.gh-dot.draft { background: transparent; border: 2px solid rgba(235, 235, 245, 0.45); }
+.gh-title { margin-top: 1px; font-size: 15px; }
 #notif-banner {
   position: fixed;
   top: 12px;
@@ -669,7 +680,7 @@ input, textarea, select {
 .light .np, .light .wx { color: #fff; }
 .light .widget-title, .light .widget-msg, .light .empty-hint, .light .ring-label,
 .light .cal-day, .light .cal-time, .light .group-label, .light .group-footer, .light .round-label, .light .clock-date,
-.light .notif-meta, .light .notif-body, .light .cell input, .light .cell select { color: rgba(60, 60, 67, 0.6); }
+.light .gh-section, .light .notif-meta, .light .notif-body, .light .cell input, .light .cell select { color: rgba(60, 60, 67, 0.6); }
 .light .tertiary, .light .ring-sub, .light .rem-check, .light .rem-del, .light .rem-item.done .rem-text,
 .light .notif-close { color: rgba(60, 60, 67, 0.3); }
 .light ::-webkit-input-placeholder { color: rgba(60, 60, 67, 0.3); }

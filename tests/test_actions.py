@@ -4,7 +4,8 @@ import time
 import unittest
 from unittest import mock
 
-from agent import actions, events, icons
+from agent import actions, events, github, icons
+from agent.macos import CommandError
 from agent.live import Hub
 
 
@@ -130,6 +131,34 @@ class NotificationsTest(unittest.TestCase):
         centre.check()
         self.assertEqual(len(centre.snapshot()['items']), 2)
 
+
+def _pr(number, state=None, draft=False):
+    rollup = {'state': state} if state else None
+    return {'number': number, 'title': 'PR %d' % number, 'url': 'https://github.com/o/r/pull/%d' % number,
+            'isDraft': draft, 'repository': {'nameWithOwner': 'o/r'},
+            'commits': {'nodes': [{'commit': {'statusCheckRollup': rollup}}]}}
+
+
+class GithubTests(unittest.TestCase):
+    def test_parse_maps_check_states(self):
+        reply = {'data': {'mine': {'nodes': [_pr(1, 'SUCCESS'), _pr(2, 'ERROR'), _pr(3, draft=True), {}]},
+                          'review': {'nodes': [_pr(4, 'EXPECTED')]}}}
+        pulls = github.parse(json.dumps(reply))
+        self.assertEqual([p['checks'] for p in pulls['mine']], ['success', 'failure', None])
+        self.assertTrue(pulls['mine'][2]['draft'])
+        self.assertEqual(pulls['review'][0], {'repo': 'o/r', 'number': 4, 'title': 'PR 4',
+                                              'url': 'https://github.com/o/r/pull/4', 'draft': False, 'checks': 'pending'})
+
+    def test_missing_gh_is_explained(self):
+        with mock.patch.object(github.shutil, 'which', return_value=None):
+            with self.assertRaisesRegex(actions.ActionError, 'brew install gh'):
+                github.get_pulls()
+
+    def test_signed_out_gh_is_explained(self):
+        error = CommandError('To get started with GitHub CLI, please run:  gh auth login')
+        with mock.patch.object(github, '_gh', return_value='gh'), mock.patch.object(github, 'run', side_effect=error):
+            with self.assertRaisesRegex(actions.ActionError, 'Sign in to GitHub'):
+                github.get_pulls()
 
 if __name__ == '__main__':
     unittest.main()
