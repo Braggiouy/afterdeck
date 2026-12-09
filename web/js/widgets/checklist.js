@@ -8,7 +8,11 @@
     refresh: 30,
     permissions: ['notes'],
     settings: [
-      { key: 'title', label: 'List Name', type: 'text', 'default': 'To Do' }
+      { key: 'source', label: 'Source', type: 'select', 'default': 'local', options: [
+        { value: 'local', label: 'Afterdeck' }, { value: 'reminders', label: 'Apple Reminders' }
+      ] },
+      { key: 'title', label: 'Afterdeck List Name', type: 'text', 'default': 'To Do' },
+      { key: 'list', label: 'Reminders List', type: 'text', 'default': '', placeholder: 'Default list' }
     ],
     create: function (ctx) {
       var root = LD.el('div', 'col fill');
@@ -19,10 +23,12 @@
       var input = LD.el('input', 'grow');
       var items = [];
       var saving = false;
+      var apple = ctx.settings.source === 'reminders';
+      var title = LD.el('div', 'rem-title ellipsis', apple ? 'Reminders' : ctx.settings.title);
 
       input.type = 'text';
       input.placeholder = 'New Reminder';
-      head.appendChild(LD.el('div', 'rem-title ellipsis', ctx.settings.title));
+      head.appendChild(title);
       head.appendChild(right);
       addRow.appendChild(LD.button(LD.icon('plus', 22), 'row center', add));
       addRow.appendChild(input);
@@ -41,9 +47,29 @@
           input.focus();
           return;
         }
-        items.push({ text: text, done: false });
         input.value = '';
+        if (apple) {
+          send({ action: 'add', text: text });
+          return;
+        }
+        items.push({ text: text, done: false });
         changed();
+      }
+
+      // Apple Reminders: the Mac applies the change and replies with the updated list.
+      function send(body) {
+        body.list = ctx.settings.list || '';
+        saving = true;
+        ctx.api('POST', '/api/reminders', body, function (err, data) {
+          saving = false;
+          if (err) { LD.toast(err); } else { showReminders(data); }
+        });
+      }
+
+      function showReminders(data) {
+        title.textContent = data.list;
+        items = data.items.map(function (r) { return { id: r.id, text: r.text, done: false }; });
+        render();
       }
 
       function changed() {
@@ -70,14 +96,25 @@
         LD.each(items, function (item, i) {
           var row = LD.el('div', 'list-item row rem-item' + (item.done ? ' done' : ''));
           var toggle = function () {
+            if (apple) {
+              if (item.done) { return; } // completed reminders leave the list, as in the Reminders app
+              item.done = true;
+              render();
+              send({ action: 'complete', id: item.id });
+              return;
+            }
             item.done = !item.done;
             changed();
           };
           row.appendChild(LD.button(LD.icon(item.done ? 'checkCircle' : 'circle', 24), 'rem-check row' + (item.done ? ' done' : ''), toggle));
           var text = LD.el('div', 'rem-text grow', item.text);
-          text.addEventListener('click', toggle, false);
+          LD.onTap(text, toggle);
           row.appendChild(text);
           row.appendChild(LD.button(LD.icon('xmark', 16), 'rem-del row center', function () {
+            if (apple) {
+              send({ action: 'delete', id: item.id });
+              return;
+            }
             items.splice(i, 1);
             changed();
           }));
@@ -90,6 +127,18 @@
         refresh: function (done) {
           if (saving || document.activeElement === input) {
             done();
+            return;
+          }
+          if (apple) {
+            ctx.api('GET', '/api/reminders?list=' + encodeURIComponent(ctx.settings.list || ''), null, function (err, data) {
+              if (err) {
+                LD.clear(list);
+                list.appendChild(LD.el('div', 'widget-msg', err));
+              } else if (!saving) {
+                showReminders(data);
+              }
+              done();
+            });
             return;
           }
           ctx.api('GET', '/api/data?id=' + ctx.id, null, function (err, data) {

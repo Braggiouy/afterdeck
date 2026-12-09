@@ -19,6 +19,9 @@ DEFAULT_PERMISSIONS = {
     'open': True,
     'macros': True,
     'notes': True,
+    'meeting': True,
+    'reminders': True,
+    'notifications': True,
 }
 
 EXAMPLE_MACROS = [

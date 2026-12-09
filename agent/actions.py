@@ -88,10 +88,20 @@ def _player_status(player):
     }
 
 
+def _installed(player):
+    return any(os.path.isdir(os.path.join(d, player + '.app')) for d in ('/Applications', '/System/Applications'))
+
+
 def music_status():
     """The playing player, else a paused one, else the first one open."""
     rank = {'playing': 0, 'paused': 1, 'stopped': 2, 'closed': 3}
-    best = min((_player_status(p) for p in PLAYERS), key=lambda s: rank[s['state']])
+    states = []
+    for player in PLAYERS:
+        try:
+            states.append(_player_status(player) if _installed(player) else {'state': 'closed', 'player': player})
+        except CommandError:
+            states.append({'state': 'closed', 'player': player})
+    best = min(states, key=lambda s: rank[s['state']])
     _music['player'] = best['player']
     _music['art'] = best.get('art')
     return best
@@ -144,9 +154,47 @@ def music_art(cache_dir):
 
 def get_volume():
     out = osascript('set v to get volume settings\n'
-                    'return (output volume of v as string) & tab & (output muted of v as string)')
-    level, muted = (out.split('\t') + [''])[:2]
-    return {'level': int(level) if level.isdigit() else None, 'muted': muted == 'true'}
+                    'return (output volume of v as string) & tab & (output muted of v as string) & tab & (input volume of v as string)')
+    level, muted, mic = (out.split('\t') + ['', ''])[:3]
+    return {'level': int(level) if level.isdigit() else None, 'muted': muted == 'true',
+            'mic': int(mic) if mic.isdigit() else None, 'micMuted': mic == '0'}
+
+
+_mic = {'level': 75}
+
+
+def set_mic(muted):
+    """Mutes every app's microphone by setting the input volume to 0, and restores the old level after."""
+    current = get_volume()['mic']
+    if muted:
+        if current:
+            _mic['level'] = current
+        osascript('set volume input volume 0')
+    else:
+        osascript('set volume input volume %d' % (_mic['level'] or 75))
+    return get_volume()
+
+
+# Meeting apps have no shared camera API, so we press each app's own ⌘⇧ shortcut: (app, camera key).
+MEETING_APPS = [('Microsoft Teams', 'o'), ('zoom.us', 'v'), ('Webex', 'v')]
+
+MEETING_KEY = '''
+on run argv
+  tell application (item 1 of argv) to activate
+  delay 0.3
+  tell application "System Events" to keystroke (item 2 of argv) using {command down, shift down}
+end run
+'''
+
+
+def toggle_camera():
+    running = osascript('tell application "System Events" to get name of every process whose background only is false')
+    names = [n.strip() for n in running.split(',')]
+    for app, camera_key in MEETING_APPS:
+        if app in names:
+            run(['osascript', '-e', MEETING_KEY, app, camera_key])
+            return app
+    raise ActionError('No Teams, Zoom or Webex app is running')
 
 
 def set_volume(level=None, muted=None):

@@ -100,7 +100,7 @@
       root.appendChild(range);
       if (ctx.size.h > 1) { root.appendChild(days); }
       ctx.el.appendChild(root);
-      ctx.el.addEventListener('click', ctx.openSettings, false);
+      LD.onTap(ctx.el, ctx.openSettings);
 
       function show(d) {
         var c = d.current;

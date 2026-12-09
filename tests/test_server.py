@@ -5,7 +5,9 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+from unittest import mock
 
+from agent import actions, events
 from agent.config import Store, load_config
 from agent.server import App, make_server
 
@@ -75,7 +77,7 @@ class ServerTests(unittest.TestCase):
         status, body = self.request('GET', '/api/bootstrap')
         data = json.loads(body)
         self.assertEqual(status, 200)
-        self.assertEqual([p['name'] for p in data['layout']['pages']], ['Desk', 'Control', 'Focus'])
+        self.assertEqual([p['name'] for p in data['layout']['pages']], ['Desk', 'Control', 'Work', 'Focus'])
         self.assertTrue(os.path.exists(os.path.join(self.tmp.name, 'layout.json')))
 
     def test_layout_round_trip_and_validation(self):
@@ -111,6 +113,39 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn('now', json.loads(body))
         self.assertEqual(self.request('GET', '/api/time?tz=Not/AZone')[0], 400)
+
+    def test_notification_reaches_the_event_stream(self):
+        self.config['permissions']['calendar'] = False  # keep the meeting check away from the real Calendar
+        status, _ = self.request('POST', '/api/notify', {'title': 'Hello', 'body': 'World'})
+        self.assertEqual(status, 200)
+        req = urllib.request.Request(self.base + '/api/events?topics=notifications,stats,bogus',
+                                     headers={'X-Token': self.config['token']})
+        seen = {}
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            self.assertEqual(resp.headers['Content-Type'], 'text/event-stream')
+            topic = None
+            while len(seen) < 2:
+                line = resp.readline().decode()
+                if line.startswith('event: '):
+                    topic = line[7:].strip()
+                elif line.startswith('data: '):
+                    seen[topic] = json.loads(line[6:])
+        self.assertEqual(seen['notifications']['items'][0]['title'], 'Hello')
+        self.assertEqual(seen['stats']['cpu'], 12.5)
+
+    def test_reminder_ids_are_validated(self):
+        status, body = self.request('POST', '/api/reminders', {'action': 'delete', 'id': '" & do shell script "x'})
+        self.assertEqual(status, 400)
+
+    def test_join_opens_only_links_from_the_calendar(self):
+        calendar = {'events': [{'id': 'A@1', 'title': 'Daily', 'link': 'https://meet.google.com/abc'},
+                               {'id': 'B@2', 'title': 'Lunch', 'link': None}]}
+        with mock.patch.object(events, 'get_events', return_value=calendar), \
+                mock.patch.object(actions, 'run') as run:
+            self.assertEqual(self.request('POST', '/api/meeting/join', {'id': 'A@1'})[0], 200)
+            self.assertEqual(self.request('POST', '/api/meeting/join', {'id': 'B@2'})[0], 400)
+            self.assertEqual(self.request('POST', '/api/meeting/join', {'id': 'https://evil'})[0], 400)
+        run.assert_called_once_with(['open', 'https://meet.google.com/abc'])
 
     def test_unknown_route(self):
         self.assertEqual(self.request('GET', '/api/nope')[0], 404)

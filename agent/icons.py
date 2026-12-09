@@ -83,17 +83,21 @@ class IconCache:
     def __init__(self, base_dir, size=120):
         self.dir = os.path.join(base_dir, 'icons')
         self.size = size
+        self.missing = set()  # apps not found, so a bad name doesn't run Spotlight on every request
         os.makedirs(self.dir, exist_ok=True)
 
     def get(self, app=None, url=None):
         key = ('app:' + app) if app else ('url:' + urllib.parse.urlsplit(url or '').netloc)
         path = os.path.join(self.dir, hashlib.sha1(key.encode()).hexdigest() + '.img')
+        if key in self.missing:
+            raise LookupError('No icon for %s' % (app or url))
         if not os.path.exists(path):
             if app:
                 try:
                     run(['osascript', '-l', 'JavaScript', '-e', RENDER_SCRIPT, os.path.realpath(find_app(app)), path, str(self.size)])
-                except CommandError:
-                    raise LookupError('Could not render the icon of %s' % app)
+                except (CommandError, LookupError):
+                    self.missing.add(key)
+                    raise LookupError('No icon for %s' % app)
             else:
                 data = site_icon(url)
                 with open(path, 'wb') as f:

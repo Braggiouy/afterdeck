@@ -35,7 +35,16 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Music widget corners are rounded from the first frame (no square corners while the artwork fades in)
 - [ ] Launcher and Running Apps show the real app icons; URL tiles show the site icon; an unknown app keeps its lettered tile
 - [ ] Calendar: events appear with their calendar colours; times match the Mac's time zone
+- [ ] Next Meeting: counts down to the next event; Join appears two minutes before and opens the link on the Mac
+- [ ] Edit mode: opening Pages and Display doesn't flicker or freeze (iPad 3)
+- [ ] Focus switch: the first flip offers to set up the Shortcuts; after adding them it turns Do Not Disturb on and off
 - [ ] Tapping the clock or weather opens its settings; **Use Current Location** prompts for location and then shows your city
+- [ ] Live updates: change the volume or pause music on the Mac; the iPad follows within about 2 seconds without reloading
+- [ ] Turn Wi-Fi off and on: the banner appears, then the live stream reconnects by itself
+- [ ] Meeting: mic button turns red and the Mac's input volume goes to 0; tapping again restores it
+- [ ] Notifications: `python3 -m agent --notify "Test"` shows a banner and a card; Clear empties the list
+- [ ] Reminders widget with Source = Apple Reminders: shows the list, adds, completes and deletes in Reminders on the Mac
+- [ ] Edit › Display › Appearance: Light, Dark and Auto all readable; opening Pages or Display in edit mode doesn't flicker
 - [ ] Mac controls: slider changes volume; Mute toggles; Lock locks the Mac; Screen off sleeps the display
 - [ ] Launcher: app buttons open apps, URL buttons open in the Mac's default browser
 - [ ] Macros: the example macros run; an error shows in a toast

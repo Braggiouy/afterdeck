@@ -4,6 +4,7 @@ import unittest
 from unittest import mock
 
 from agent import actions, events, icons
+from agent.live import Hub
 
 
 class MusicTest(unittest.TestCase):
@@ -48,13 +49,55 @@ class EventsTest(unittest.TestCase):
         now = time.time()
         raw = [
             {'title': 'Done', 'start': now - 7200, 'end': now - 3600, 'allDay': False},
-            {'title': 'Soon', 'start': now + 3600, 'end': now + 5400, 'allDay': False},
+            {'title': 'Soon', 'start': now + 3600, 'end': now + 5400, 'allDay': False,
+             'location': 'Room 4', 'url': '', 'key': 'K1',
+             'notes': 'Join: <https://teams.microsoft.com/l/meetup-join/19%3a1> thanks'},
         ]
+        raw[0].update(location='', url='', notes='', key='K0')
         events._cache.clear()
         with mock.patch.object(events, 'run', return_value=json.dumps(raw)):
             data = events.get_events(1)
         self.assertEqual([e['title'] for e in data['events']], ['Soon'])
         self.assertRegex(data['events'][0]['from'], r'^\d\d:\d\d$')
+        self.assertEqual(data['events'][0]['link'], 'https://teams.microsoft.com/l/meetup-join/19%3a1')
+        self.assertIn('now', events.get_events(1))  # also when served from the cache
+
+
+class HubTest(unittest.TestCase):
+    def test_new_listeners_get_the_last_state_and_only_changes_are_pushed(self):
+        hub = Hub()
+        hub.publish('music', {'state': 'paused'})
+        q = hub.subscribe(['music'])
+        self.assertEqual(q.get_nowait(), ('music', '{"state": "paused"}'))
+        hub.publish('music', {'state': 'paused'})
+        self.assertTrue(q.empty())
+        hub.publish('music', {'state': 'playing'})
+        self.assertEqual(q.get_nowait()[1], '{"state": "playing"}')
+        hub.unsubscribe(q)
+        hub.publish('music', {'state': 'paused'})
+        self.assertTrue(q.empty())
+
+
+class NotificationsTest(unittest.TestCase):
+    def test_low_battery_alerts_once(self):
+        from agent.notifications import Notifications
+
+        class Stats:
+            battery = {'percent': 10, 'state': 'discharging'}
+
+            def get(self):
+                return {'battery': self.battery}
+
+        stats = Stats()
+        centre = Notifications(Hub(), {'permissions': {'stats': True, 'calendar': False}}, stats)
+        centre.check()
+        centre.check()
+        self.assertEqual([n['title'] for n in centre.snapshot()['items']], ['Mac battery low'])
+        stats.battery = {'percent': 80, 'state': 'charging'}
+        centre.check()
+        stats.battery = {'percent': 9, 'state': 'discharging'}
+        centre.check()
+        self.assertEqual(len(centre.snapshot()['items']), 2)
 
 
 if __name__ == '__main__':

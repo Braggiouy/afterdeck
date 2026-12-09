@@ -4,7 +4,8 @@
     "widgets": [
       {"type": "clock", "x": 0, "y": 0, "w": 2, "h": 2, "settings": {}},
       {"type": "weather", "x": 2, "y": 0, "w": 2, "h": 2, "settings": {}},
-      {"type": "stats", "x": 4, "y": 0, "w": 2, "h": 4, "settings": {}},
+      {"type": "stats", "x": 4, "y": 0, "w": 2, "h": 3, "settings": {"topCount": 0}},
+      {"type": "nextmeeting", "x": 4, "y": 3, "w": 2, "h": 1, "settings": {}},
       {"type": "music", "x": 0, "y": 2, "w": 4, "h": 2, "settings": {}}
     ]
   },
@@ -15,6 +16,15 @@
       {"type": "macros", "x": 2, "y": 0, "w": 2, "h": 2, "settings": {}},
       {"type": "launcher", "x": 0, "y": 2, "w": 4, "h": 2, "settings": {}},
       {"type": "processes", "x": 4, "y": 0, "w": 2, "h": 4, "settings": {}}
+    ]
+  },
+  {
+    "name": "Work",
+    "widgets": [
+      {"type": "calendar", "x": 0, "y": 0, "w": 2, "h": 2, "settings": {}},
+      {"type": "meeting", "x": 0, "y": 2, "w": 2, "h": 2, "settings": {}},
+      {"type": "notifications", "x": 2, "y": 0, "w": 2, "h": 4, "settings": {}},
+      {"type": "checklist", "x": 4, "y": 0, "w": 2, "h": 4, "settings": {"source": "reminders"}}
     ]
   },
   {

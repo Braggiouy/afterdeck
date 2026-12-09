@@ -85,6 +85,52 @@
     }
   };
 
+  // ---- Live updates: one server-sent events stream carries every subscribed topic ----
+
+  var liveHandlers = {};
+  var liveLast = {};
+  var liveSource = null;
+  var liveTopics = '';
+  var liveTimer = null;
+
+  function connectLive() {
+    liveTimer = null;
+    var topics = [];
+    for (var t in liveHandlers) {
+      if (liveHandlers.hasOwnProperty(t) && liveHandlers[t].length) { topics.push(t); }
+    }
+    topics.sort();
+    if (topics.join(',') === liveTopics && liveSource) { return; }
+    if (liveSource) { liveSource.close(); }
+    liveSource = null;
+    liveTopics = topics.join(',');
+    if (!topics.length) { return; }
+    liveSource = new EventSource('/api/events?t=' + encodeURIComponent(LD.token) + '&topics=' + liveTopics);
+    liveSource.onopen = function () { setStatus('online'); };
+    liveSource.onerror = function () { setStatus('offline'); }; // EventSource reconnects by itself
+    LD.each(topics, function (topic) {
+      liveSource.addEventListener(topic, function (e) {
+        liveLast[topic] = JSON.parse(e.data);
+        LD.each((liveHandlers[topic] || []).slice(), function (fn) { fn(liveLast[topic]); });
+      }, false);
+    });
+  }
+
+  /** Calls fn(data) with the topic's current state and again on every change. Returns an unsubscribe function. */
+  LD.subscribe = function (topic, fn) {
+    var list = liveHandlers[topic] || (liveHandlers[topic] = []);
+    list.push(fn);
+    if (liveLast[topic]) {
+      setTimeout(function () { if (list.indexOf(fn) >= 0) { fn(liveLast[topic]); } }, 0);
+    }
+    if (!liveTimer) { liveTimer = setTimeout(connectLive, 50); }
+    return function () {
+      var i = list.indexOf(fn);
+      if (i >= 0) { list.splice(i, 1); }
+      if (!liveTimer) { liveTimer = setTimeout(connectLive, 50); }
+    };
+  };
+
   // ---- DOM helpers ----
 
   LD.el = function (tag, className, text) {
@@ -94,16 +140,45 @@
     return node;
   };
 
+  /**
+   * Tap that fires as the finger lifts. iOS 9 home-screen apps delay `click` by about 350 ms;
+   * cancelling touchend also stops that late click from landing on whatever opens underneath.
+   */
+  LD.onTap = function (el, fn) {
+    var x = 0;
+    var y = 0;
+    var moved = true;
+    el.addEventListener('touchstart', function (e) {
+      x = e.touches[0].clientX;
+      y = e.touches[0].clientY;
+      moved = e.touches.length > 1;
+    }, false);
+    el.addEventListener('touchmove', function (e) {
+      var t = e.touches[0];
+      if (Math.abs(t.clientX - x) > 10 || Math.abs(t.clientY - y) > 10) { moved = true; }
+    }, false);
+    el.addEventListener('touchend', function (e) {
+      if (moved) { return; }
+      moved = true;
+      e.preventDefault();
+      e.stopPropagation();
+      fn(e);
+    }, false);
+    el.addEventListener('click', function (e) {
+      e.stopPropagation();
+      fn(e);
+    }, false);
+  };
+
   /** Button; label may be a string or a node (e.g. an icon). */
   LD.button = function (label, className, onTap) {
     var b = LD.el('button', className || 'btn');
     b.type = 'button';
     if (typeof label === 'string') { b.textContent = label; } else if (label) { b.appendChild(label); }
-    b.addEventListener('click', function (e) {
+    LD.onTap(b, function (e) {
       e.preventDefault();
-      e.stopPropagation();
       onTap(e);
-    }, false);
+    });
     return b;
   };
 
@@ -236,6 +311,11 @@
     bolt: [fill('M13.5 2L4.8 13.4c-.3.4 0 1 .5 1h5.7l-1.4 7.1c-.1.5.6.8.9.4l8.7-11.4c.3-.4 0-1-.5-1H13L14.4 2.4c.1-.5-.6-.8-.9-.4z')],
     music: [stroke('M9 18V6.5l10-2.5v11.5'), ['circle', { cx: 6.5, cy: 18, r: 2.6, fill: 'currentColor' }],
       ['circle', { cx: 16.5, cy: 15.5, r: 2.6, fill: 'currentColor' }]],
+    mic: [fill('M12 2.8a3.2 3.2 0 0 0-3.2 3.2v5.5a3.2 3.2 0 0 0 6.4 0V6A3.2 3.2 0 0 0 12 2.8z'), stroke('M6.3 11.2a5.7 5.7 0 0 0 11.4 0M12 17v3.5M9 20.5h6')],
+    micSlash: [fill('M12 2.8a3.2 3.2 0 0 0-3.2 3.2v5.5a3.2 3.2 0 0 0 6.4 0V6A3.2 3.2 0 0 0 12 2.8z'), stroke('M6.3 11.2a5.7 5.7 0 0 0 11.4 0M12 17v3.5M9 20.5h6'),
+      stroke('M4 3.5l16 17', 2.4)],
+    video: [fill('M2.5 8a2.2 2.2 0 0 1 2.2-2.2h8.6A2.2 2.2 0 0 1 15.5 8v8a2.2 2.2 0 0 1-2.2 2.2H4.7A2.2 2.2 0 0 1 2.5 16z'), fill('M16.8 10.3l4.7-3v9.4l-4.7-3z')],
+    bell: [fill('M12 2.5a1.2 1.2 0 0 0-1.2 1.2v.6A6 6 0 0 0 6 10.2v4.3l-1.7 2.2c-.4.5 0 1.3.6 1.3h14.2c.6 0 1-.8.6-1.3L18 14.5v-4.3a6 6 0 0 0-4.8-5.9v-.6A1.2 1.2 0 0 0 12 2.5zM9.5 19.3a2.5 2.5 0 0 0 5 0z')],
     location: [fill('M20.6 3.4L3.6 10.5c-.5.2-.4.9.1 1l6.9 1.9 1.9 6.9c.1.5.8.6 1 .1l7.1-17c.2-.4-.2-.8-.6-.6z')],
     arrowDown: [stroke('M12 4.5v15M6 13.5l6 6 6-6', 2.2)],
     arrowUp: [stroke('M12 19.5v-15M6 10.5l6-6 6 6', 2.2)],
@@ -256,6 +336,21 @@
   // ---- Glass ----
 
   var wallpaper = { sharp: '', blur: '' };
+  var GLASS_TINTS = {
+    dark: 'linear-gradient(to bottom, rgba(255,255,255,0.10), rgba(0,0,0,0.14))',
+    light: 'linear-gradient(to bottom, rgba(255,255,255,0.66), rgba(255,255,255,0.52))'
+  };
+  var glassTint = GLASS_TINTS.dark;
+
+  /** Light or dark appearance, like iOS: a body class for colours plus a brighter glass tint. */
+  LD.setTheme = function (light) {
+    var cls = document.body.className.replace(/ ?\blight\b/g, '');
+    document.body.className = light ? cls + ' light' : cls;
+    if (glassTint !== GLASS_TINTS[light ? 'light' : 'dark']) {
+      glassTint = GLASS_TINTS[light ? 'light' : 'dark'];
+      LD.repaintGlass();
+    }
+  };
 
   LD.setWallpaper = function (name) {
     wallpaper.sharp = 'wallpapers/' + name + '.jpg';
@@ -271,7 +366,7 @@
     var vw = window.innerWidth;
     var vh = window.innerHeight;
     var side = Math.max(vw, vh); // wallpapers are square and drawn with background-size: cover
-    el.style.backgroundImage = 'linear-gradient(to bottom, rgba(255,255,255,0.10), rgba(0,0,0,0.14)), url(' + wallpaper.blur + ')';
+    el.style.backgroundImage = glassTint + ', url(' + wallpaper.blur + ')';
     el.style.backgroundSize = '100% 100%, ' + side + 'px ' + side + 'px';
     el.style.backgroundPosition = '0 0, ' + Math.round((vw - side) / 2 - r.left) + 'px ' + Math.round((vh - side) / 2 - r.top) + 'px';
   };
@@ -334,7 +429,33 @@
       el.className = 'switch' + (on ? ' on' : '');
       if (onChange) { onChange(on); }
     });
-    return { el: el, get: function () { return on; } };
+    return {
+      el: el,
+      get: function () { return on; },
+      set: function (v) {
+        on = !!v;
+        el.className = 'switch' + (on ? ' on' : '');
+      }
+    };
+  };
+
+  /** iOS notification card: app icon, app name, time, title, body; onDismiss adds a close button. */
+  LD.notificationCard = function (n, onDismiss) {
+    var card = LD.el('div', 'notif row');
+    var icon = LD.el('div', 'notif-icon row center');
+    var text = LD.el('div', 'grow notif-text');
+    var meta = LD.el('div', 'row between notif-meta');
+    icon.appendChild(LD.icon('bell', 18));
+    LD.realIcon(icon, { app: n.app });
+    meta.appendChild(LD.el('span', 'ellipsis', n.app.toUpperCase()));
+    meta.appendChild(LD.el('span', null, n.time));
+    text.appendChild(meta);
+    text.appendChild(LD.el('div', 'notif-title ellipsis', n.title));
+    if (n.body) { text.appendChild(LD.el('div', 'notif-body', n.body)); }
+    card.appendChild(icon);
+    card.appendChild(text);
+    if (onDismiss) { card.appendChild(LD.button(LD.icon('xmark', 14), 'notif-close row center', onDismiss)); }
+    return card;
   };
 
   /** Segmented control; options [{ value, label }]. */
@@ -401,7 +522,7 @@
     var bar = LD.el('div', 'sheet-bar row between');
     var scroll = LD.el('div', 'sheet-body');
     function close() {
-      if (backdrop.parentNode) { backdrop.parentNode.removeChild(backdrop); }
+      hideModal(backdrop);
     }
     function cancel() {
       if (opts.onCancel) { opts.onCancel(); }
@@ -418,9 +539,21 @@
     sheet.appendChild(scroll);
     backdrop.appendChild(sheet);
     backdrop.addEventListener('click', function (e) { if (e.target === backdrop) { cancel(); } }, false);
-    document.getElementById('modal-root').appendChild(backdrop);
+    showModal(backdrop);
     return close;
   };
+
+  // While a modal is open the edit-mode jiggle pauses: animating every card under a fixed overlay makes old iPads flicker.
+  function showModal(backdrop) {
+    document.getElementById('modal-root').appendChild(backdrop);
+    document.body.className += ' modal-open';
+  }
+
+  function hideModal(backdrop) {
+    var root = document.getElementById('modal-root');
+    if (backdrop.parentNode) { root.removeChild(backdrop); }
+    if (!root.firstChild) { document.body.className = document.body.className.replace(/ modal-open/g, ''); }
+  }
 
   /** UIAlertController-style alert. actions: [{ label, style: 'cancel'|'destructive'|'default', onTap }]. */
   LD.alert = function (title, message, actions) {
@@ -431,13 +564,13 @@
     if (message) { box.appendChild(LD.el('div', 'alert-text', message)); }
     LD.each(actions || [{ label: 'OK' }], function (a) {
       row.appendChild(LD.button(a.label, 'grow' + (a.style === 'destructive' ? ' destructive' : ''), function () {
-        backdrop.parentNode.removeChild(backdrop);
+        hideModal(backdrop);
         if (a.onTap) { a.onTap(); }
       }));
     });
     box.appendChild(row);
     backdrop.appendChild(box);
-    document.getElementById('modal-root').appendChild(backdrop);
+    showModal(backdrop);
   };
 
   LD.confirm = function (title, message, okLabel, onOk) {

@@ -10,8 +10,7 @@
     type: 'music',
     name: 'Now Playing',
     size: { w: 4, h: 2 },
-    refresh: 2,
-    refreshChoices: [1, 2, 5],
+    refresh: 0, // live: the Mac pushes every change
     permissions: ['music'],
     settings: [],
     create: function (ctx) {
@@ -84,7 +83,6 @@
       function command(name) {
         ctx.api('POST', '/api/music', { command: name, player: currentPlayer }, function (err) {
           if (err) { LD.toast(err); }
-          load();
         });
       }
 
@@ -145,15 +143,11 @@
         setArt(d.art);
       }
 
-      function load(done) {
-        ctx.api('GET', '/api/music', null, function (err, data) {
-          if (err) { title.textContent = err; } else { show(data); }
-          if (done) { done(); }
-        });
-      }
+      ctx.subscribe('music', function (d) {
+        if (d.error) { title.textContent = d.error; } else { show(d); }
+      });
 
       return {
-        refresh: load,
         destroy: function () { clearInterval(ticker); }
       };
     }

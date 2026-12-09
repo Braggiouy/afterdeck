@@ -6,6 +6,7 @@ import plistlib
 import socket
 import subprocess
 import sys
+import urllib.request
 
 from . import __version__
 from .config import Store, load_config
@@ -68,6 +69,16 @@ def uninstall():
     print('Uninstalled the login agent.')
 
 
+def notify(config, port, title, body):
+    req = urllib.request.Request('http://127.0.0.1:%d/api/notify' % port, method='POST',
+                                 data=json.dumps({'title': title, 'body': body, 'app': 'Mac'}).encode(),
+                                 headers={'X-Token': config['token'], 'Content-Type': 'application/json'})
+    try:
+        urllib.request.urlopen(req, timeout=5).close()
+    except OSError as e:
+        sys.exit('Could not reach the agent on port %d: %s' % (port, e))
+
+
 def main():
     parser = argparse.ArgumentParser(description='Afterdeck Mac agent')
     parser.add_argument('--host', default='0.0.0.0', help='address to listen on (default: all)')
@@ -75,6 +86,8 @@ def main():
     parser.add_argument('--verbose', action='store_true', help='log every request')
     parser.add_argument('--install', action='store_true', help='start the agent automatically at login')
     parser.add_argument('--uninstall', action='store_true', help='stop starting the agent at login')
+    parser.add_argument('--notify', metavar='TITLE', help='show a notification on the iPad (the agent must be running)')
+    parser.add_argument('--body', default='', help='text under the --notify title')
     args = parser.parse_args()
 
     home = os.environ.get('AFTERDECK_HOME') or os.path.expanduser('~/.afterdeck')
@@ -85,6 +98,8 @@ def main():
 
     store = Store(home)
     config = load_config(store)
+    if args.notify:
+        return notify(config, args.port or config['port'], args.notify, args.body)
     with open(os.path.join(HERE, 'templates.json'), encoding='utf-8') as f:
         templates = json.load(f)
 

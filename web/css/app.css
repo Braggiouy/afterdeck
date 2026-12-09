@@ -486,6 +486,9 @@ input, textarea, select {
 }
 .editing .widget { -webkit-animation: jiggle 0.32s ease-in-out infinite; animation: jiggle 0.32s ease-in-out infinite; }
 .editing .widget:nth-child(2n) { -webkit-animation-delay: -0.16s; animation-delay: -0.16s; }
+.modal-open .editing .widget { -webkit-animation: none; animation: none; }
+/* A live blur redrawn on every jiggle frame exhausts an iPad 3's GPU and can freeze the whole device. */
+.editing .np-bg { display: none; }
 .editing .widget.dragging { z-index: 10; -webkit-animation: none; animation: none; -webkit-transform: scale(1.04); transform: scale(1.04); }
 .edit-overlay { position: absolute; top: 7px; left: 7px; right: 7px; bottom: 7px; z-index: 5; border-radius: 24px; }
 .edit-remove {
@@ -530,8 +533,8 @@ input, textarea, select {
   bottom: 0;
   z-index: 100;
   background: rgba(0, 0, 0, 0.45);
-  -webkit-animation: fade 0.2s;
-  animation: fade 0.2s;
+  -webkit-animation: fade 0.15s;
+  animation: fade 0.15s;
 }
 
 .sheet {
@@ -545,8 +548,8 @@ input, textarea, select {
   border-radius: 16px;
   background: rgba(28, 28, 30, 0.97);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-  -webkit-animation: rise 0.3s ease-out;
-  animation: rise 0.3s ease-out;
+  -webkit-animation: rise 0.2s ease-out;
+  animation: rise 0.2s ease-out;
 }
 .sheet-bar { position: relative; height: 56px; padding: 0 8px; border-bottom: 1px solid rgba(84, 84, 88, 0.5); }
 .sheet-title { position: absolute; left: 120px; right: 120px; top: 0; line-height: 56px; font-size: 17px; font-weight: 600; text-align: center; }
@@ -562,6 +565,7 @@ input, textarea, select {
 .cell:last-child:after { display: none; }
 .cell-label { margin-right: 16px; white-space: nowrap; }
 .cell input { text-align: right; color: rgba(235, 235, 245, 0.6); }
+.cell input.plain-text { color: inherit; }
 .cell select { width: auto; text-align: right; color: rgba(235, 235, 245, 0.6); direction: rtl; }
 .cell textarea { min-height: 120px; padding: 6px 0; line-height: 1.4; }
 .cell.tappable:active { background: rgba(255, 255, 255, 0.08); }
@@ -631,3 +635,80 @@ input, textarea, select {
 .cal-bar { width: 4px; margin-right: 9px; border-radius: 2px; }
 .cal-title { font-size: 15px; font-weight: 600; }
 .cal-time { margin-top: 1px; font-size: 13px; color: rgba(235, 235, 245, 0.6); }
+
+/* Meeting */
+.meet-row { -webkit-box-align: center; align-items: center; }
+.meet-cell { text-align: center; }
+.meet-btn { width: 84px; height: 84px; margin: 0 auto; border-radius: 42px; background: rgba(255, 255, 255, 0.16); color: #fff; }
+.meet-btn svg { margin: 0 auto; }
+.meet-btn.muted { background: #ff453a; }
+.meet-btn:active { opacity: 0.6; }
+
+/* Notifications: cards in the widget and the banner that slides in from the top */
+.notif { position: relative; margin-bottom: 8px; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.1); -webkit-box-align: start; align-items: flex-start; }
+.notif-icon { width: 32px; height: 32px; margin-right: 10px; border-radius: 8px; background-color: rgba(255, 255, 255, 0.18); }
+.notif-icon svg { margin: 0 auto; }
+.notif-meta { font-size: 12px; color: rgba(235, 235, 245, 0.6); }
+.notif-meta span:first-child { margin-right: 8px; }
+.notif-title { margin-top: 1px; font-size: 15px; font-weight: 600; }
+.notif-body { margin-top: 1px; font-size: 14px; line-height: 1.3; color: rgba(235, 235, 245, 0.8); }
+.notif-close { width: 30px; height: 30px; margin: -4px -6px 0 4px; color: rgba(235, 235, 245, 0.5); }
+.notif-close svg { margin: 0 auto; }
+.notif-focus { margin-bottom: 10px; font-size: 16px; }
+#notif-banner {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 105;
+  width: 440px;
+  margin-left: -220px;
+  -webkit-animation: drop 0.3s ease-out;
+  animation: drop 0.3s ease-out;
+}
+#notif-banner.hidden { display: none; }
+#notif-banner .notif { margin: 0; background: rgba(30, 30, 32, 0.95); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); }
+@-webkit-keyframes drop { from { -webkit-transform: translateY(-120px); } to { -webkit-transform: translateY(0); } }
+@keyframes drop { from { transform: translateY(-120px); } to { transform: translateY(0); } }
+
+/* ---- Light appearance (body.light); widgets drawn over artwork or sky keep white text ---- */
+.light { color: #000; }
+.light .glass { background-color: rgba(255, 255, 255, 0.55); border-color: rgba(255, 255, 255, 0.5); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12); }
+.light .np, .light .wx { color: #fff; }
+.light .secondary, .light .widget-title, .light .widget-msg, .light .empty-hint, .light .ring-label, .light .top-cpu,
+.light .cal-day, .light .cal-time, .light .group-label, .light .group-footer, .light .round-label, .light .clock-date,
+.light .notif-meta, .light .notif-body, .light .cell input, .light .cell select { color: rgba(60, 60, 67, 0.6); }
+.light .tertiary, .light .ring-sub, .light .rem-check, .light .rem-del, .light .rem-item.done .rem-text,
+.light .cell .chev, .light .notif-close { color: rgba(60, 60, 67, 0.3); }
+.light ::-webkit-input-placeholder { color: rgba(60, 60, 67, 0.3); }
+.light input, .light textarea, .light .rem-add input, .light .cell input.plain-text { color: #000; }
+.light .btn, .light .dock-btn { background: rgba(0, 0, 0, 0.06); color: #000; }
+.light .btn.plain { background: none; color: #007aff; }
+.light .btn.primary { background: #007aff; color: #fff; }
+.light .btn.danger { background: rgba(255, 59, 48, 0.12); color: #ff3b30; }
+.light .segmented { background: rgba(118, 118, 128, 0.12); }
+.light .segment { color: #000; }
+.light .segment.on { background: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12); }
+.light .switch { background: rgba(120, 120, 128, 0.16); }
+.light .switch.on { background: #34c759; }
+.light .slider { background: rgba(0, 0, 0, 0.1); }
+.light .np .slider { background: rgba(255, 255, 255, 0.25); }
+.light .round-btn, .light .meet-btn { background: rgba(0, 0, 0, 0.07); color: #000; }
+.light .round-btn.on { background: #007aff; color: #fff; }
+.light .meet-btn.muted { background: #ff3b30; color: #fff; }
+.light .list-item:after, .light .cell:after { background: rgba(60, 60, 67, 0.18); }
+.light .notif, .light .notif-icon { background-color: rgba(255, 255, 255, 0.6); }
+.light #notif-banner .notif, .light .toast { background: rgba(255, 255, 255, 0.96); color: #000; }
+.light .sheet, .light .alert { background: rgba(242, 242, 247, 0.98); }
+.light .group { background: #fff; }
+.light .notes-title { color: #d9a400; }
+
+/* Next meeting */
+.next-meet { -webkit-box-align: center; align-items: center; }
+.next-meet .cal-bar { -webkit-align-self: stretch; align-self: stretch; margin: 4px 12px 4px 0; }
+.next-text { min-width: 0; }
+.next-when { margin-bottom: 3px; font-size: 13px; color: rgba(235, 235, 245, 0.6); }
+.next-btn { margin-left: 10px; min-width: 96px; }
+.next-btn[disabled] { opacity: 1; color: rgba(235, 235, 245, 0.6); }
+.next-btn.join { background: #30d158; color: #fff; }
+.widget-hint { font-size: 13px; line-height: 1.35; color: rgba(235, 235, 245, 0.45); }
+.light .next-when, .light .widget-hint, .light .next-btn[disabled] { color: rgba(60, 60, 67, 0.6); }

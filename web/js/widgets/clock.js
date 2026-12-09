@@ -97,7 +97,7 @@
         root.appendChild(time);
       }
       ctx.el.appendChild(root);
-      ctx.el.addEventListener('click', ctx.openSettings, false);
+      LD.onTap(ctx.el, ctx.openSettings);
 
       function fetchClock() {
         nextFetch = Date.now() + 600000;

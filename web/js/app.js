@@ -5,7 +5,7 @@
   var COLS = 6;
   var ROWS = 4;
   var WALLPAPERS = ['dusk', 'ocean', 'forest', 'graphite'];
-  var DEFAULT_SETTINGS = { nightStart: 22, nightEnd: 7, dimOpacity: 0.7, pixelShift: true, wallpaper: 'dusk' };
+  var DEFAULT_SETTINGS = { nightStart: 22, nightEnd: 7, dimOpacity: 0.7, pixelShift: true, wallpaper: 'dusk', theme: 'dark', banners: true };
   // Small orbit the whole UI moves along, one step every 2 minutes.
   var SHIFTS = [[0, 0], [2, 0], [2, 2], [0, 2], [-2, 2], [-2, 0], [-2, -2], [0, -2], [2, -2]];
   var TAP_SLOP = 10;
@@ -29,6 +29,10 @@
   var dockEl = document.getElementById('dock');
   var bannerEl = document.getElementById('banner');
   var dimEl = document.getElementById('dim');
+  var notifEl = document.getElementById('notif-banner');
+  var notifSeen = null; // highest notification id already known, so reconnecting never replays old ones
+  var notifTimer = null;
+  var notifOff = null;
 
   function uid(prefix) {
     return prefix + Date.now().toString(36) + Math.floor(Math.random() * 1679616).toString(36);
@@ -68,6 +72,11 @@
       LD.setWallpaper(layout.settings.wallpaper);
       render();
       applyDim();
+      watchNotifications();
+      // A web page can't hide Safari's bars itself; only a Home Screen web app opens full screen.
+      if (window.navigator.standalone === false) {
+        LD.alert('Open Full Screen', 'Tap Share, then \u201CAdd to Home Screen\u201D. Open Afterdeck from that icon and Safari\u2019s bars go away.');
+      }
     });
   }
 
@@ -164,10 +173,11 @@
       body.appendChild(LD.el('div', 'widget-msg', def.name + ' is turned off in the agent\'s config.json.'));
       return;
     }
-    var inst = { def: def, settings: settingsFor(def, w), timer: null, alive: true, view: null };
+    var inst = { def: def, settings: settingsFor(def, w), timer: null, alive: true, view: null, subs: [] };
     try {
       inst.view = def.create({ el: body, id: w.id, settings: inst.settings, api: LD.api, size: { w: w.w, h: w.h },
-        openSettings: function () { settingsSheet(w); } }) || {};
+        openSettings: function () { settingsSheet(w); },
+        subscribe: function (topic, fn) { inst.subs.push(LD.subscribe(topic, fn)); } }) || {};
     } catch (e) {
       body.appendChild(LD.el('div', 'widget-msg', def.name + ' failed: ' + e.message));
       return;
@@ -190,6 +200,7 @@
     LD.each(instances, function (inst) {
       inst.alive = false;
       clearTimeout(inst.timer);
+      LD.each(inst.subs, function (off) { off(); });
       if (inst.view.destroy) { inst.view.destroy(); }
     });
     instances = [];
@@ -391,7 +402,7 @@
 
   function tapCell(label, onTap, className, trailing) {
     var c = cell(label, trailing || null, 'tappable ' + (className || ''));
-    c.addEventListener('click', onTap, false);
+    LD.onTap(c, onTap);
     return c;
   }
 
@@ -526,7 +537,7 @@
       name.type = 'text';
       name.value = page.name;
       name.style.textAlign = 'left';
-      name.style.color = '#fff';
+      name.className += ' plain-text';
       name.addEventListener('change', function () {
         page.name = name.value || page.name;
         saveLayout();
@@ -602,10 +613,14 @@
       { key: 'dimOpacity', label: 'Strength', type: 'select', options: [
         { value: 0.5, label: 'Light' }, { value: 0.7, label: 'Medium' }, { value: 0.85, label: 'Strong' }
       ] },
-      { key: 'pixelShift', label: 'Pixel Shift', type: 'checkbox' }
+      { key: 'pixelShift', label: 'Pixel Shift', type: 'checkbox' },
+      { key: 'theme', label: 'Appearance', type: 'select', options: [
+        { value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'auto', label: 'Auto' }
+      ] },
+      { key: 'banners', label: 'Notification Banners', type: 'checkbox' }
     ], s);
     body.appendChild(form.el);
-    body.appendChild(LD.el('div', 'group-footer', 'Same start and end turns night dimming off. Pixel shift nudges the screen 2 px every 2 minutes to prevent burn-in.'));
+    body.appendChild(LD.el('div', 'group-footer', 'Same start and end turns night dimming off. Auto appearance is light by day and dark during the night hours. Pixel shift nudges the screen 2 px every 2 minutes to prevent burn-in.'));
 
     LD.sheet('Display', body, {
       onDone: function () {
@@ -613,10 +628,33 @@
         layout.settings.wallpaper = chosen;
         saveLayout();
         applyDim();
+        watchNotifications();
       },
       onCancel: function () { LD.setWallpaper(s.wallpaper); }
     });
   }
+
+  // ---- Notification banners ----
+
+  function watchNotifications() {
+    if (notifOff) { notifOff(); }
+    notifOff = null;
+    if (!permissions.notifications || layout.settings.banners === false) { return; }
+    notifOff = LD.subscribe('notifications', function (d) {
+      if (d.error) { return; }
+      var newest = d.items[0];
+      var seen = notifSeen;
+      notifSeen = newest ? Math.max(newest.id, seen || 0) : (seen || 0);
+      if (seen === null || !newest || newest.id <= seen) { return; }
+      LD.clear(notifEl);
+      notifEl.appendChild(LD.notificationCard(newest));
+      notifEl.className = '';
+      clearTimeout(notifTimer);
+      notifTimer = setTimeout(hideBanner, 6000);
+    });
+  }
+
+  function hideBanner() { notifEl.className = 'hidden'; }
 
   // ---- Dimming and burn-in protection ----
 
@@ -634,6 +672,8 @@
       dimOverride = null;
       lastNight = night;
     }
+    var theme = layout.settings.theme;
+    LD.setTheme(theme === 'light' || (theme === 'auto' && !night));
     var dim = dimOverride === null ? night : dimOverride;
     dimEl.style.opacity = dim ? layout.settings.dimOpacity : 0;
   }
@@ -653,6 +693,7 @@
 
   // ---- Boot ----
 
+  LD.onTap(notifEl, hideBanner);
   LD.onStatus(function (status) {
     bannerEl.className = status === 'offline' ? '' : 'hidden';
     if (status === 'unauthorized') { showTokenPrompt(); }

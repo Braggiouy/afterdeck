@@ -39,21 +39,28 @@ Inspired by [phonebox](https://github.com/ersinkoc/phonebox), which does the sam
 
 ## Features
 
-- Pages you swipe between or pick from the bottom bar. Three starter templates: **Desk**, **Control**, **Focus**.
+- Pages you swipe between or pick from the bottom bar. Four starter templates: **Desk**, **Control**, **Work**, **Focus**.
 - Edit mode on the iPad: add, remove, drag to move, drag the corner to resize, and configure widgets.
   The layout is saved on the Mac (`~/.afterdeck/layout.json`), so clearing Safari data doesn't lose it.
 - Widgets:
   - **Clock**: digital or analog, any city or your current location, 12/24 h
   - **Weather**: any city or your current location, from Open-Meteo (no API key)
   - **Calendar**: today's and upcoming events from every account in the Mac's Calendar (iCloud, Google, Exchange…)
+  - **Next Meeting**: a countdown to your next meeting; two minutes before it starts, **Upcoming** turns into **Join**,
+    which opens the Zoom, Teams, Google Meet or Webex link on the Mac. Only links found in the calendar event can be opened.
   - **System stats**: CPU, memory, disk, battery, network, top processes
   - **Running apps**: with their real icons; force quit, with a confirmation step
   - **Now Playing**: Spotify or Apple Music, whichever is playing, with the player's logo, album art, live progress, controls and volume
   - **Mac controls**: volume, mute, lock screen, screen off, sleep
+  - **Meeting**: a big microphone mute for every app at once, and a camera button for Teams, Zoom or Webex
+  - **Notifications**: a notification centre with a Focus switch; new notifications also slide in as banners
   - **Launcher**: open apps (shown with their real icons) or URLs (shown with the site's own icon)
   - **Macros**: sequences of steps defined on the Mac
-  - **Notes** and **Checklist**
+  - **Notes**, and **Reminders**: kept by Afterdeck or synced with a list in Apple Reminders
 - Tap the clock or weather to change its city, or switch on **Use Current Location**.
+- Live updates: music, volume, microphone, system stats and notifications are pushed by the Mac the moment they change
+  (server-sent events, which Safari has supported since iOS 4), so controls react instantly and the iPad polls less.
+- Dark, light or automatic appearance (light by day, dark during your night hours).
 - Apple-style design: dark frosted glass over a choice of four wallpapers, plus a home-screen-style edit mode and
   iOS Settings-style sheets. App and site icons are fetched from your own Mac and the sites themselves, so the repository ships no third-party logos. The glass is a pre-blurred wallpaper slice painted behind each card, which an iPad 3 can draw cheaply.
 - A "Mac unreachable" banner that reconnects by itself, night dimming, and a slow pixel shift against burn-in.
@@ -72,7 +79,8 @@ The agent prints two URLs, such as `http://My-Mac.local:8765/?t=k3m9xq2abc` and 
 1. Open the `.local` one in Safari. It uses Bonjour, so it keeps working when your router gives the Mac a new IP address.
    (A QR code wouldn't help: the iOS 9 camera can't scan them.)
 2. Tap **Share › Add to Home Screen**. The saved bookmark keeps the `?t=` token, so it survives clearing Safari data.
-3. Open Afterdeck from the home screen. It runs full screen.
+3. Open Afterdeck from the home screen. It runs full screen. (A page open in Safari can't hide Safari's bars,
+   so Afterdeck reminds you of this step when it's opened there.)
 
 If the token is ever lost, the iPad asks you to type it in again. It is stored in `~/.afterdeck/config.json`.
 
@@ -111,6 +119,8 @@ The first time a feature needs one of these, macOS asks the app that runs the ag
 | Feature | Permission |
 | --- | --- |
 | Now Playing | Automation › Spotify and/or Music |
+| Reminders synced with Apple Reminders | Automation › Reminders |
+| Meeting camera button | Accessibility (it presses the meeting app's own shortcut: Teams ⌘⇧O, Zoom and Webex ⌘⇧V) |
 | Calendar | Calendars (full access); macOS asks the first time the widget loads |
 | Running apps / force quit | Automation › System Events |
 | Lock screen | Accessibility (it sends ⌃⌘Q) |
@@ -127,7 +137,8 @@ The first time a feature needs one of these, macOS asks the app that runs the ag
   "port": 8765,
   "permissions": {
     "stats": true, "weather": true, "music": true, "calendar": true, "processes": true, "processes.kill": true,
-    "volume": true, "power": true, "open": true, "macros": true, "notes": true
+    "volume": true, "power": true, "open": true, "macros": true, "notes": true, "meeting": true,
+    "reminders": true, "notifications": true
   },
   "macros": [
     {"id": "focus", "name": "Focus mode", "steps": [
@@ -146,6 +157,34 @@ The first time a feature needs one of these, macOS asks the app that runs the ag
 
 Command-line options: `python3 -m agent --port 9000 --verbose`. Set `AFTERDECK_HOME` to use a different config folder.
 
+### Notifications
+
+The Notifications widget and the banners show Afterdeck's own notifications:
+
+- **Meetings**: 5 minutes before each event in your calendars (needs the `calendar` permission).
+- **Battery**: when the Mac's battery drops to 15% while unplugged.
+- **Your own**: anything you send from a script, a cron job or a Shortcut (*Run Shell Script* action):
+
+  ```sh
+  python3 -m agent --notify "Build finished" --body "All tests passed"
+  # or from anywhere that can make an HTTP request:
+  curl -X POST -H "X-Token: <token>" -d '{"title": "Build finished", "app": "Terminal"}' http://localhost:8765/api/notify
+  ```
+
+Notifications from other Mac apps are not mirrored: macOS keeps them in a database that only apps with Full Disk Access can read,
+and giving Python Full Disk Access would let every Python script on the Mac read your mail, messages and browsing history.
+
+The **Focus** switch runs two Shortcuts, **Afterdeck Focus On** and **Afterdeck Focus Off**, because macOS has no other way for apps
+to change Focus. The first time you flip it, Afterdeck offers to create them: two prompts open on the Mac, and you click
+**Add Shortcut** on each. They turn Do Not Disturb on and off; edit them in the Shortcuts app to use another Focus.
+
+### Meeting controls
+
+The microphone button sets the Mac's input volume to 0, which silences the microphone for every app at once, and restores
+the previous level when tapped again. Its state updates live, even if you change the input volume on the Mac.
+There is no system-wide camera switch on macOS, so the camera button brings Teams, Zoom or Webex to the front and presses
+that app's own camera shortcut. Google Meet in a browser isn't supported.
+
 ### Music players
 
 Spotify and Apple Music are supported because both can be controlled with AppleScript. YouTube Music, SoundCloud and other
@@ -159,11 +198,32 @@ refuse location to plain-HTTP pages, so on those, or if you decline, the agent e
 address using [ipwho.is](https://ipwho.is). The coordinates, rounded to about 1 km, are turned into a place name with
 [OpenStreetMap Nominatim](https://nominatim.org) and a time zone with Open-Meteo. Nothing is stored except an in-memory cache.
 
+## Resource use
+
+Measured on a MacBook Pro (M-series, 10 cores) with the iPad connected:
+
+- **Agent:** about 26 MB of memory and 0.3% of one CPU core on average. It does nothing when no iPad is connected:
+  stats collection stops 30 seconds after the last request, and live sources are only checked while someone is listening.
+- **Mac checks:** reading the music players costs about 0.1 s of CPU, done every 2 s while music plays and every 5 s otherwise,
+  once for all widgets and iPads together. Volume and stats are checked every 2 s, the calendar once a minute.
+- **iPad:** one open connection for live updates, plus slow polling for weather (10 min), calendar (1 min) and reminders (30 s).
+
 ## Security
 
 iOS 9 can't connect to modern HTTPS, so traffic between the iPad and the Mac is **plain HTTP on your local network**.
 Every API call needs the token, and the agent only does what `permissions` allow. Even so, only run it on a network you trust.
 Anyone who can see your traffic or your token can control what you've allowed.
+
+What the iPad can and can't do:
+
+- It can only call the actions listed in `permissions`. It can't run arbitrary commands: macros, which may contain
+  shell or AppleScript steps, are defined only in `config.json` on the Mac. Force quit only accepts apps from the running-apps list.
+- It reads the Mac's stats, calendar events, reminders and notes, and can change what the widgets change.
+- The agent never opens ports on your router, and nothing is reachable from the internet unless you forward the port yourself.
+
+If you start the agent at login (`--install`), it also runs when your Mac joins other networks, such as a café or an office.
+On untrusted networks, stop it (`launchctl bootout gui/$(id -u)/com.afterdeck.agent`) or switch off the permissions you don't need.
+To change the token, see Configuration above.
 
 ## Development
 
@@ -179,7 +239,8 @@ Before each release, go through [docs/ipad-test-checklist.md](docs/ipad-test-che
 To write a widget, see [docs/widgets.md](docs/widgets.md). To regenerate the wallpapers, icons and splash screens: `python3 tools/make_assets.py`.
 
 ```
-agent/          Mac agent (stdlib only): server.py routes, macos.py stats, actions.py, weather.py, events.py, icons.py
+agent/          Mac agent (stdlib only): server.py routes and event stream, live.py, macos.py stats, actions.py,
+                weather.py, events.py, reminders.py, notifications.py, icons.py
 agent/templates.json   starter pages
 web/            what the iPad loads: index.html, css/, js/core.js, js/app.js, js/widgets/*.js
 tests/          python3 -m unittest
@@ -187,8 +248,7 @@ tests/          python3 -m unittest
 
 ## Roadmap
 
-- Apple Reminders sync for the checklist
-- WebSocket push instead of polling
+- Run only on trusted Wi-Fi networks, automatically
 - More widgets: other music players, Home Assistant, clipboard, timers
 
 ## License

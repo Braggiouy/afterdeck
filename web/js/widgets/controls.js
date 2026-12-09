@@ -5,8 +5,7 @@
     type: 'controls',
     name: 'Mac Controls',
     size: { w: 2, h: 2 },
-    refresh: 5,
-    refreshChoices: [2, 5, 10],
+    refresh: 0, // live
     permissions: ['volume', 'power'],
     settings: [],
     create: function (ctx) {
@@ -66,14 +65,8 @@
         });
       }
 
-      return {
-        refresh: function (done) {
-          ctx.api('GET', '/api/volume', null, function (err, d) {
-            if (!err) { show(d); }
-            done();
-          });
-        }
-      };
+      ctx.subscribe('audio', function (d) { if (!d.error) { show(d); } });
+      return {};
     }
   });
 })();

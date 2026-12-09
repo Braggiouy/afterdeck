@@ -3,6 +3,7 @@ import collections
 import hmac
 import json
 import os
+import queue
 import re
 import threading
 import time
@@ -11,8 +12,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, events, weather
+from . import __version__, actions, events, reminders, weather
 from .icons import IconCache
+from .live import Hub
+from .notifications import Notifications
 from .actions import ActionError
 from .macos import CommandError
 
@@ -40,6 +43,12 @@ class App:
         self.verbose = verbose
         self.data_lock = threading.Lock()
         self.icons = IconCache(store.base_dir)
+        self.hub = Hub()
+        self.notifications = Notifications(self.hub, config, stats)
+        self.hub.add('music', actions.music_status, lambda d: 2 if d.get('state') == 'playing' else 5)
+        self.hub.add('audio', actions.get_volume, 2)
+        self.hub.add('stats', stats.get, 2)
+        self.hub.add('notifications', self.notifications.check, 30)
 
     def layout(self):
         layout = self.store.read('layout.json')
@@ -147,12 +156,41 @@ def open_target(app, query, body):
 
 def music_command(app, query, body):
     actions.music_command(body.get('command'), body.get('value'), body.get('player'))
+    app.hub.poke('music')
     return {'ok': True}
+
+
+def set_volume(app, query, body):
+    result = actions.set_volume(body.get('level'), body.get('muted'))
+    app.hub.poke('audio')
+    return result
+
+
+def set_mic(app, query, body):
+    result = actions.set_mic(bool(body.get('muted')))
+    app.hub.poke('audio')
+    return result
+
+
+def notifications_change(app, query, body):
+    if body.get('action') == 'focus':
+        return app.notifications.set_focus(body.get('on'))
+    if body.get('action') == 'setup-focus':
+        return app.notifications.setup_focus(app.store.base_dir)
+    return app.notifications.dismiss(body.get('id'))
+
+
+def join_meeting(app, query, body):
+    event = events.join(body.get('id'))
+    actions.open_url(event['link'])
+    return {'title': event['title']}
 
 
 def icon(app, query, body):
     return Raw(*app.icons.get(app=query.get('app'), url=query.get('url')))
 
+
+TOPIC_PERMISSIONS = {'music': 'music', 'audio': 'volume', 'stats': 'stats', 'notifications': 'notifications'}
 
 # (method, path) -> (required permission or None, handler)
 ROUTES = {
@@ -172,8 +210,16 @@ ROUTES = {
     ('POST', '/api/processes/quit'): ('processes.kill', lambda app, q, b: {
         'name': actions.force_quit(b.get('pid'))}),
     ('GET', '/api/volume'): ('volume', lambda app, q, b: actions.get_volume()),
-    ('POST', '/api/volume'): ('volume', lambda app, q, b: actions.set_volume(
-        b.get('level'), b.get('muted'))),
+    ('POST', '/api/volume'): ('volume', set_volume),
+    ('POST', '/api/mic'): ('meeting', set_mic),
+    ('POST', '/api/camera'): ('meeting', lambda app, q, b: {'app': actions.toggle_camera()}),
+    ('POST', '/api/meeting/join'): ('calendar', join_meeting),
+    ('GET', '/api/reminders'): ('reminders', lambda app, q, b: reminders.get_list(q.get('list', ''))),
+    ('POST', '/api/reminders'): ('reminders', lambda app, q, b: reminders.change(b)),
+    ('GET', '/api/notifications'): ('notifications', lambda app, q, b: app.notifications.snapshot()),
+    ('POST', '/api/notifications'): ('notifications', notifications_change),
+    ('POST', '/api/notify'): ('notifications', lambda app, q, b: app.notifications.add(
+        b.get('title'), b.get('body'), b.get('app'))),
     ('POST', '/api/power'): ('power', power),
     ('POST', '/api/open'): ('open', open_target),
     ('GET', '/api/macros'): ('macros', lambda app, q, b: {
@@ -212,6 +258,9 @@ class Handler(BaseHTTPRequestHandler):
         if not hmac.compare_digest(token.encode(), app.config['token'].encode()):
             return self._send_json(401, {'error': 'Missing or wrong token'})
 
+        if method == 'GET' and url.path == '/api/events':
+            return self._events(app, query.get('topics', ''))
+
         route = ROUTES.get((method, url.path))
         if not route:
             return self._send_json(404, {'error': 'Not found'})
@@ -231,6 +280,29 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, result.ctype, result.data, cache='max-age=3600')
         else:
             self._send_json(200, result)
+
+    def _events(self, app, wanted):
+        """Server-sent events stream: the latest state of each topic at once, then every change."""
+        topics = [t for t in wanted.split(',') if t in app.hub.sources and app.config['permissions'].get(TOPIC_PERMISSIONS[t])]
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/event-stream')
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        q = app.hub.subscribe(topics)
+        try:
+            self.wfile.write(b'retry: 3000\n\n')
+            while True:
+                try:
+                    topic, text = q.get(timeout=15)
+                    message = 'event: %s\ndata: %s\n\n' % (topic, text)
+                except queue.Empty:
+                    message = ': ping\n\n'  # finds dead connections, and keeps idle ones open
+                self.wfile.write(message.encode())
+        except OSError:
+            pass
+        finally:
+            app.hub.unsubscribe(q)
 
     def _read_body(self):
         length = int(self.headers.get('Content-Length') or 0)

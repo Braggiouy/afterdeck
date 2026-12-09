@@ -11,8 +11,7 @@
     type: 'stats',
     name: 'System Stats',
     size: { w: 2, h: 4 },
-    refresh: 2,
-    refreshChoices: [1, 2, 5],
+    refresh: 0, // live
     permissions: ['stats'],
     settings: [
       { key: 'topCount', label: 'Top Processes', type: 'select', 'default': 5, options: [
@@ -22,7 +21,10 @@
     create: function (ctx) {
       var root = LD.el('div', 'col fill');
       var title = LD.el('div', 'widget-title ellipsis', 'Mac');
-      var size = Math.max(54, Math.min(112, Math.floor((ctx.el.clientWidth - 32) / 2) - 18));
+      // Rings fill the width, but must leave room for the title, labels, network row and process list.
+      var reserved = 28 + 2 * 58 + (ctx.size.h > 2 ? 44 + (ctx.settings.topCount || 0) * 34 : 0);
+      var size = Math.max(54, Math.min(112, Math.floor((ctx.el.clientWidth - 32) / 2) - 18,
+        Math.floor((ctx.el.clientHeight - reserved) / 2)));
       var cpu = LD.ring('#0a84ff', size, 'CPU');
       var mem = LD.ring('#30d158', size, 'Memory');
       var disk = LD.ring('#ff9f0a', size, 'Disk');
@@ -72,14 +74,10 @@
         });
       }
 
-      return {
-        refresh: function (done) {
-          ctx.api('GET', '/api/stats', null, function (err, data) {
-            if (err) { title.textContent = err; } else { show(data); }
-            done();
-          });
-        }
-      };
+      ctx.subscribe('stats', function (d) {
+        if (d.error) { title.textContent = d.error; } else { show(d); }
+      });
+      return {};
     }
   });
 })();

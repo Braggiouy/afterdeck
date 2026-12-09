@@ -46,6 +46,7 @@ module.exports = [
         clearInterval: 'readonly',
         navigator: 'readonly',
         Image: 'readonly',
+        EventSource: 'readonly',
         console: 'readonly',
         LD: 'readonly'
       }
