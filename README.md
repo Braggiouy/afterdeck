@@ -53,6 +53,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Mac Controls** | Volume, mute, lock, screen off, sleep |
 | **Launcher** | Open apps and sites, shown with their real icons |
 | **Running Apps** | Every open app, with force quit |
+| **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
 ## 🚀 Quick start
 
@@ -178,7 +179,7 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
   "permissions": {
     "stats": true, "weather": true, "music": true, "calendar": true, "processes": true, "processes.kill": true,
     "volume": true, "power": true, "open": true, "notes": true, "meeting": true,
-    "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true
+    "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true
   },
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]
 }
