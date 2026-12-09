@@ -1,0 +1,665 @@
+/* Afterdeck app shell: pages, polling, edit mode, dimming. ES5 only. */
+(function () {
+  'use strict';
+
+  var COLS = 6;
+  var ROWS = 4;
+  var WALLPAPERS = ['dusk', 'ocean', 'forest', 'graphite'];
+  var DEFAULT_SETTINGS = { nightStart: 22, nightEnd: 7, dimOpacity: 0.7, pixelShift: true, wallpaper: 'dusk' };
+  // Small orbit the whole UI moves along, one step every 2 minutes.
+  var SHIFTS = [[0, 0], [2, 0], [2, 2], [0, 2], [-2, 2], [-2, 0], [-2, -2], [0, -2], [2, -2]];
+  var TAP_SLOP = 10;
+
+  var layout = null;
+  var permissions = {};
+  var templates = [];
+  var pageIndex = 0;
+  var editing = false;
+  var instances = [];
+  var dimOverride = null; // null follows the night schedule; true/false is forced until the schedule flips
+  var lastNight = null;
+  var shiftIndex = 0;
+  var gridSize = '';
+  var saving = false;
+  var saveAgain = false;
+  var promptOpen = false;
+
+  var appEl = document.getElementById('app');
+  var gridEl = document.getElementById('grid');
+  var dockEl = document.getElementById('dock');
+  var bannerEl = document.getElementById('banner');
+  var dimEl = document.getElementById('dim');
+
+  function uid(prefix) {
+    return prefix + Date.now().toString(36) + Math.floor(Math.random() * 1679616).toString(36);
+  }
+
+  function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+
+  function merge(defaults, values) {
+    var out = {};
+    var k;
+    for (k in defaults) { if (defaults.hasOwnProperty(k)) { out[k] = defaults[k]; } }
+    for (k in values) { if (values.hasOwnProperty(k)) { out[k] = values[k]; } }
+    return out;
+  }
+
+  function currentPage() { return layout.pages[pageIndex]; }
+
+  function isAllowed(def) {
+    return (def.permissions || []).every(function (p) { return permissions[p]; });
+  }
+
+  function hourLabel(h) { return LD.pad2(h) + ':00'; }
+
+  // ---- Loading and saving ----
+
+  function load() {
+    LD.api('GET', '/api/bootstrap', null, function (err, data) {
+      if (err) {
+        if (LD.status !== 'unauthorized') { setTimeout(load, 3000); }
+        return;
+      }
+      layout = data.layout;
+      permissions = data.permissions;
+      templates = data.templates;
+      layout.settings = merge(DEFAULT_SETTINGS, layout.settings);
+      pageIndex = clamp(pageIndex, 0, layout.pages.length - 1);
+      LD.setWallpaper(layout.settings.wallpaper);
+      render();
+      applyDim();
+    });
+  }
+
+  function saveLayout() {
+    if (saving) {
+      saveAgain = true;
+      return;
+    }
+    saving = true;
+    LD.api('POST', '/api/layout', layout, function (err) {
+      saving = false;
+      if (err) { LD.toast('Layout not saved: ' + err); }
+      if (saveAgain) {
+        saveAgain = false;
+        saveLayout();
+      }
+    });
+  }
+
+  function showTokenPrompt() {
+    if (promptOpen) { return; }
+    promptOpen = true;
+    var input = LD.el('input');
+    input.type = 'text';
+    input.value = LD.token;
+    input.placeholder = 'Token';
+    input.setAttribute('autocapitalize', 'off');
+    input.setAttribute('autocorrect', 'off');
+    var body = LD.el('div');
+    body.appendChild(LD.el('div', 'group-label', 'Token from the agent on your Mac (after "?t=")'));
+    body.appendChild(group([cell(null, input)]));
+    LD.sheet('Connect to Mac', body, { doneLabel: 'Connect', onDone: function () {
+      promptOpen = false;
+      LD.setToken(input.value.replace(/\s/g, ''));
+      load();
+    } });
+  }
+
+  // ---- Rendering ----
+
+  function render() {
+    renderDock();
+    renderPage();
+  }
+
+  function cellSize() {
+    return { w: gridEl.clientWidth / COLS, h: gridEl.clientHeight / ROWS };
+  }
+
+  function position(box, w, cell) {
+    box.style.left = Math.round(w.x * cell.w) + 'px';
+    box.style.top = Math.round(w.y * cell.h) + 'px';
+    box.style.width = Math.round(w.w * cell.w) + 'px';
+    box.style.height = Math.round(w.h * cell.h) + 'px';
+  }
+
+  function renderPage() {
+    stopAll();
+    LD.clear(gridEl);
+    gridEl.className = editing ? 'editing' : '';
+    gridSize = gridEl.clientWidth + 'x' + gridEl.clientHeight;
+    var cell = cellSize();
+    var page = currentPage();
+    LD.each(page.widgets, function (w) {
+      var box = LD.el('div', 'widget');
+      var body = LD.el('div', 'widget-body glass');
+      box.appendChild(body);
+      position(box, w, cell);
+      gridEl.appendChild(box);
+      LD.paintGlass(body);
+      mount(w, body);
+      if (editing) { addEditOverlay(box, w); }
+    });
+    if (editing && !page.widgets.length) {
+      gridEl.appendChild(LD.el('div', 'empty-hint', 'Tap + to add a widget'));
+    }
+  }
+
+  function settingsFor(def, w) {
+    var s = {};
+    LD.each(def.settings || [], function (f) { s[f.key] = f['default']; });
+    s = merge(s, w.settings || {});
+    if (!s.refresh) { s.refresh = def.refresh; }
+    return s;
+  }
+
+  function mount(w, body) {
+    var def = LD.widgets[w.type];
+    if (!def) {
+      body.appendChild(LD.el('div', 'widget-msg', 'Unknown widget "' + w.type + '"'));
+      return;
+    }
+    if (!isAllowed(def)) {
+      body.appendChild(LD.el('div', 'widget-msg', def.name + ' is turned off in the agent\'s config.json.'));
+      return;
+    }
+    var inst = { def: def, settings: settingsFor(def, w), timer: null, alive: true, view: null };
+    try {
+      inst.view = def.create({ el: body, id: w.id, settings: inst.settings, api: LD.api, size: { w: w.w, h: w.h },
+        openSettings: function () { settingsSheet(w); } }) || {};
+    } catch (e) {
+      body.appendChild(LD.el('div', 'widget-msg', def.name + ' failed: ' + e.message));
+      return;
+    }
+    instances.push(inst);
+    poll(inst, 0);
+  }
+
+  // Each widget polls on its own chain, so a slow Mac never piles requests up.
+  function poll(inst, delay) {
+    if (!inst.view.refresh) { return; }
+    inst.timer = setTimeout(function () {
+      inst.view.refresh(function () {
+        if (inst.alive && inst.def.refresh) { poll(inst, inst.settings.refresh * 1000); }
+      });
+    }, delay);
+  }
+
+  function stopAll() {
+    LD.each(instances, function (inst) {
+      inst.alive = false;
+      clearTimeout(inst.timer);
+      if (inst.view.destroy) { inst.view.destroy(); }
+    });
+    instances = [];
+  }
+
+  function dockButton(icon, onTap) {
+    return LD.button(LD.icon(icon, 22), 'dock-btn', onTap);
+  }
+
+  function renderDock() {
+    LD.clear(dockEl);
+    if (editing) {
+      renderEditDock();
+    } else {
+      var options = layout.pages.map(function (p, i) { return { value: i, label: p.name }; });
+      var pages = LD.segmented(options, pageIndex, goTo);
+      dockEl.appendChild(pages.el);
+      dockEl.appendChild(LD.el('div', 'grow'));
+      dockEl.appendChild(dockButton('moon', toggleDim));
+      dockEl.appendChild(dockButton('pencil', function () { setEditing(true); }));
+    }
+    LD.paintGlass(dockEl);
+  }
+
+  function goTo(i) {
+    if (i === pageIndex || i < 0 || i >= layout.pages.length) { return; }
+    pageIndex = i;
+    render();
+  }
+
+  function attachSwipe() {
+    var startX = null;
+    var startY = 0;
+    gridEl.addEventListener('touchstart', function (e) {
+      var tag = e.target.tagName;
+      if (!layout || editing || e.touches.length !== 1 || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        startX = null;
+        return;
+      }
+      startX = e.touches[0].pageX;
+      startY = e.touches[0].pageY;
+    }, false);
+    gridEl.addEventListener('touchend', function (e) {
+      if (startX === null) { return; }
+      var t = e.changedTouches[0];
+      var dx = t.pageX - startX;
+      var dy = t.pageY - startY;
+      startX = null;
+      if (Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 2) { return; }
+      goTo(pageIndex + (dx < 0 ? 1 : -1));
+    }, false);
+  }
+
+  function onResize() {
+    var size = gridEl.clientWidth + 'x' + gridEl.clientHeight;
+    var tag = document.activeElement && document.activeElement.tagName;
+    // Don't re-render (and lose typing) while the keyboard is up.
+    if (!layout || size === gridSize || tag === 'INPUT' || tag === 'TEXTAREA') { return; }
+    LD.repaintGlass();
+    renderPage();
+  }
+
+  // ---- Edit mode ----
+
+  function setEditing(on) {
+    editing = on;
+    render();
+  }
+
+  function renderEditDock() {
+    dockEl.appendChild(dockButton('plus', addWidgetSheet));
+    dockEl.appendChild(dockButton('chevronLeft', function () { goTo(pageIndex - 1); }));
+    dockEl.appendChild(LD.el('div', 'dock-title ellipsis', currentPage().name));
+    dockEl.appendChild(dockButton('chevronRight', function () { goTo(pageIndex + 1); }));
+    dockEl.appendChild(LD.el('div', 'grow'));
+    var pagesBtn = LD.button('Pages', 'btn', pagesSheet);
+    var displayBtn = LD.button('Display', 'btn', displaySheet);
+    var doneBtn = LD.button('Done', 'btn primary', function () { setEditing(false); });
+    LD.each([pagesBtn, displayBtn, doneBtn], function (b) {
+      b.style.marginLeft = '8px';
+      dockEl.appendChild(b);
+    });
+  }
+
+  function widgetSchema(def) {
+    var schema = (def.settings || []).slice();
+    if (def.refreshChoices) {
+      schema.push({ key: 'refresh', label: 'Refresh', type: 'select', options: def.refreshChoices.map(function (s) {
+        return { value: s, label: s + ' s' };
+      }) });
+    }
+    return schema;
+  }
+
+  function addEditOverlay(box, w) {
+    var def = LD.widgets[w.type];
+    var overlay = LD.el('div', 'edit-overlay');
+    var handle = LD.el('div', 'resize-handle');
+    overlay.appendChild(LD.button(LD.icon('minus', 18), 'edit-remove row center', function () {
+      LD.confirm('Remove "' + (def ? def.name : w.type) + '"?', 'Removing this widget won\'t delete anything on your Mac.',
+        'Remove', function () { removeWidget(w); });
+    }));
+    overlay.appendChild(handle);
+    box.appendChild(overlay);
+    dragToChange(box, w, overlay, 'move', function () {
+      if (def && widgetSchema(def).length) { settingsSheet(w); }
+    });
+    dragToChange(box, w, handle, 'resize', null);
+  }
+
+  function collides(rect, ignoreId) {
+    return currentPage().widgets.some(function (o) {
+      return o.id !== ignoreId && rect.x < o.x + o.w && o.x < rect.x + rect.w &&
+        rect.y < o.y + o.h && o.y < rect.y + rect.h;
+    });
+  }
+
+  function findSpot(w, h) {
+    for (var y = 0; y <= ROWS - h; y += 1) {
+      for (var x = 0; x <= COLS - w; x += 1) {
+        if (!collides({ x: x, y: y, w: w, h: h }, null)) { return { x: x, y: y, w: w, h: h }; }
+      }
+    }
+    return null;
+  }
+
+  // Drag to move (or resize from the corner), snapping to grid cells live; a still tap calls onTap.
+  function dragToChange(box, w, target, mode, onTap) {
+    var start = null;
+
+    target.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1 || e.target.tagName === 'BUTTON' || e.target.parentNode.tagName === 'BUTTON') { return; }
+      e.preventDefault();
+      e.stopPropagation();
+      start = { px: e.touches[0].pageX, py: e.touches[0].pageY, x: w.x, y: w.y, w: w.w, h: w.h,
+        cell: cellSize(), moved: false };
+    }, false);
+
+    target.addEventListener('touchmove', function (e) {
+      if (!start) { return; }
+      e.preventDefault();
+      var ddx = e.touches[0].pageX - start.px;
+      var ddy = e.touches[0].pageY - start.py;
+      if (!start.moved && Math.abs(ddx) < TAP_SLOP && Math.abs(ddy) < TAP_SLOP) { return; }
+      start.moved = true;
+      box.className = 'widget dragging';
+      var dx = Math.round(ddx / start.cell.w);
+      var dy = Math.round(ddy / start.cell.h);
+      var next = mode === 'move' ?
+        { x: clamp(start.x + dx, 0, COLS - start.w), y: clamp(start.y + dy, 0, ROWS - start.h), w: start.w, h: start.h } :
+        { x: start.x, y: start.y, w: clamp(start.w + dx, 1, COLS - start.x), h: clamp(start.h + dy, 1, ROWS - start.y) };
+      if (!collides(next, w.id) && (next.x !== w.x || next.y !== w.y || next.w !== w.w || next.h !== w.h)) {
+        w.x = next.x;
+        w.y = next.y;
+        w.w = next.w;
+        w.h = next.h;
+        position(box, w, start.cell);
+        LD.paintGlass(box.firstChild);
+      }
+    }, false);
+
+    function end() {
+      if (!start) { return; }
+      var s = start;
+      start = null;
+      box.className = 'widget';
+      if (!s.moved) {
+        if (onTap) { onTap(); }
+        return;
+      }
+      if (w.x !== s.x || w.y !== s.y || w.w !== s.w || w.h !== s.h) { saveLayout(); }
+      if (w.w !== s.w || w.h !== s.h) { renderPage(); } // widgets size their content when created
+    }
+    target.addEventListener('touchend', end, false);
+    target.addEventListener('touchcancel', end, false);
+  }
+
+  function removeWidget(w) {
+    var widgets = currentPage().widgets;
+    widgets.splice(widgets.indexOf(w), 1);
+    saveLayout();
+    renderPage();
+  }
+
+  // ---- Sheets ----
+
+  function group(cells) {
+    var g = LD.el('div', 'group');
+    LD.each(cells, function (c) { g.appendChild(c); });
+    return g;
+  }
+
+  function cell(label, control, className) {
+    var c = LD.el('div', 'cell row' + (className ? ' ' + className : ''));
+    if (label) { c.appendChild(LD.el('div', 'cell-label' + (control ? '' : ' grow'), label)); }
+    if (control) { c.appendChild(control); }
+    return c;
+  }
+
+  function tapCell(label, onTap, className, trailing) {
+    var c = cell(label, trailing || null, 'tappable ' + (className || ''));
+    c.addEventListener('click', onTap, false);
+    return c;
+  }
+
+  /** Builds a Settings-style form from a schema; read() returns values with their original types. */
+  function buildForm(schema, values) {
+    var el = LD.el('div');
+    var readers = {};
+    var cells = [];
+
+    function flush() {
+      if (cells.length) {
+        el.appendChild(LD.el('div', 'group-label', '\u00A0'));
+        el.appendChild(group(cells));
+        cells = [];
+      }
+    }
+
+    LD.each(schema, function (f) {
+      var value = values[f.key];
+      if (f.type === 'checkbox') {
+        var sw = LD.toggle(!!value);
+        readers[f.key] = sw.get;
+        cells.push(cell(f.label, sw.el, 'between'));
+      } else if (f.type === 'select' && f.options.length <= 3) {
+        var seg = LD.segmented(f.options, value);
+        readers[f.key] = seg.get;
+        cells.push(cell(f.label, seg.el, 'between'));
+      } else if (f.type === 'select') {
+        var select = LD.el('select', 'grow');
+        LD.each(f.options, function (o) {
+          var option = LD.el('option', null, o.label);
+          option.value = String(o.value);
+          option.selected = String(o.value) === String(value);
+          select.appendChild(option);
+        });
+        readers[f.key] = function () { return f.options[select.selectedIndex].value; };
+        cells.push(cell(f.label, select, 'between'));
+      } else if (f.type === 'textarea') {
+        flush();
+        var area = LD.el('textarea');
+        area.value = value || '';
+        readers[f.key] = function () { return area.value; };
+        el.appendChild(LD.el('div', 'group-label', f.label));
+        el.appendChild(group([cell(null, area)]));
+      } else {
+        var input = LD.el('input', 'grow');
+        input.type = f.type === 'number' ? 'number' : 'text';
+        input.value = value === undefined || value === null ? '' : value;
+        input.placeholder = f.placeholder || '';
+        input.setAttribute('autocapitalize', 'off');
+        input.setAttribute('autocorrect', 'off');
+        readers[f.key] = f.type === 'number' ? function () {
+          var n = parseFloat(input.value);
+          return isNaN(n) ? value : n;
+        } : function () { return input.value; };
+        cells.push(cell(f.label, input));
+      }
+    });
+    flush();
+    return {
+      el: el,
+      read: function () {
+        var out = {};
+        for (var k in readers) { if (readers.hasOwnProperty(k)) { out[k] = readers[k](); } }
+        return out;
+      }
+    };
+  }
+
+  function settingsSheet(w) {
+    var def = LD.widgets[w.type];
+    var form = buildForm(widgetSchema(def), settingsFor(def, w));
+    LD.sheet(def.name, form.el, { onDone: function () {
+      w.settings = form.read();
+      saveLayout();
+      renderPage();
+    } });
+  }
+
+  function addWidgetSheet() {
+    var body = LD.el('div');
+    var cells = [];
+    var close = null;
+    LD.each(LD.widgetTypes, function (type) {
+      var def = LD.widgets[type];
+      var allowed = isAllowed(def);
+      var glyph = LD.el('div', 'app-glyph', def.name.charAt(0));
+      glyph.style.backgroundImage = LD.tint(def.name);
+      var c = tapCell(def.name, function () {
+        if (!allowed) { return; }
+        close();
+        var spot = findSpot(def.size.w, def.size.h) || findSpot(1, 1);
+        if (!spot) {
+          LD.toast('No room left on this page');
+          return;
+        }
+        currentPage().widgets.push({ id: uid('w'), type: type, x: spot.x, y: spot.y, w: spot.w, h: spot.h, settings: {} });
+        saveLayout();
+        renderPage();
+      }, allowed ? '' : 'tertiary', allowed ? null : LD.el('span', 'tertiary', 'Off on Mac'));
+      c.insertBefore(glyph, c.firstChild);
+      cells.push(c);
+    });
+    body.appendChild(LD.el('div', 'group-label', 'Widgets'));
+    body.appendChild(group(cells));
+    close = LD.sheet('Add Widget', body);
+  }
+
+  function fromTemplate(t) {
+    return {
+      id: uid('p'),
+      name: t.name,
+      widgets: t.widgets.map(function (w) {
+        return { id: uid('w'), type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, settings: merge({}, w.settings || {}) };
+      })
+    };
+  }
+
+  function pagesSheet() {
+    var body = LD.el('div');
+    var close = null;
+
+    function reopen() {
+      close();
+      saveLayout();
+      render();
+      pagesSheet();
+    }
+
+    var rows = layout.pages.map(function (page, i) {
+      var name = LD.el('input', 'grow');
+      name.type = 'text';
+      name.value = page.name;
+      name.style.textAlign = 'left';
+      name.style.color = '#fff';
+      name.addEventListener('change', function () {
+        page.name = name.value || page.name;
+        saveLayout();
+        renderDock();
+      }, false);
+      var btns = LD.el('div', 'row page-btns');
+      var up = LD.button(LD.icon('chevronUp', 16), 'btn small', function () {
+        layout.pages.splice(i - 1, 0, layout.pages.splice(i, 1)[0]);
+        pageIndex = i - 1;
+        reopen();
+      });
+      var del = LD.button(LD.icon('trash', 16), 'btn small danger', function () {
+        if (layout.pages.length === 1) {
+          LD.toast('You need at least one page');
+          return;
+        }
+        LD.confirm('Delete "' + page.name + '"?', 'Its widgets will be removed.', 'Delete', function () {
+          layout.pages.splice(i, 1);
+          pageIndex = clamp(pageIndex, 0, layout.pages.length - 1);
+          reopen();
+        });
+      });
+      up.disabled = i === 0;
+      btns.appendChild(up);
+      btns.appendChild(del);
+      var row = cell(null, name);
+      row.appendChild(btns);
+      return row;
+    });
+    body.appendChild(LD.el('div', 'group-label', 'Pages'));
+    body.appendChild(group(rows));
+
+    var adds = [tapCell('Blank Page', function () {
+      layout.pages.push({ id: uid('p'), name: 'Page ' + (layout.pages.length + 1), widgets: [] });
+      pageIndex = layout.pages.length - 1;
+      reopen();
+    }, 'accent')];
+    LD.each(templates, function (t) {
+      adds.push(tapCell(t.name + ' Template', function () {
+        layout.pages.push(fromTemplate(t));
+        pageIndex = layout.pages.length - 1;
+        reopen();
+      }, 'accent'));
+    });
+    body.appendChild(LD.el('div', 'group-label', 'Add Page'));
+    body.appendChild(group(adds));
+    close = LD.sheet('Pages', body);
+  }
+
+  function displaySheet() {
+    var s = layout.settings;
+    var body = LD.el('div');
+    var picks = LD.el('div', 'wallpapers');
+    var chosen = s.wallpaper;
+    LD.each(WALLPAPERS, function (name) {
+      var b = LD.button('', 'wallpaper-pick' + (name === chosen ? ' on' : ''), function () {
+        chosen = name;
+        LD.each(picks.childNodes, function (n) { n.className = 'wallpaper-pick'; });
+        b.className = 'wallpaper-pick on';
+        LD.setWallpaper(name);
+      });
+      b.style.backgroundImage = 'url(wallpapers/' + name + '.jpg)';
+      picks.appendChild(b);
+    });
+    body.appendChild(LD.el('div', 'group-label', 'Wallpaper'));
+    body.appendChild(group([picks]));
+
+    var hours = [];
+    for (var h = 0; h < 24; h += 1) { hours.push({ value: h, label: hourLabel(h) }); }
+    var form = buildForm([
+      { key: 'nightStart', label: 'Dim from', type: 'select', options: hours },
+      { key: 'nightEnd', label: 'Until', type: 'select', options: hours },
+      { key: 'dimOpacity', label: 'Strength', type: 'select', options: [
+        { value: 0.5, label: 'Light' }, { value: 0.7, label: 'Medium' }, { value: 0.85, label: 'Strong' }
+      ] },
+      { key: 'pixelShift', label: 'Pixel Shift', type: 'checkbox' }
+    ], s);
+    body.appendChild(form.el);
+    body.appendChild(LD.el('div', 'group-footer', 'Same start and end turns night dimming off. Pixel shift nudges the screen 2 px every 2 minutes to prevent burn-in.'));
+
+    LD.sheet('Display', body, {
+      onDone: function () {
+        layout.settings = merge(s, form.read());
+        layout.settings.wallpaper = chosen;
+        saveLayout();
+        applyDim();
+      },
+      onCancel: function () { LD.setWallpaper(s.wallpaper); }
+    });
+  }
+
+  // ---- Dimming and burn-in protection ----
+
+  function isNight() {
+    var s = layout.settings;
+    var h = new Date().getHours();
+    if (s.nightStart === s.nightEnd) { return false; }
+    return s.nightStart < s.nightEnd ? (h >= s.nightStart && h < s.nightEnd) : (h >= s.nightStart || h < s.nightEnd);
+  }
+
+  function applyDim() {
+    if (!layout) { return; }
+    var night = isNight();
+    if (night !== lastNight) {
+      dimOverride = null;
+      lastNight = night;
+    }
+    var dim = dimOverride === null ? night : dimOverride;
+    dimEl.style.opacity = dim ? layout.settings.dimOpacity : 0;
+  }
+
+  function toggleDim() {
+    dimOverride = !(dimOverride === null ? isNight() : dimOverride);
+    applyDim();
+  }
+
+  function pixelShift() {
+    if (!layout) { return; }
+    shiftIndex = layout.settings.pixelShift ? (shiftIndex + 1) % SHIFTS.length : 0;
+    var s = SHIFTS[shiftIndex];
+    appEl.style.webkitTransform = 'translate(' + s[0] + 'px,' + s[1] + 'px)';
+    LD.repaintGlass();
+  }
+
+  // ---- Boot ----
+
+  LD.onStatus(function (status) {
+    bannerEl.className = status === 'offline' ? '' : 'hidden';
+    if (status === 'unauthorized') { showTokenPrompt(); }
+  });
+  attachSwipe();
+  window.addEventListener('resize', onResize, false);
+  setInterval(applyDim, 30000);
+  setInterval(pixelShift, 120000);
+  load();
+})();

@@ -1,0 +1,55 @@
+# Manual test checklist (real iPad on iOS 9.3.5)
+
+Run `npm run check` first, then go through this list on the iPad with the agent running on the Mac.
+
+## Setup
+- [ ] The URL printed by the agent opens in Safari and the Desk page loads
+- [ ] Share › Add to Home Screen shows the Afterdeck icon and name
+- [ ] Launched from the home screen: full screen (no Safari bars), splash screen shows, black status bar
+- [ ] Clear Safari history and website data, then open from the home screen again: still connects (token is in the bookmark)
+- [ ] Remove `?t=` from the URL in Safari: the token prompt appears, and typing the token connects
+
+## Layout
+- [ ] Landscape: 6x4 grid fills the screen, nothing cut off, bottom bar fully visible
+- [ ] Portrait: same, after rotating while open
+- [ ] Swipe left/right changes page; tapping the bottom-bar tabs changes page
+- [ ] Vertical scrolling inside lists (Running apps, Checklist) does not change page
+- [ ] Tap feedback (:active) shows on buttons; no 300 ms lag on taps
+
+## Edit mode
+- [ ] Edit › + Widget adds every widget type; types turned off in config.json are greyed out
+- [ ] Drag a widget: it snaps to cells and won't overlap others
+- [ ] Drag the corner handle: it resizes, and the content re-lays out on release
+- [ ] ⚙ opens settings; Save applies them (e.g. clock time zone, weather city, refresh interval)
+- [ ] ✕ asks before removing
+- [ ] + Page (blank and each template), Page › rename / move / delete
+- [ ] Reload the page: everything is as you left it
+
+## Widgets
+- [ ] Clock: local time; a second clock with `America/New_York` shows that time; 12 h mode shows AM/PM
+- [ ] Weather: city name, temperature and 3-day forecast; °F option works; glyphs are monochrome, not emoji
+- [ ] System stats: values update every refresh interval; battery hidden on a desktop Mac
+- [ ] Running apps: list matches the Dock; Force quit asks first and then quits the app
+- [ ] Now Playing (Spotify and Apple Music): player logo, title, artist, album art (served by the agent); progress advances every half second; play/pause/prev/next; volume slider has rounded ends
+- [ ] Now Playing with no player open: shows "Not Playing", and polling does **not** launch Spotify or Music
+- [ ] Music widget corners are rounded from the first frame (no square corners while the artwork fades in)
+- [ ] Launcher and Running Apps show the real app icons; URL tiles show the site icon; an unknown app keeps its lettered tile
+- [ ] Calendar: events appear with their calendar colours; times match the Mac's time zone
+- [ ] Tapping the clock or weather opens its settings; **Use Current Location** prompts for location and then shows your city
+- [ ] Mac controls: slider changes volume; Mute toggles; Lock locks the Mac; Screen off sleeps the display
+- [ ] Launcher: app buttons open apps, URL buttons open in the Mac's default browser
+- [ ] Macros: the example macros run; an error shows in a toast
+- [ ] Notes: typing saves (reload to check); the keyboard doesn't break the layout; text survives a page change
+- [ ] Checklist: add (button and Return key), tick, delete, Clear done; survives a reload
+
+## Resilience
+- [ ] Stop the agent: the red "Mac unreachable" banner appears within a few seconds
+- [ ] Start the agent again: the banner disappears and widgets resume with no reload
+- [ ] Turn the iPad's Wi-Fi off and on: same recovery
+- [ ] Leave it running overnight: still updating in the morning, and memory isn't growing (Safari doesn't reload)
+
+## Display
+- [ ] ☾ dims and undims; taps still work while dimmed
+- [ ] Night dimming starts and ends at the configured hours (test with a start hour = the current hour)
+- [ ] Pixel shift: the UI moves by about 2 px every 2 minutes (compare the edge of a widget against the bezel)
+- [ ] With Auto-Lock set to Never, the screen stays on; Guided Access keeps it in the app

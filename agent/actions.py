@@ -1,0 +1,257 @@
+"""Actions on the Mac: music, volume, power, apps and macros."""
+import os
+import re
+import signal
+import time
+import urllib.request
+
+from .macos import CommandError, osascript, run
+
+
+class ActionError(Exception):
+    """The request was invalid (reported to the client as HTTP 400)."""
+
+
+def clamp_int(value, lo=0, hi=100):
+    try:
+        number = int(float(value))
+    except (TypeError, ValueError):
+        raise ActionError('Expected a number')
+    return max(lo, min(hi, number))
+
+
+def _num(text):
+    # AppleScript formats reals with the user's locale, e.g. "12,5".
+    try:
+        return float(text.replace(',', '.'))
+    except ValueError:
+        return 0.0
+
+
+# --- Music (Spotify and Apple Music) ---------------------------------------
+
+# Checks "is running" first so polling never launches a player. The 5th field identifies the artwork:
+# Spotify gives a URL, Music gives the track's persistent ID (its artwork is read with MUSIC_ART).
+STATUS_SCRIPT = '''
+if application "%(app)s" is running then
+  tell application "%(app)s"
+    try
+      set s to (player state as string)
+      if s is "stopped" then return "stopped"
+      set t to current track
+      return s & tab & (name of t) & tab & (artist of t) & tab & (album of t) & tab & %(art)s & tab & (sound volume as string) & tab & ((duration of t) as string) & tab & ((player position) as string)
+    on error
+      return "stopped"
+    end try
+  end tell
+end if
+return "closed"
+'''
+
+PLAYERS = {
+    'Spotify': {'art': '(artwork url of t)', 'ms': True},
+    'Music': {'art': '(persistent ID of t)', 'ms': False},
+}
+
+MUSIC_ART = '''
+tell application "Music" to set d to raw data of artwork 1 of current track
+set f to open for access POSIX file "%s" with write permission
+set eof f to 0
+write d to f
+close access f
+'''
+
+PLAYER_COMMANDS = {'playpause': 'playpause', 'next': 'next track', 'previous': 'previous track'}
+
+_music = {'player': 'Spotify', 'art': None, 'art_key': None, 'data': None, 'type': None}
+
+
+def _player_status(player):
+    cfg = PLAYERS[player]
+    out = osascript(STATUS_SCRIPT % {'app': player, 'art': cfg['art']})
+    if out in ('closed', 'stopped'):
+        return {'state': out, 'player': player}
+    parts = out.split('\t')
+    if len(parts) < 8:
+        raise CommandError('Unexpected reply from %s' % player)
+    state, title, artist, album, art, volume, duration, position = parts[:8]
+    return {
+        'player': player,
+        'state': 'playing' if state == 'playing' else 'paused',
+        'title': title,
+        'artist': artist,
+        'album': album,
+        'art': art,
+        'volume': int(_num(volume)),
+        'duration': _num(duration) / (1000.0 if cfg['ms'] else 1.0),
+        'position': _num(position),
+    }
+
+
+def music_status():
+    """The playing player, else a paused one, else the first one open."""
+    rank = {'playing': 0, 'paused': 1, 'stopped': 2, 'closed': 3}
+    best = min((_player_status(p) for p in PLAYERS), key=lambda s: rank[s['state']])
+    _music['player'] = best['player']
+    _music['art'] = best.get('art')
+    return best
+
+
+def music_command(command, value=None, player=None):
+    player = player or _music['player']
+    if player not in PLAYERS:
+        raise ActionError('Unknown player')
+    if command == 'volume':
+        osascript('tell application "%s" to set sound volume to %d' % (player, clamp_int(value)))
+    elif command in PLAYER_COMMANDS:
+        osascript('tell application "%s" to %s' % (player, PLAYER_COMMANDS[command]))
+    else:
+        raise ActionError('Unknown music command')
+
+
+IMAGE_TYPES = {b'\x89PNG': 'image/png', b'\xff\xd8': 'image/jpeg', b'GIF8': 'image/gif', b'\x00\x00\x01\x00': 'image/x-icon'}
+
+
+def image_type(data):
+    for magic, ctype in IMAGE_TYPES.items():
+        if data.startswith(magic):
+            return ctype
+    return None
+
+
+def music_art(cache_dir):
+    """Artwork of the current track. Spotify's is proxied because the iPad cannot load modern HTTPS."""
+    key = (_music['player'], _music['art'])
+    if not _music['art']:
+        raise ActionError('No artwork')
+    if _music['art_key'] != key:
+        if _music['player'] == 'Spotify':
+            if not _music['art'].startswith('https://'):
+                raise ActionError('No artwork')
+            req = urllib.request.Request(_music['art'], headers={'User-Agent': 'Afterdeck'})
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                data = resp.read()
+        else:
+            path = os.path.join(cache_dir, 'music-art')
+            osascript(MUSIC_ART % path)
+            with open(path, 'rb') as f:
+                data = f.read()
+        _music.update(art_key=key, data=data, type=image_type(data) or 'image/jpeg')
+    return _music['data'], _music['type']
+
+
+# --- Volume and power ------------------------------------------------------
+
+def get_volume():
+    out = osascript('set v to get volume settings\n'
+                    'return (output volume of v as string) & tab & (output muted of v as string)')
+    level, muted = (out.split('\t') + [''])[:2]
+    return {'level': int(level) if level.isdigit() else None, 'muted': muted == 'true'}
+
+
+def set_volume(level=None, muted=None):
+    if level is not None:
+        osascript('set volume output volume %d' % clamp_int(level))
+    if muted is not None:
+        osascript('set volume output muted %s' % ('true' if muted else 'false'))
+    return get_volume()
+
+
+def lock_screen():
+    # Needs Accessibility permission for the app running the agent (e.g. Terminal).
+    osascript('tell application "System Events" to keystroke "q" using {control down, command down}')
+
+
+def display_sleep():
+    run(['pmset', 'displaysleepnow'])
+
+
+def system_sleep():
+    run(['pmset', 'sleepnow'])
+
+
+# --- Apps and URLs ---------------------------------------------------------
+
+def open_url(url):
+    if not isinstance(url, str) or not re.match(r'^https?://\S+$', url):
+        raise ActionError('Only http(s) URLs can be opened')
+    run(['open', url])
+
+
+def open_app(name):
+    if not isinstance(name, str) or not name.strip():
+        raise ActionError('Missing app name')
+    run(['open', '-a', name.strip()])
+
+
+APPS_SCRIPT = '''
+tell application "System Events"
+  set ids to unix id of every process whose background only is false
+  set names to name of every process whose background only is false
+  set paths to POSIX path of application file of every process whose background only is false
+end tell
+set out to ""
+repeat with i from 1 to count of ids
+  set out to out & (item i of ids) & tab & (item i of names) & tab & (item i of paths) & linefeed
+end repeat
+return out
+'''
+
+
+def list_apps():
+    apps = []
+    for line in osascript(APPS_SCRIPT).splitlines():
+        pid, name, path = (line.split('\t') + ['', ''])[:3]
+        if pid.isdigit() and name:
+            # The bundle name finds the app's icon; the process name can differ ("Code" for VS Code).
+            bundle = os.path.basename(path.rstrip('/'))
+            apps.append({'pid': int(pid), 'name': name, 'app': bundle[:-4] if bundle.endswith('.app') else name})
+    apps.sort(key=lambda a: a['name'].lower())
+    return apps
+
+
+def force_quit(pid):
+    pid = clamp_int(pid, 1, 2 ** 31)
+    names = {a['pid']: a['name'] for a in list_apps()}
+    # Only foreground apps can be killed, never arbitrary PIDs.
+    if pid not in names:
+        raise ActionError('That app is not running')
+    os.kill(pid, signal.SIGKILL)
+    return names[pid]
+
+
+# --- Macros ----------------------------------------------------------------
+
+def run_step(action, value=None):
+    if action == 'volume':
+        set_volume(level=value)
+    elif action == 'mute':
+        set_volume(muted=bool(value))
+    elif action == 'music':
+        music_command(value)
+    elif action == 'open_app':
+        open_app(value)
+    elif action == 'open_url':
+        open_url(value)
+    elif action == 'lock':
+        lock_screen()
+    elif action == 'display_sleep':
+        display_sleep()
+    elif action == 'wait':
+        time.sleep(min(float(value), 10))
+    # Macros come only from config.json on the Mac, never from the iPad, so these are owner-authored.
+    elif action == 'applescript':
+        osascript(value, timeout=30)
+    elif action == 'shell':
+        run(['/bin/sh', '-c', value], timeout=30)
+    else:
+        raise ActionError('Unknown macro step: %s' % action)
+
+
+def run_macro(macros, macro_id):
+    macro = next((m for m in macros if m.get('id') == macro_id), None)
+    if not macro:
+        raise ActionError('Unknown macro')
+    for step in macro.get('steps', []):
+        run_step(step.get('action'), step.get('value'))
+    return macro.get('name', macro_id)

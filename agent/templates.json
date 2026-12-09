@@ -1,0 +1,30 @@
+[
+  {
+    "name": "Desk",
+    "widgets": [
+      {"type": "clock", "x": 0, "y": 0, "w": 2, "h": 2, "settings": {}},
+      {"type": "weather", "x": 2, "y": 0, "w": 2, "h": 2, "settings": {}},
+      {"type": "stats", "x": 4, "y": 0, "w": 2, "h": 4, "settings": {}},
+      {"type": "music", "x": 0, "y": 2, "w": 4, "h": 2, "settings": {}}
+    ]
+  },
+  {
+    "name": "Control",
+    "widgets": [
+      {"type": "controls", "x": 0, "y": 0, "w": 2, "h": 2, "settings": {}},
+      {"type": "macros", "x": 2, "y": 0, "w": 2, "h": 2, "settings": {}},
+      {"type": "launcher", "x": 0, "y": 2, "w": 4, "h": 2, "settings": {}},
+      {"type": "processes", "x": 4, "y": 0, "w": 2, "h": 4, "settings": {}}
+    ]
+  },
+  {
+    "name": "Focus",
+    "widgets": [
+      {"type": "clock", "x": 0, "y": 0, "w": 2, "h": 1, "settings": {"showDate": false}},
+      {"type": "checklist", "x": 0, "y": 1, "w": 2, "h": 3, "settings": {}},
+      {"type": "notes", "x": 2, "y": 0, "w": 2, "h": 4, "settings": {}},
+      {"type": "music", "x": 4, "y": 0, "w": 2, "h": 2, "settings": {}},
+      {"type": "calendar", "x": 4, "y": 2, "w": 2, "h": 2, "settings": {}}
+    ]
+  }
+]

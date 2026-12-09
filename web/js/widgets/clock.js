@@ -1,0 +1,175 @@
+(function () {
+  'use strict';
+
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+    'September', 'October', 'November', 'December'];
+
+  var ZONES = [['', 'This Mac'], ['Pacific/Honolulu', 'Honolulu'], ['America/Los_Angeles', 'Los Angeles'],
+    ['America/Denver', 'Denver'], ['America/Chicago', 'Chicago'], ['America/Mexico_City', 'Mexico City'],
+    ['America/New_York', 'New York'], ['America/Bogota', 'Bogot\u00E1'], ['America/Santiago', 'Santiago'],
+    ['America/Montevideo', 'Montevideo'], ['America/Argentina/Buenos_Aires', 'Buenos Aires'], ['America/Sao_Paulo', 'S\u00E3o Paulo'],
+    ['Atlantic/Reykjavik', 'Reykjav\u00EDk'], ['Europe/London', 'London'], ['Europe/Lisbon', 'Lisbon'], ['Europe/Madrid', 'Madrid'],
+    ['Europe/Paris', 'Paris'], ['Europe/Berlin', 'Berlin'], ['Europe/Oslo', 'Oslo'], ['Europe/Athens', 'Athens'],
+    ['Africa/Cairo', 'Cairo'], ['Africa/Johannesburg', 'Johannesburg'], ['Europe/Istanbul', 'Istanbul'], ['Europe/Moscow', 'Moscow'],
+    ['Asia/Dubai', 'Dubai'], ['Asia/Kolkata', 'Mumbai'], ['Asia/Bangkok', 'Bangkok'], ['Asia/Singapore', 'Singapore'],
+    ['Asia/Shanghai', 'Shanghai'], ['Asia/Hong_Kong', 'Hong Kong'], ['Asia/Seoul', 'Seoul'], ['Asia/Tokyo', 'Tokyo'],
+    ['Australia/Sydney', 'Sydney'], ['Pacific/Auckland', 'Auckland']];
+  var ZONE_OPTIONS = [];
+  var ZONE_NAMES = {};
+  LD.each(ZONES, function (z) {
+    ZONE_OPTIONS.push({ value: z[0], label: z[1] });
+    ZONE_NAMES[z[0]] = z[1];
+  });
+
+  function analogFace(size) {
+    var c = size / 2;
+    var parts = [['circle', { cx: c, cy: c, r: c - 1, fill: 'rgba(0,0,0,0.28)', stroke: 'rgba(255,255,255,0.12)' }]];
+    for (var i = 0; i < 60; i += 1) {
+      var hour = i % 5 === 0;
+      var a = i * Math.PI / 30;
+      var r1 = c * (hour ? 0.84 : 0.88);
+      var r2 = c * 0.93;
+      parts.push(['line', { x1: c + r1 * Math.sin(a), y1: c - r1 * Math.cos(a), x2: c + r2 * Math.sin(a), y2: c - r2 * Math.cos(a),
+        stroke: hour ? '#fff' : 'rgba(255,255,255,0.35)', 'stroke-width': hour ? size / 90 : size / 220, 'stroke-linecap': 'round' }]);
+    }
+    for (var n = 1; n <= 12; n += 1) {
+      var b = n * Math.PI / 6;
+      parts.push(['text', { x: c + c * 0.66 * Math.sin(b), y: c - c * 0.66 * Math.cos(b) + size * 0.04,
+        fill: '#fff', 'font-size': size * 0.11, 'font-weight': 500, 'text-anchor': 'middle',
+        'font-family': '-apple-system, Helvetica Neue, sans-serif' }]);
+    }
+    // Hands: hour, minute, second (Apple's orange), centre caps.
+    parts.push(['line', { x1: c, y1: c, x2: c, y2: c - c * 0.48, stroke: '#fff', 'stroke-width': size / 28, 'stroke-linecap': 'round' }]);
+    parts.push(['line', { x1: c, y1: c, x2: c, y2: c - c * 0.74, stroke: '#fff', 'stroke-width': size / 40, 'stroke-linecap': 'round' }]);
+    parts.push(['line', { x1: c, y1: c + c * 0.16, x2: c, y2: c - c * 0.82, stroke: '#ff9f0a', 'stroke-width': size / 110, 'stroke-linecap': 'round' }]);
+    parts.push(['circle', { cx: c, cy: c, r: size / 34, fill: '#ff9f0a' }]);
+    parts.push(['circle', { cx: c, cy: c, r: size / 90, fill: '#1c1c1e' }]);
+    var svg = LD.svg(parts, size, '0 0 ' + size + ' ' + size);
+    var texts = svg.getElementsByTagName('text');
+    for (var t = 0; t < texts.length; t += 1) { texts[t].textContent = String(t + 1); }
+    return svg;
+  }
+
+  LD.registerWidget({
+    type: 'clock',
+    name: 'Clock',
+    size: { w: 2, h: 2 },
+    refresh: 1,
+    permissions: [],
+    settings: [
+      { key: 'style', label: 'Style', type: 'select', 'default': 'digital', options: [
+        { value: 'digital', label: 'Digital' }, { value: 'analog', label: 'Analog' }
+      ] },
+      { key: 'useLocation', label: 'Use Current Location', type: 'checkbox', 'default': false },
+      { key: 'timezone', label: 'City', type: 'select', 'default': '', options: ZONE_OPTIONS },
+      { key: 'label', label: 'Label', type: 'text', 'default': '', placeholder: 'City name' },
+      { key: 'hour24', label: '24-Hour Time', type: 'checkbox', 'default': true },
+      { key: 'seconds', label: 'Show Seconds', type: 'checkbox', 'default': false },
+      { key: 'showDate', label: 'Show Date', type: 'checkbox', 'default': true }
+    ],
+    create: function (ctx) {
+      var s = ctx.settings;
+      var offset = null; // seconds east of UTC, from the Mac (Safari 9 has no Intl)
+      var skew = 0; // Mac clock minus iPad clock: old iPads drift
+      var nextFetch = 0;
+      var tz = s.useLocation ? null : s.timezone; // null until the location is known
+      var root = LD.el('div', 'col center fill');
+      var w = ctx.el.clientWidth - 32;
+      var h = ctx.el.clientHeight - 32;
+      var time = LD.el('div', 'clock-time');
+      var date = LD.el('div', 'clock-date');
+      var hands = null;
+      var showLabel = !!(s.label || s.timezone || s.useLocation);
+      var label = showLabel ? LD.el('div', 'clock-label', s.label || (s.useLocation ? '' : ZONE_NAMES[s.timezone] || '')) : null;
+
+      if (s.style === 'analog') {
+        var face = analogFace(Math.floor(Math.min(w, h - (label ? 26 : 0))));
+        hands = face.getElementsByTagName('line');
+        hands = [hands[60], hands[61], hands[62]];
+        root.appendChild(face);
+        if (label) { root.appendChild(label); }
+      } else {
+        var chars = (s.seconds ? 8 : 5) + (s.hour24 ? 0 : 3);
+        time.style.fontSize = Math.round(Math.min(h * 0.5, w * 1.75 / chars)) + 'px';
+        if (label) { root.appendChild(label); }
+        if (s.showDate) { root.appendChild(date); }
+        root.appendChild(time);
+      }
+      ctx.el.appendChild(root);
+      ctx.el.addEventListener('click', ctx.openSettings, false);
+
+      function fetchClock() {
+        nextFetch = Date.now() + 600000;
+        if (s.useLocation) {
+          LD.locate(function (err, place) {
+            if (err) {
+              nextFetch = Date.now() + 30000;
+              date.textContent = err;
+              return;
+            }
+            tz = place.timezone;
+            if (label && !s.label) { label.textContent = place.name; }
+            fetchTime();
+          });
+        } else {
+          fetchTime();
+        }
+      }
+
+      function fetchTime() {
+        ctx.api('GET', '/api/time?tz=' + encodeURIComponent(tz || ''), null, function (err, data) {
+          if (err) {
+            nextFetch = Date.now() + 30000;
+            if (tz) { date.textContent = err; }
+            return;
+          }
+          offset = data.offset;
+          skew = data.now - Date.now();
+        });
+      }
+
+      function parts() {
+        if (offset === null) {
+          var l = new Date();
+          return { h: l.getHours(), m: l.getMinutes(), s: l.getSeconds(), day: l.getDay(), month: l.getMonth(), date: l.getDate() };
+        }
+        var d = new Date(Date.now() + skew + offset * 1000);
+        return { h: d.getUTCHours(), m: d.getUTCMinutes(), s: d.getUTCSeconds(), day: d.getUTCDay(), month: d.getUTCMonth(), date: d.getUTCDate() };
+      }
+
+      function rotate(line, deg) {
+        var c = line.getAttribute('x1');
+        line.setAttribute('transform', 'rotate(' + deg + ' ' + c + ' ' + c + ')');
+      }
+
+      function render() {
+        if (Date.now() > nextFetch) { fetchClock(); }
+        if ((tz || s.useLocation) && offset === null) { return; }
+        var p = parts();
+        if (hands) {
+          rotate(hands[0], (p.h % 12) * 30 + p.m * 0.5);
+          rotate(hands[1], p.m * 6 + p.s * 0.1);
+          rotate(hands[2], p.s * 6);
+          return;
+        }
+        var hour = p.h;
+        var suffix = '';
+        if (!s.hour24) {
+          suffix = hour < 12 ? ' AM' : ' PM';
+          hour = hour % 12 || 12;
+        }
+        time.textContent = (s.hour24 ? LD.pad2(hour) : hour) + ':' + LD.pad2(p.m) + (s.seconds ? ':' + LD.pad2(p.s) : '') + suffix;
+        date.textContent = DAYS[p.day] + ', ' + MONTHS[p.month] + ' ' + p.date;
+      }
+
+      render();
+      return {
+        refresh: function (done) {
+          render();
+          done();
+        }
+      };
+    }
+  });
+})();

@@ -1,0 +1,469 @@
+/* Afterdeck core: API, UI kit and widget registry. ES5 only: this runs on Safari 9 (iOS 9.3.5). */
+(function () {
+  'use strict';
+
+  var LD = window.LD = {};
+  var TOKEN_KEY = 'afterdeck.token';
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var failures = 0;
+  var statusListeners = [];
+
+  function storageGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  function storageSet(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* private browsing */ }
+  }
+
+  LD.each = function (list, fn) {
+    for (var i = 0; i < list.length; i += 1) { fn(list[i], i); }
+  };
+
+  // The home-screen bookmark keeps ?t=..., so the token survives clearing Safari data.
+  var match = /[?&]t=([^&#]+)/.exec(location.search);
+  LD.token = match ? decodeURIComponent(match[1]) : (storageGet(TOKEN_KEY) || '');
+  if (match) { storageSet(TOKEN_KEY, LD.token); }
+
+  LD.setToken = function (token) {
+    LD.token = token;
+    storageSet(TOKEN_KEY, token);
+  };
+
+  // 'online' | 'offline' | 'unauthorized'
+  LD.status = 'online';
+  LD.onStatus = function (fn) { statusListeners.push(fn); };
+
+  function setStatus(status) {
+    if (status === LD.status) { return; }
+    LD.status = status;
+    LD.each(statusListeners, function (fn) { fn(status); });
+  }
+
+  /** JSON request to the agent; callback(err, data). Network errors flip the status to 'offline'. */
+  LD.api = function (method, path, body, callback) {
+    var xhr = new XMLHttpRequest();
+    var finished = false;
+
+    function finish(err, data) {
+      if (finished) { return; }
+      finished = true;
+      if (callback) { callback(err, data); }
+    }
+
+    xhr.open(method, path, true);
+    xhr.timeout = 10000;
+    xhr.setRequestHeader('X-Token', LD.token);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      if (xhr.status === 0) {
+        failures += 1;
+        if (failures >= 2) { setStatus('offline'); }
+        finish('Mac unreachable');
+        return;
+      }
+      failures = 0;
+      if (xhr.status === 401) {
+        setStatus('unauthorized');
+        finish('Wrong or missing token');
+        return;
+      }
+      setStatus('online');
+      var data = null;
+      try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
+      if (xhr.status >= 400) {
+        finish((data && data.error) || ('Error ' + xhr.status));
+        return;
+      }
+      finish(null, data);
+    };
+    if (body === null || body === undefined) {
+      xhr.send();
+    } else {
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.send(JSON.stringify(body));
+    }
+  };
+
+  // ---- DOM helpers ----
+
+  LD.el = function (tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    if (text !== undefined && text !== null) { node.textContent = String(text); }
+    return node;
+  };
+
+  /** Button; label may be a string or a node (e.g. an icon). */
+  LD.button = function (label, className, onTap) {
+    var b = LD.el('button', className || 'btn');
+    b.type = 'button';
+    if (typeof label === 'string') { b.textContent = label; } else if (label) { b.appendChild(label); }
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      onTap(e);
+    }, false);
+    return b;
+  };
+
+  LD.clear = function (node) {
+    while (node.firstChild) { node.removeChild(node.firstChild); }
+  };
+
+  LD.pad2 = function (n) { return n < 10 ? '0' + n : String(n); };
+
+  LD.formatBytes = function (n) {
+    var units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    var i = 0;
+    while (n >= 1024 && i < units.length - 1) {
+      n /= 1024;
+      i += 1;
+    }
+    return (n >= 100 || i === 0 ? Math.round(n) : n.toFixed(1)) + ' ' + units[i];
+  };
+
+  /** A stable, pleasant colour gradient for a name, like an app icon. */
+  var TINTS = [['#ff5f6d', '#d62f5e'], ['#ff9f0a', '#e8590c'], ['#ffd60a', '#f0a202'], ['#34c759', '#1e9c48'],
+    ['#64d2ff', '#0a84ff'], ['#5e5ce6', '#3634a3'], ['#bf5af2', '#8e2fc2'], ['#ff375f', '#c41e4a']];
+  LD.tint = function (name) {
+    var h = 0;
+    for (var i = 0; i < name.length; i += 1) { h = (h * 31 + name.charCodeAt(i)) % 9973; }
+    var t = TINTS[h % TINTS.length];
+    return 'linear-gradient(to bottom, ' + t[0] + ', ' + t[1] + ')';
+  };
+
+  /** Current place { name, lat, lon, timezone }: the iPad's own position, else the Mac's public IP. Shared for 30 min. */
+  var place = null;
+  var placeAt = 0;
+  var placeWaiting = null;
+  LD.locate = function (callback) {
+    if (place && new Date().getTime() - placeAt < 1800000) {
+      callback(null, place);
+      return;
+    }
+    if (placeWaiting) {
+      placeWaiting.push(callback);
+      return;
+    }
+    placeWaiting = [callback];
+    var asked = false;
+    function ask(query) {
+      if (asked) { return; }
+      asked = true;
+      LD.api('GET', '/api/locate' + query, null, function (err, data) {
+        var waiting = placeWaiting;
+        placeWaiting = null;
+        if (!err) {
+          place = data;
+          placeAt = new Date().getTime();
+        }
+        LD.each(waiting, function (cb) { cb(err, data); });
+      });
+    }
+    if (!navigator.geolocation) {
+      ask('');
+      return;
+    }
+    // iPadOS 10+ refuses location to plain-HTTP pages, and a prompt left unanswered never calls back.
+    setTimeout(function () { ask(''); }, 15000);
+    navigator.geolocation.getCurrentPosition(function (p) {
+      ask('?lat=' + p.coords.latitude + '&lon=' + p.coords.longitude);
+    }, function () { ask(''); }, { timeout: 10000, maximumAge: 1800000 });
+  };
+
+  /** URL of a real icon served by the agent: { app: 'Safari' } or { url: 'https://github.com' }. */
+  LD.iconUrl = function (q) {
+    return '/api/icon?t=' + encodeURIComponent(LD.token) + (q.app ? '&app=' + encodeURIComponent(q.app) : '&url=' + encodeURIComponent(q.url));
+  };
+
+  /** Swaps a lettered tile for the real icon once it loads; the letter stays if there is none. */
+  LD.realIcon = function (tile, q) {
+    var img = new Image();
+    img.onload = function () {
+      tile.textContent = '';
+      tile.className += q.app ? ' real-app' : ' real-site';
+      tile.style.backgroundImage = 'url(' + img.src + ')';
+    };
+    img.src = LD.iconUrl(q);
+  };
+
+  // ---- Icons (SF Symbols-like, 24x24 grid) ----
+
+  /** Builds an <svg> from parts: [tag, attrs] pairs. Fill defaults to currentColor. */
+  LD.svg = function (parts, size, viewBox) {
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('width', size);
+    svg.setAttribute('height', size);
+    svg.setAttribute('viewBox', viewBox || '0 0 24 24');
+    LD.each(parts, function (part) {
+      var node = document.createElementNS(SVG_NS, part[0]);
+      var attrs = part[1];
+      for (var k in attrs) { if (attrs.hasOwnProperty(k)) { node.setAttribute(k, attrs[k]); } }
+      svg.appendChild(node);
+    });
+    return svg;
+  };
+
+  function stroke(d, width) {
+    return ['path', { d: d, fill: 'none', stroke: 'currentColor', 'stroke-width': width || 2,
+      'stroke-linecap': 'round', 'stroke-linejoin': 'round' }];
+  }
+  function fill(d) { return ['path', { d: d, fill: 'currentColor' }]; }
+
+  var SPEAKER = 'M3 9.6v4.8c0 .6.4 1 1 1h2.8l4.4 3.8c.6.5 1.8.1 1.8-.8V5.6c0-.9-1.2-1.3-1.8-.8L6.8 8.6H4c-.6 0-1 .4-1 1z';
+  LD.ICONS = {
+    play: [fill('M7 4.6v14.8c0 .8.9 1.3 1.6.9l11.6-7.4c.6-.4.6-1.4 0-1.8L8.6 3.7C7.9 3.3 7 3.8 7 4.6z')],
+    pause: [fill('M6.5 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM14.5 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z')],
+    forward: [fill('M2.5 6.6v10.8c0 .8.9 1.2 1.5.8L11.5 13v4.4c0 .8.9 1.2 1.5.8l8-5.4c.6-.4.6-1.2 0-1.6l-8-5.4c-.6-.4-1.5 0-1.5.8V11L4 5.8c-.6-.4-1.5 0-1.5.8z')],
+    backward: [fill('M21.5 6.6v10.8c0 .8-.9 1.2-1.5.8L12.5 13v4.4c0 .8-.9 1.2-1.5.8l-8-5.4c-.6-.4-.6-1.2 0-1.6l8-5.4c.6-.4 1.5 0 1.5.8V11L20 5.8c.6-.4 1.5 0 1.5.8z')],
+    speaker: [fill(SPEAKER), stroke('M16 9.2a4 4 0 0 1 0 5.6'), stroke('M18.6 6.6a7.6 7.6 0 0 1 0 10.8')],
+    speakerLow: [fill(SPEAKER), stroke('M16 9.2a4 4 0 0 1 0 5.6')],
+    mute: [fill(SPEAKER), stroke('M16.5 9.5l5 5M21.5 9.5l-5 5')],
+    lock: [fill('M6.5 10.5h11a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5V12a1.5 1.5 0 0 1 1.5-1.5z'), stroke('M8 10.5V8a4 4 0 0 1 8 0v2.5', 2.2)],
+    display: [stroke('M4.5 4.5h15a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15V6a1.5 1.5 0 0 1 1.5-1.5zM9 20.5h6M12 16.5v4')],
+    moon: [fill('M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8z')],
+    sun: [['circle', { cx: 12, cy: 12, r: 4.2, fill: 'currentColor' }],
+      stroke('M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4')],
+    plus: [stroke('M12 5v14M5 12h14', 2.4)],
+    minus: [stroke('M6.5 12h11', 2.8)],
+    xmark: [stroke('M7 7l10 10M17 7L7 17', 2.2)],
+    check: [stroke('M5 12.5l4.5 4.5L19 7.5', 2.4)],
+    circle: [['circle', { cx: 12, cy: 12, r: 9.5, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6 }]],
+    checkCircle: [['circle', { cx: 12, cy: 12, r: 10.5, fill: 'currentColor' }],
+      ['path', { d: 'M7.5 12.3l3 3 6-6.3', fill: 'none', stroke: '#fff', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }]],
+    pencil: [stroke('M4.5 19.5l1-4.2L15.8 5a2.1 2.1 0 0 1 3 3L8.6 18.4z M14 6.8l3 3')],
+    bolt: [fill('M13.5 2L4.8 13.4c-.3.4 0 1 .5 1h5.7l-1.4 7.1c-.1.5.6.8.9.4l8.7-11.4c.3-.4 0-1-.5-1H13L14.4 2.4c.1-.5-.6-.8-.9-.4z')],
+    music: [stroke('M9 18V6.5l10-2.5v11.5'), ['circle', { cx: 6.5, cy: 18, r: 2.6, fill: 'currentColor' }],
+      ['circle', { cx: 16.5, cy: 15.5, r: 2.6, fill: 'currentColor' }]],
+    location: [fill('M20.6 3.4L3.6 10.5c-.5.2-.4.9.1 1l6.9 1.9 1.9 6.9c.1.5.8.6 1 .1l7.1-17c.2-.4-.2-.8-.6-.6z')],
+    arrowDown: [stroke('M12 4.5v15M6 13.5l6 6 6-6', 2.2)],
+    arrowUp: [stroke('M12 19.5v-15M6 10.5l6-6 6 6', 2.2)],
+    chevronLeft: [stroke('M15 5l-7 7 7 7', 2.4)],
+    chevronRight: [stroke('M9 5l7 7-7 7', 2.4)],
+    chevronUp: [stroke('M5 15l7-7 7 7', 2.4)],
+    chevronDown: [stroke('M5 9l7 7 7-7', 2.4)],
+    trash: [stroke('M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1l1-13')],
+    grid: [fill('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')],
+    xmarkCircle: [['circle', { cx: 12, cy: 12, r: 10, fill: 'currentColor' }],
+      ['path', { d: 'M8.5 8.5l7 7M15.5 8.5l-7 7', fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round' }]]
+  };
+
+  LD.icon = function (name, size) {
+    return LD.svg(LD.ICONS[name], size || 24);
+  };
+
+  // ---- Glass ----
+
+  var wallpaper = { sharp: '', blur: '' };
+
+  LD.setWallpaper = function (name) {
+    wallpaper.sharp = 'wallpapers/' + name + '.jpg';
+    wallpaper.blur = 'wallpapers/' + name + '-blur.png';
+    document.body.style.backgroundImage = 'url(' + wallpaper.sharp + ')';
+    LD.repaintGlass();
+  };
+
+  /** Paints the blurred wallpaper slice that sits behind el, so it reads as frosted glass. */
+  LD.paintGlass = function (el) {
+    if (!wallpaper.blur) { return; }
+    var r = el.getBoundingClientRect();
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    var side = Math.max(vw, vh); // wallpapers are square and drawn with background-size: cover
+    el.style.backgroundImage = 'linear-gradient(to bottom, rgba(255,255,255,0.10), rgba(0,0,0,0.14)), url(' + wallpaper.blur + ')';
+    el.style.backgroundSize = '100% 100%, ' + side + 'px ' + side + 'px';
+    el.style.backgroundPosition = '0 0, ' + Math.round((vw - side) / 2 - r.left) + 'px ' + Math.round((vh - side) / 2 - r.top) + 'px';
+  };
+
+  LD.repaintGlass = function () {
+    LD.each(document.querySelectorAll('.glass'), LD.paintGlass);
+  };
+
+  // ---- Controls ----
+
+  /** Capsule slider like Control Center; onChange(value 0-100) fires on release. */
+  LD.slider = function (vertical, onChange) {
+    var hit = LD.el('div', vertical ? 'slider vertical' : 'slider-hit');
+    var track = vertical ? hit : LD.el('div', 'slider horizontal');
+    var fillEl = LD.el('div', 'slider-fill');
+    var value = 0;
+    var dragging = false;
+    track.appendChild(fillEl);
+    if (!vertical) { hit.appendChild(track); }
+
+    function show(v) {
+      value = Math.max(0, Math.min(100, Math.round(v)));
+      if (vertical) { fillEl.style.height = value + '%'; } else { fillEl.style.width = value + '%'; }
+    }
+    function fromTouch(e) {
+      var r = track.getBoundingClientRect();
+      var t = e.touches[0];
+      show(vertical ? (r.bottom - t.clientY) / r.height * 100 : (t.clientX - r.left) / r.width * 100);
+    }
+    hit.addEventListener('touchstart', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dragging = true;
+      track.className += ' active';
+      fromTouch(e);
+    }, false);
+    hit.addEventListener('touchmove', function (e) {
+      e.preventDefault();
+      fromTouch(e);
+    }, false);
+    function end() {
+      if (!dragging) { return; }
+      dragging = false;
+      track.className = track.className.replace(' active', '');
+      onChange(value);
+    }
+    hit.addEventListener('touchend', end, false);
+    hit.addEventListener('touchcancel', end, false);
+    return {
+      el: hit,
+      track: track,
+      set: function (v) { if (!dragging) { show(v); } }
+    };
+  };
+
+  /** iOS switch. */
+  LD.toggle = function (on, onChange) {
+    var el = LD.button('', 'switch' + (on ? ' on' : ''), function () {
+      on = !on;
+      el.className = 'switch' + (on ? ' on' : '');
+      if (onChange) { onChange(on); }
+    });
+    return { el: el, get: function () { return on; } };
+  };
+
+  /** Segmented control; options [{ value, label }]. */
+  LD.segmented = function (options, value, onChange) {
+    var el = LD.el('div', 'segmented');
+    var buttons = [];
+    function select(v) {
+      value = v;
+      LD.each(options, function (o, i) { buttons[i].className = 'segment' + (String(o.value) === String(v) ? ' on' : ''); });
+    }
+    LD.each(options, function (o) {
+      var b = LD.button(o.label, 'segment', function () {
+        select(o.value);
+        if (onChange) { onChange(o.value); }
+      });
+      buttons.push(b);
+      el.appendChild(b);
+    });
+    select(value);
+    return { el: el, get: function () { return value; } };
+  };
+
+  /** Activity-style ring; set(percent, text). */
+  LD.ring = function (color, size, label) {
+    var width = Math.max(6, Math.round(size / 9));
+    var r = (size - width) / 2;
+    var circumference = 2 * Math.PI * r;
+    var cell = LD.el('div', 'ring-cell grow');
+    var ring = LD.el('div', 'ring');
+    var value = LD.el('div', 'ring-value row center');
+    var sub = LD.el('div', 'ring-sub ellipsis');
+    var svg = LD.svg([
+      ['circle', { cx: size / 2, cy: size / 2, r: r, fill: 'none', stroke: color, 'stroke-opacity': 0.22, 'stroke-width': width }],
+      ['circle', { cx: size / 2, cy: size / 2, r: r, fill: 'none', stroke: color, 'stroke-width': width,
+        'stroke-linecap': 'round', 'stroke-dasharray': circumference, 'stroke-dashoffset': circumference,
+        transform: 'rotate(-90 ' + size / 2 + ' ' + size / 2 + ')' }]
+    ], size, '0 0 ' + size + ' ' + size);
+    ring.style.width = size + 'px';
+    ring.style.height = size + 'px';
+    value.style.fontSize = Math.round(size / 4.6) + 'px';
+    ring.appendChild(svg);
+    ring.appendChild(value);
+    cell.appendChild(ring);
+    cell.appendChild(LD.el('div', 'ring-label', label));
+    cell.appendChild(sub);
+    return {
+      el: cell,
+      set: function (percent, text, subText) {
+        var p = typeof percent === 'number' ? Math.max(0, Math.min(100, percent)) : 0;
+        svg.lastChild.setAttribute('stroke-dashoffset', circumference * (1 - p / 100));
+        value.textContent = text;
+        sub.textContent = subText || '';
+      }
+    };
+  };
+
+  // ---- Sheets, alerts, HUD ----
+
+  /** Form sheet with an iOS navigation bar. Returns close(). opts: doneLabel, onDone (return false to stay open), onCancel. */
+  LD.sheet = function (title, body, opts) {
+    opts = opts || {};
+    var backdrop = LD.el('div', 'backdrop');
+    var sheet = LD.el('div', 'sheet');
+    var bar = LD.el('div', 'sheet-bar row between');
+    var scroll = LD.el('div', 'sheet-body');
+    function close() {
+      if (backdrop.parentNode) { backdrop.parentNode.removeChild(backdrop); }
+    }
+    function cancel() {
+      if (opts.onCancel) { opts.onCancel(); }
+      close();
+    }
+    bar.appendChild(opts.onDone ? LD.button('Cancel', 'btn plain', cancel) : LD.el('span'));
+    bar.appendChild(LD.el('div', 'sheet-title ellipsis', title));
+    bar.appendChild(LD.button(opts.doneLabel || 'Done', 'btn plain bold', function () {
+      if (opts.onDone && opts.onDone() === false) { return; }
+      close();
+    }));
+    scroll.appendChild(body);
+    sheet.appendChild(bar);
+    sheet.appendChild(scroll);
+    backdrop.appendChild(sheet);
+    backdrop.addEventListener('click', function (e) { if (e.target === backdrop) { cancel(); } }, false);
+    document.getElementById('modal-root').appendChild(backdrop);
+    return close;
+  };
+
+  /** UIAlertController-style alert. actions: [{ label, style: 'cancel'|'destructive'|'default', onTap }]. */
+  LD.alert = function (title, message, actions) {
+    var backdrop = LD.el('div', 'backdrop');
+    var box = LD.el('div', 'alert');
+    var row = LD.el('div', 'alert-actions row');
+    box.appendChild(LD.el('div', 'alert-title', title));
+    if (message) { box.appendChild(LD.el('div', 'alert-text', message)); }
+    LD.each(actions || [{ label: 'OK' }], function (a) {
+      row.appendChild(LD.button(a.label, 'grow' + (a.style === 'destructive' ? ' destructive' : ''), function () {
+        backdrop.parentNode.removeChild(backdrop);
+        if (a.onTap) { a.onTap(); }
+      }));
+    });
+    box.appendChild(row);
+    backdrop.appendChild(box);
+    document.getElementById('modal-root').appendChild(backdrop);
+  };
+
+  LD.confirm = function (title, message, okLabel, onOk) {
+    LD.alert(title, message, [{ label: 'Cancel' }, { label: okLabel, style: 'destructive', onTap: onOk }]);
+  };
+
+  var toastTimer = null;
+  LD.toast = function (message) {
+    var toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.className = 'toast hidden';
+    toast.offsetWidth; // restart the pop-in animation
+    toast.className = 'toast';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.className = 'toast hidden'; }, 2400);
+  };
+
+  // ---- Widget registry (see docs/widgets.md) ----
+
+  LD.widgets = {};
+  LD.widgetTypes = [];
+  LD.registerWidget = function (manifest) {
+    LD.widgets[manifest.type] = manifest;
+    LD.widgetTypes.push(manifest.type);
+  };
+
+  // Without a touchstart listener iOS never applies :active styles.
+  document.addEventListener('touchstart', function () {}, false);
+})();

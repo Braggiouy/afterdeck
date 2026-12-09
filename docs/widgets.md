@@ -1,0 +1,58 @@
+# Writing a widget
+
+A widget is one ES5 file in `web/js/widgets/`, loaded by a `<script>` tag in `web/index.html` before `js/app.js`.
+It registers a manifest with `LD.registerWidget`:
+
+```js
+(function () {
+  'use strict';
+
+  LD.registerWidget({
+    type: 'uptime',            // stored in the layout; never rename it
+    name: 'Uptime',            // shown in the "Add widget" list
+    size: { w: 2, h: 1 },      // default size in grid cells (the grid is 6 x 4)
+    refresh: 5,                // seconds between refresh() calls; 0 = call refresh() once only
+    refreshChoices: [2, 5, 10],// optional: lets the user pick the interval in settings
+    permissions: ['stats'],    // agent permissions needed (config.json); without them the widget shows a notice
+    settings: [                // settings form; values arrive in ctx.settings
+      { key: 'label', label: 'Label', type: 'text', 'default': 'Uptime' }
+      // types: text, number, textarea, checkbox, select (with options: [{ value, label }])
+    ],
+    create: function (ctx) {
+      // ctx.el: the widget's box (already in the page, so it has a size)
+      // ctx.id: unique instance id (use it to store data via /api/data?id=...)
+      // ctx.settings: defaults merged with the user's values
+      // ctx.size: { w, h } in grid cells
+      // ctx.api(method, path, body, callback(err, data)): calls the agent
+      // ctx.openSettings(): opens this widget's settings sheet (e.g. on tap)
+      var label = LD.el('div', 'widget-title', ctx.settings.label);
+      var value = LD.el('div');
+      ctx.el.appendChild(label);
+      ctx.el.appendChild(value);
+
+      return {
+        refresh: function (done) {      // always call done(), even after an error
+          ctx.api('GET', '/api/stats', null, function (err, data) {
+            value.textContent = err || data.load.join(' / ');
+            done();
+          });
+        },
+        destroy: function () {}         // optional: runs when the page changes or the widget is removed
+      };
+    }
+  });
+})();
+```
+
+Rules:
+
+- **ES5 only.** `npm run lint` enforces it: no `let`/`const`, arrow functions, template literals, classes,
+  `fetch`, `Promise` or `Object.assign`, and no `NodeList.forEach` (use `LD.each`).
+- Only widgets on the visible page are created and polled. Every page change and every save in edit mode rebuilds them,
+  so keep state on the agent, not in the widget.
+- Use the UI kit in `core.js`: `LD.icon` (SF Symbols-style glyphs), `LD.ring`, `LD.slider`, `LD.toggle`, `LD.segmented`,
+  `LD.sheet`, `LD.alert`/`LD.confirm`, `LD.toast`, `LD.tint` (app-icon gradients), `LD.realIcon` (real app or site icon), `LD.locate` (current place), `LD.formatBytes`. The widget box
+  is already frosted glass; to give a widget its own background (like Weather), cover it with a child element.
+- If a widget needs new data from the Mac, add a route in `agent/server.py`. Guard it with a permission, and add
+  that permission's default to `agent/config.py`.
+- Use `LD.icon` rather than Unicode symbols: iOS draws many of them as colour emoji.

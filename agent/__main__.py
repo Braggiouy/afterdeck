@@ -1,0 +1,116 @@
+"""Run the Afterdeck agent from the repository root:  python3 -m agent"""
+import argparse
+import json
+import os
+import plistlib
+import socket
+import subprocess
+import sys
+
+from . import __version__
+from .config import Store, load_config
+from .macos import CommandError, StatsCollector, run
+from .server import App, make_server
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+WEB_DIR = os.path.join(ROOT, 'web')
+LABEL = 'com.afterdeck.agent'
+PLIST = os.path.expanduser('~/Library/LaunchAgents/%s.plist' % LABEL)
+
+
+def lan_ip():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(('10.255.255.255', 1))  # UDP connect sends no packet; it just picks the LAN route
+        return s.getsockname()[0]
+    except OSError:
+        return '127.0.0.1'
+    finally:
+        s.close()
+
+
+def bonjour_name():
+    """The Mac's .local name: keeps working when the router hands out a new IP."""
+    try:
+        return run(['scutil', '--get', 'LocalHostName']).strip() + '.local'
+    except CommandError:
+        return None
+
+
+def install(home):
+    """Start the agent at login (and restart it if it stops) with a launchd LaunchAgent."""
+    log = os.path.join(home, 'agent.log')
+    plist = {
+        'Label': LABEL,
+        'ProgramArguments': [sys.executable, '-m', 'agent'],
+        'WorkingDirectory': ROOT,
+        'EnvironmentVariables': {'AFTERDECK_HOME': home},
+        'RunAtLoad': True,
+        'KeepAlive': True,
+        'StandardOutPath': log,
+        'StandardErrorPath': log,
+    }
+    os.makedirs(os.path.dirname(PLIST), exist_ok=True)
+    with open(PLIST, 'wb') as f:
+        plistlib.dump(plist, f)
+    domain = 'gui/%d' % os.getuid()
+    subprocess.run(['launchctl', 'bootout', domain, PLIST], capture_output=True)
+    subprocess.run(['launchctl', 'bootstrap', domain, PLIST], check=True)
+    print('Installed: the agent now starts at login. Log: %s' % log)
+    print('macOS will ask again for permissions, this time for %s.' % sys.executable)
+
+
+def uninstall():
+    subprocess.run(['launchctl', 'bootout', 'gui/%d' % os.getuid(), PLIST], capture_output=True)
+    if os.path.exists(PLIST):
+        os.remove(PLIST)
+    print('Uninstalled the login agent.')
+
+
+def main():
+    parser = argparse.ArgumentParser(description='Afterdeck Mac agent')
+    parser.add_argument('--host', default='0.0.0.0', help='address to listen on (default: all)')
+    parser.add_argument('--port', type=int, help='port (default: from config.json, 8765)')
+    parser.add_argument('--verbose', action='store_true', help='log every request')
+    parser.add_argument('--install', action='store_true', help='start the agent automatically at login')
+    parser.add_argument('--uninstall', action='store_true', help='stop starting the agent at login')
+    args = parser.parse_args()
+
+    home = os.environ.get('AFTERDECK_HOME') or os.path.expanduser('~/.afterdeck')
+    if args.install:
+        return install(home)
+    if args.uninstall:
+        return uninstall()
+
+    store = Store(home)
+    config = load_config(store)
+    with open(os.path.join(HERE, 'templates.json'), encoding='utf-8') as f:
+        templates = json.load(f)
+
+    stats = StatsCollector()
+    stats.start()
+    app = App(config, store, stats, WEB_DIR, templates, verbose=args.verbose)
+    port = args.port or config['port']
+    try:
+        server = make_server(app, args.host, port)
+    except OSError as e:
+        sys.exit('Cannot listen on port %d: %s' % (port, e))
+
+    print('Afterdeck agent %s\n' % __version__)
+    print('  On the iPad, open Safari and go to:\n')
+    name = bonjour_name()
+    if name:
+        print('      http://%s:%d/?t=%s     (recommended: survives IP changes)' % (name, port, config['token']))
+    print('      http://%s:%d/?t=%s\n' % (lan_ip(), port, config['token']))
+    print('  then Share > Add to Home Screen.')
+    print('  Config and layout: %s' % home)
+    print('  Press Ctrl+C to stop.\n', flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print('\nStopped.')
+
+
+if __name__ == '__main__':
+    main()
