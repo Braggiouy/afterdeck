@@ -1,136 +1,172 @@
 # Afterdeck
 
-Turn an iPad, even an old one stuck on **iOS 9.3.5**, into a desk dashboard and control deck for your Mac.
+[![iPad](https://img.shields.io/badge/iPad-iOS%209.3.5%2B-000000?style=flat-square&logo=apple)](#-which-ipads)
+[![Mac agent](https://img.shields.io/badge/Mac%20agent-Python%203%20stdlib-3776AB?style=flat-square&logo=python&logoColor=white)](#-quick-start)
+[![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen?style=flat-square)](#-built-with)
+[![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-support%20the%20project-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/braggio)
 
-The iPad side is a plain web page in Safari. A small agent on your Mac (Python 3 standard library only,
-no `pip install`) serves that page and a JSON API over your Wi-Fi. The USB cable is only for power.
+**Turn any iPad, even one stuck on iOS 9, into an Apple-style desk dashboard and control deck for your Mac.**
 
-```
- iPad (Safari 9, home-screen web app)  ── HTTP polling over Wi-Fi ──▶  Mac agent (python3 -m agent)
-   ES5 JavaScript, no build step                                       stats, music, calendar, apps…
-```
+Afterdeck is a free, open-source web app for the iPad plus a small agent for the Mac. The agent uses only the Python standard
+library, so there is nothing to `pip install`, nothing to build and nothing to install on the iPad. Everything stays on your own network.
 
-## Built with
+<p align="center">
+  <img src=".github/assets/desk.jpg" width="85%" alt="The Desk page: clock, weather, Mac stats, Now Playing and a countdown to the next meeting" />
+</p>
 
-No frameworks, no build step, nothing to install on the iPad:
+<p align="center">
+  <img src=".github/assets/work.jpg" width="42%" alt="The Work page: calendar, meeting controls, notifications, reminders and WhatsApp favourites" />
+  <img src=".github/assets/control.jpg" width="42%" alt="The Control page: volume and power controls, Shortcuts, app launcher and running apps" />
+</p>
 
-- **iPad:** hand-written HTML, CSS and ES5 JavaScript (`XMLHttpRequest` polling, inline SVG icons). It is *not* React Native
-  or any other app framework: the page has to run in Safari 9, which predates ES2015, `fetch`, Promises and CSS grid.
-- **Mac:** Python 3 standard library (`http.server`, `subprocess`, `zoneinfo`, `plistlib`) calling macOS tools:
-  AppleScript/JXA via `osascript` (players, volume, EventKit calendars, app icons), `top`, `vm_stat`, `pmset`, `ps`.
-- **Development:** ESLint (configured as ES5 with the APIs Safari 9 lacks forbidden) and `unittest`.
+## ✨ Features
 
-## Which iPads?
+- **Pages you design on the iPad**: add, move, resize and configure widgets in a home-screen-style edit mode. Starts with
+  three pages: **Desk**, **Work** and **Control**.
+- **Live**: music, volume, microphone, stats and notifications update the moment they change on the Mac.
+- **Meetings**: a countdown to your next meeting that turns into **Join**, opening Zoom, Teams, Meet or Webex on the Mac,
+  switching Focus on until the meeting ends and pausing your music. Plus a big mute button for every app at once.
+- **Control the Mac**: volume, lock, sleep, open apps and sites, force quit, run your Shortcuts (HomeKit scenes included).
+- **Looks at home on an iPad**: frosted glass, real app icons, light and dark appearance, night dimming and pixel shift for
+  an always-on screen.
+- **Secure by default**: HTTPS with a certificate made on your Mac, a token on every request, per-feature permissions, and
+  an optional "trusted networks only" mode.
+- **Light**: about 26 MB of memory and 0.3% of one CPU core on the Mac.
 
-Any iPad that has Safari: iOS 9.3.5 (iPad 2, 3, 4, mini 1) is the oldest target, and every later iPadOS works too.
-Layouts are designed for 1024×768 points in either orientation and scale to larger screens.
+### Widgets
 
-Why a web app and not a native iPad app? For this project a web app is the better fit:
+| Widget | What it does |
+| --- | --- |
+| **Clock** | Digital or analog, any city or your current location |
+| **Weather** | Current conditions and a 3-day forecast from Open-Meteo (no API key) |
+| **Calendar** | Today's and upcoming events from every account in the Mac's Calendar |
+| **Next Meeting** | Countdown; **Join** two minutes before, which opens the meeting link found in the event |
+| **System Stats** | CPU, memory, disk, battery and network |
+| **Now Playing** | Spotify or Apple Music with album art, progress, controls and volume |
+| **Meeting** | Microphone mute for every app at once, and the camera button of Teams, Zoom or Webex |
+| **Notifications** | Meeting and battery alerts, anything your scripts send, and a Focus switch |
+| **Reminders** | A simple list, or synced with a list in Apple Reminders |
+| **WhatsApp** | Open WhatsApp, or a favourite chat, on the Mac |
+| **Shortcuts** | Run the Shortcuts you put in a folder named **Afterdeck** |
+| **Mac Controls** | Volume, mute, lock, screen off, sleep |
+| **Launcher** | Open apps and sites, shown with their real icons |
+| **Running Apps** | Every open app, with force quit |
 
-- **Old iPads can't run new apps.** Xcode has not been able to target iOS 9 since Xcode 14 (iOS 11 became the minimum),
-  so a native app would drop exactly the iPads this project exists to rescue.
-- **Free to install and to share.** A native app costs every user either the $99/year Apple Developer Program (App Store or
-  TestFlight) or re-signing it from Xcode every 7 days. A web page costs nothing and updates itself.
-- **The Mac does the work anyway.** Every widget gets its data from the agent; a native shell would only wrap the same page.
+## 🚀 Quick start
 
-The one thing a native app would add is keeping the screen awake by itself, which Guided Access and Auto-Lock already cover (see below).
+### 1. Start the agent on the Mac
 
-Inspired by [phonebox](https://github.com/ersinkoc/phonebox), which does the same with Android phones.
-
-## Features
-
-- Pages you swipe between or pick from the bottom bar. Four starter templates: **Desk**, **Control**, **Work**, **Focus**.
-- Edit mode on the iPad: add, remove, drag to move, drag the corner to resize, and configure widgets.
-  The layout is saved on the Mac (`~/.afterdeck/layout.json`), so clearing Safari data doesn't lose it.
-- Widgets:
-  - **Clock**: digital or analog, any city or your current location, 12/24 h
-  - **Weather**: any city or your current location, from Open-Meteo (no API key)
-  - **Calendar**: today's and upcoming events from every account in the Mac's Calendar (iCloud, Google, Exchange…)
-  - **Next Meeting**: a countdown to your next meeting; two minutes before it starts, **Upcoming** turns into **Join**,
-    which opens the Zoom, Teams, Google Meet or Webex link on the Mac. Only links found in the calendar event can be opened.
-  - **System stats**: CPU, memory, disk, battery, network
-  - **Running apps**: with their real icons; force quit, with a confirmation step
-  - **Now Playing**: Spotify or Apple Music, whichever is playing, with the player's logo, album art, live progress, controls and volume
-  - **Mac controls**: volume, mute, lock screen, screen off, sleep
-  - **Meeting**: a big microphone mute for every app at once, and a camera button for Teams, Zoom or Webex
-  - **Notifications**: a notification centre with a Focus switch; new notifications also slide in as banners
-  - **Launcher**: open apps (shown with their real icons) or URLs (shown with the site's own icon)
-  - **Macros**: sequences of steps defined on the Mac
-  - **Shortcuts**: run the Mac's Shortcuts, including HomeKit scenes, from tiles. Only the ones in a Shortcuts folder named **Afterdeck** are offered,
-    because a Shortcut can run shell scripts
-  - **WhatsApp**: open WhatsApp, or a favourite chat, on the Mac. WhatsApp has no API, so messages and unread counts can't be shown
-  - **Reminders**: kept by Afterdeck or synced with a list in Apple Reminders
-- Tap the clock or weather to change its city, or switch on **Use Current Location**.
-- Live updates: music, volume, microphone, system stats and notifications are pushed by the Mac the moment they change
-  (server-sent events, which Safari has supported since iOS 4), so controls react instantly and the iPad polls less.
-- Dark, light or automatic appearance (light by day, dark during your night hours).
-- Apple-style design: dark frosted glass over a choice of four wallpapers, plus a home-screen-style edit mode and
-  iOS Settings-style sheets. App and site icons are fetched from your own Mac and the sites themselves, so the repository ships no third-party logos. The glass is a pre-blurred wallpaper slice painted behind each card, which an iPad 3 can draw cheaply.
-- A "Mac unreachable" banner that reconnects by itself, night dimming, and a slow pixel shift against burn-in.
-
-## Quick start
-
-On the Mac (macOS ships `python3` with the Xcode Command Line Tools, or install it from python.org):
+You need macOS 12 or later and Python 3.9+ (it comes with the Xcode Command Line Tools, or get it from python.org).
 
 ```sh
-git clone <this repo> afterdeck && cd afterdeck
+git clone https://github.com/Braggiouy/afterdeck.git && cd afterdeck
 python3 -m agent
 ```
 
-The agent prints two URLs, such as `http://My-Mac.local:8765/?t=k3m9xq2abc` and `http://192.168.1.20:8765/?t=k3m9xq2abc`. On the iPad:
+The agent prints a setup address and the address of your dashboard.
 
-1. Open the `.local` one in Safari. It uses Bonjour, so it keeps working when your router gives the Mac a new IP address.
-   (A QR code wouldn't help: the iOS 9 camera can't scan them.)
-2. Tap **Share › Add to Home Screen**. The saved bookmark keeps the `?t=` token, so it survives clearing Safari data.
-3. Open Afterdeck from the home screen. It runs full screen. (A page open in Safari can't hide Safari's bars,
-   so Afterdeck reminds you of this step when it's opened there.)
+### 2. Trust your Mac on the iPad (once)
 
-If the token is ever lost, the iPad asks you to type it in again. It is stored in `~/.afterdeck/config.json`.
+1. In Safari, open the setup address, such as `https://My-Mac.local:8765/setup.html`.
+2. Tap **Continue** at the certificate warning, then **Install Certificate**, and install the profile in Settings.
 
-### No cables, no terminal
+### 3. Add Afterdeck to the Home Screen
 
-The iPad only talks to the Mac over Wi-Fi. Plug it into any USB charger, wherever you want it.
-For the agent to be there whenever the Mac is, start it at login:
+1. Open the dashboard address, such as `https://My-Mac.local:8765/?t=k3m9xq2abc`. The `.local` name keeps working when
+   your router gives the Mac a new IP address.
+2. Tap **Share › Add to Home Screen**, and open Afterdeck from there. It runs full screen.
+
+### 4. Start it with the Mac (optional)
 
 ```sh
-python3 -m agent --install     # launchd LaunchAgent; restarts it if it ever stops
+python3 -m agent --install     # starts at login and restarts if it stops; logs to ~/.afterdeck/agent.log
 python3 -m agent --uninstall   # undo
 ```
 
-It logs to `~/.afterdeck/agent.log`. macOS asks for the Automation and Accessibility permissions again, this time for Python.
+macOS asks for its permissions again, this time for Python.
 
-### Keep the iPad screen on
+## 📖 Guides
 
-**Yes, the screen can stay on permanently**, but it is set on the iPad, not in Afterdeck: Safari gives web pages no way to keep
-the screen awake. Do this once:
+<details>
+<summary><b>Keep the iPad screen on</b></summary>
 
-1. **Settings › Display & Brightness › Auto-Lock › Never** (on iOS 9: **Settings › General › Auto-Lock › Never**).
-   This alone keeps the screen on for as long as the iPad is awake. Keep it plugged into a charger.
-2. Optional, to lock the iPad to the dashboard so nobody leaves it by accident:
-   **Settings › General › Accessibility › Guided Access › On**, and set a passcode.
-   Open Afterdeck and triple-click the Home button to start Guided Access; triple-click again and enter the passcode to leave.
-   Under **Guided Access › Display Auto-Lock** (iOS 10+), choose **Never** as well.
-3. In Afterdeck, tap **Edit › Display** to set night dimming hours and strength. The moon button dims or undims straight away.
-   Pixel shift moves the whole UI by a couple of pixels every 2 minutes to reduce burn-in on an always-on screen.
+Safari gives web pages no way to keep the screen awake, so this is set on the iPad:
 
-The Home button, sleep button and **Settings** still turn the screen off as usual.
+1. **Settings › General › Auto-Lock › Never** (on later iPadOS: **Settings › Display & Brightness**). Keep the iPad on a charger.
+2. Optional: **Settings › General › Accessibility › Guided Access** locks the iPad to Afterdeck. Triple-click the Home
+   button to start and stop it.
+3. In Afterdeck, **Edit › Display** sets the night dimming hours. The moon button dims straight away.
 
-### macOS permissions
+</details>
 
-The first time a feature needs one of these, macOS asks the app that runs the agent (Terminal, iTerm…) for permission:
+<details>
+<summary><b>macOS permissions</b></summary>
+
+The first time a feature needs one, macOS asks the app that runs the agent (Terminal, or Python after `--install`):
 
 | Feature | Permission |
 | --- | --- |
 | Now Playing | Automation › Spotify and/or Music |
+| Calendar, Next Meeting | Calendars (full access) |
 | Reminders synced with Apple Reminders | Automation › Reminders |
-| Meeting camera button | Accessibility (it presses the meeting app's own shortcut: Teams ⌘⇧O, Zoom and Webex ⌘⇧V) |
-| Calendar | Calendars (full access); macOS asks the first time the widget loads |
-| Running apps / force quit | Automation › System Events |
-| Lock screen | Accessibility (it sends ⌃⌘Q) |
-| Weather, location, album art, site icons | Outgoing HTTPS. On python.org builds, run `Install Certificates.command` once if you see certificate errors. |
-| iPad connections | Allow incoming connections if the macOS firewall asks. On macOS 15+, also allow **Local Network**. |
+| Running Apps, force quit | Automation › System Events |
+| Lock screen, meeting camera button | Accessibility (they press ⌃⌘Q, or the meeting app's own camera shortcut) |
+| iPad connections | Allow incoming connections if the firewall asks; on macOS 15+, also **Local Network** |
 
-## Configuration
+</details>
+
+<details>
+<summary><b>Notifications and Focus</b></summary>
+
+Afterdeck shows its own notifications: 5 minutes before each meeting, when the Mac's battery drops to 15%, and anything you send:
+
+```sh
+python3 -m agent --notify "Build finished" --body "All tests passed"
+curl -X POST -H "X-Token: <token>" -d '{"title": "Deploy done"}' https://My-Mac.local:8765/api/notify
+```
+
+Other apps' notifications aren't mirrored: macOS keeps them in a database only apps with Full Disk Access can read, and
+giving that to Python would let every Python script read your mail and messages.
+
+The **Focus** switch runs two Shortcuts, **Afterdeck Focus On** and **Afterdeck Focus Off**, because macOS has no other way for
+apps to change Focus. The first time you flip it, Afterdeck offers to create them; click **Add Shortcut** twice on the Mac.
+
+</details>
+
+<details>
+<summary><b>Meetings</b></summary>
+
+- **Join** opens the meeting link found in the calendar event (Zoom, Teams, Google Meet or Webex), turns Focus on until the
+  meeting's end time (if Focus is set up and wasn't already on) and pauses the music.
+- To join with your microphone or camera off, use the meeting app's own setting, such as Zoom's "Mute my microphone when joining".
+- The **mute** button sets the Mac's input volume to 0, which silences every app, and restores it when tapped again.
+- The **camera** button presses the camera shortcut of Teams, Zoom or Webex. Google Meet in a browser isn't supported.
+
+</details>
+
+<details>
+<summary><b>Shortcuts and WhatsApp</b></summary>
+
+- **Shortcuts**: in the Shortcuts app, make a folder named **Afterdeck** and put in it the Shortcuts you want as tiles.
+  Only that folder is offered to the iPad, because a Shortcut can run scripts.
+- **WhatsApp**: add favourites in the widget's settings, one per line, as `Name | +44 7700 900123`. WhatsApp has no API,
+  so messages and unread counts can't be shown.
+
+</details>
+
+<details>
+<summary><b>Music players and location</b></summary>
+
+- Spotify and Apple Music are supported because both can be controlled with AppleScript. Players in a browser expose no such
+  interface on macOS.
+- **Use Current Location** asks the iPad for its position. If you decline, the agent estimates it from the Mac's public IP
+  with [ipwho.is](https://ipwho.is), rounded to about 1 km, and names it with [OpenStreetMap Nominatim](https://nominatim.org).
+
+</details>
+
+## ⚙️ Configuration
 
 `~/.afterdeck/config.json` is created on first run. Restart the agent after editing it.
 
@@ -138,138 +174,114 @@ The first time a feature needs one of these, macOS asks the app that runs the ag
 {
   "token": "k3m9xq2abc",
   "port": 8765,
+  "https": true,
   "permissions": {
     "stats": true, "weather": true, "music": true, "calendar": true, "processes": true, "processes.kill": true,
-    "volume": true, "power": true, "open": true, "macros": true, "notes": true, "meeting": true,
+    "volume": true, "power": true, "open": true, "notes": true, "meeting": true,
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true
   },
-  "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}],
-  "macros": [
-    {"id": "focus", "name": "Focus mode", "steps": [
-      {"action": "music", "value": "playpause"},
-      {"action": "volume", "value": 25}
-    ]}
-  ]
+  "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]
 }
 ```
 
-- **permissions**: switch off anything you don't want the iPad to do. Widgets that need a permission you've switched off show a notice instead.
-- **macros**: each step's `action` is one of `volume` (0–100), `mute` (true/false), `music` (`playpause` / `next` / `previous`, sent to whichever player is active),
-  `open_app`, `open_url`, `lock`, `display_sleep`, `wait` (seconds, up to 10), `applescript` or `shell`.
-  Macros can only be defined in this file, never from the iPad.
-- **trusted_networks**: added by `--trust` (see Security). Remove it to listen on every network again.
-- To change the token, delete the `token` line and restart the agent. Then open the new URL on the iPad.
+- **permissions**: switch off anything you don't want the iPad to do. Widgets that need it show a notice instead.
+- **https**: `false` goes back to plain HTTP, for example if an iPad can't install the certificate.
+- **trusted_networks**: added by `--trust` (see Security).
 
-Command-line options: `python3 -m agent --port 9000 --verbose`, `--trust NAME`, `--notify TITLE --body TEXT`, `--install`, `--uninstall`. Set `AFTERDECK_HOME` to use a different config folder.
+| Command | What it does |
+| --- | --- |
+| `python3 -m agent` | Start the agent (`--port 9000`, `--verbose`) |
+| `--install` / `--uninstall` | Start the agent at login, or stop doing so |
+| `--trust NAME` | Listen only on trusted networks, and trust the current one |
+| `--new-token` | Replace the token, for example if someone has seen it |
+| `--notify TITLE --body TEXT` | Show a notification on the iPad |
 
-### Notifications
+Set `AFTERDECK_HOME` to use another config folder.
 
-The Notifications widget and the banners show Afterdeck's own notifications:
+## 🔒 Security
 
-- **Meetings**: 5 minutes before each event in your calendars (needs the `calendar` permission).
-- **Battery**: when the Mac's battery drops to 15% while unplugged.
-- **Your own**: anything you send from a script, a cron job or a Shortcut (*Run Shell Script* action):
+- **Encrypted**: traffic between the iPad and the Mac uses HTTPS. iOS 9 can't reach many public HTTPS sites, but it speaks
+  TLS 1.2, so the agent makes its own certificate authority, signs a certificate for your Mac, and **deletes the authority's
+  key**. The certificate the iPad trusts can never vouch for any other site.
+- **Authenticated**: every API call needs the token (about 50 random bits; run `--new-token` if it's ever seen).
+- **Limited**: the iPad can only use the features switched on in `permissions`. It can't run commands or scripts: it opens
+  apps by name, http(s) links, meeting links from your own calendar, WhatsApp chats by number, and only the Shortcuts you
+  put in the **Afterdeck** folder. Force quit only accepts apps from the running-apps list.
+- **Contained**: site icons are only fetched from public addresses, never from the Mac or your local network; idle connections are closed after 20 seconds and each
+  device can hold at most 12; `~/.afterdeck` is readable only by your macOS user; nothing is reachable from the internet
+  unless you forward the port yourself.
 
-  ```sh
-  python3 -m agent --notify "Build finished" --body "All tests passed"
-  # or from anywhere that can make an HTTP request:
-  curl -X POST -H "X-Token: <token>" -d '{"title": "Build finished", "app": "Terminal"}' http://localhost:8765/api/notify
-  ```
-
-Notifications from other Mac apps are not mirrored: macOS keeps them in a database that only apps with Full Disk Access can read,
-and giving Python Full Disk Access would let every Python script on the Mac read your mail, messages and browsing history.
-
-The **Focus** switch runs two Shortcuts, **Afterdeck Focus On** and **Afterdeck Focus Off**, because macOS has no other way for apps
-to change Focus. The first time you flip it, Afterdeck offers to create them: two prompts open on the Mac, and you click
-**Add Shortcut** on each. They turn Do Not Disturb on and off; edit them in the Shortcuts app to use another Focus.
-
-### Meeting controls
-
-The microphone button sets the Mac's input volume to 0, which silences the microphone for every app at once, and restores
-the previous level when tapped again. Its state updates live, even if you change the input volume on the Mac.
-There is no system-wide camera switch on macOS, so the camera button brings Teams, Zoom or Webex to the front and presses
-that app's own camera shortcut. Google Meet in a browser isn't supported.
-
-### Music players
-
-Spotify and Apple Music are supported because both can be controlled with AppleScript. YouTube Music, SoundCloud and other
-players running in a browser expose no such interface on macOS (and since macOS 15.4 apps can no longer read the system's
-Now Playing info), so they can't be shown yet.
-
-### Location
-
-**Use Current Location** first asks the iPad for its position (Safari shows its usual permission prompt). iPadOS 10 and later
-refuse location to plain-HTTP pages, so on those, or if you decline, the agent estimates the location from the Mac's public IP
-address using [ipwho.is](https://ipwho.is). The coordinates, rounded to about 1 km, are turned into a place name with
-[OpenStreetMap Nominatim](https://nominatim.org) and a time zone with Open-Meteo. Nothing is stored except an in-memory cache.
-
-## Resource use
-
-Measured on a MacBook Pro (M-series, 10 cores) with the iPad connected:
-
-- **Agent:** about 26 MB of memory and 0.3% of one CPU core on average. It does nothing when no iPad is connected:
-  stats collection stops 30 seconds after the last request, and live sources are only checked while someone is listening.
-- **Mac checks:** reading the music players costs about 0.1 s of CPU, done every 2 s while music plays and every 5 s otherwise,
-  once for all widgets and iPads together. Volume and stats are checked every 2 s, the calendar once a minute.
-- **iPad:** one open connection for live updates, plus slow polling for weather (10 min), calendar (1 min) and reminders (30 s).
-
-## Security
-
-iOS 9 can't connect to modern HTTPS, so traffic between the iPad and the Mac is **plain HTTP on your local network**.
-Every API call needs the token, and the agent only does what `permissions` allow. Even so, only run it on a network you trust.
-Anyone who can see your traffic or your token can control what you've allowed.
-
-What the iPad can and can't do:
-
-- It can only call the actions listed in `permissions`. It can't run arbitrary commands: macros, which may contain
-  shell or AppleScript steps, are defined only in `config.json` on the Mac. Force quit only accepts apps from the running-apps list.
-- It reads the Mac's stats, calendar events, reminders and notes, and can change what the widgets change.
-- It opens things on the Mac only in checked forms: apps by name (not by path), http(s) links, meeting links found in your
-  calendar events, WhatsApp chats by phone number, and Shortcuts from the **Afterdeck** folder.
-- Site icons are never fetched from the Mac itself, so services that listen only on the Mac stay unreachable.
-- The page tells Safari not to send its address, which holds the token, to other sites (such as album-art servers).
-- `~/.afterdeck`, with the token, the layout and the log, is readable only by your macOS user.
-- The agent never opens ports on your router, and nothing is reachable from the internet unless you forward the port yourself.
-
-### Trusted networks only
-
-If you start the agent at login (`--install`), it also runs when your Mac joins other networks, such as a café or an office.
-To stop that, run this once while on your home network (and again on any other network you trust):
+**Trusted networks only.** If the agent starts at login, it also runs on other networks, such as a café. To prevent that,
+run this once at home:
 
 ```sh
 python3 -m agent --trust Home
 ```
 
-From then on the agent listens only on trusted networks. Elsewhere it closes its port within 10 seconds and ends open connections,
-and opens it again when you're back. A network is recognised by its router's hardware address, as macOS itself does:
-reading the Wi-Fi name would need Location Services. Remove `trusted_networks` from `config.json` to listen everywhere again.
-To change the token, see Configuration above.
+The agent then listens only on trusted networks, recognised by the router's hardware address. Elsewhere it closes its port
+within 10 seconds, and opens it again when you're back.
 
-## Development
+If the Mac's name changes, delete `~/.afterdeck/tls`, restart the agent and install the new certificate (remove the old one
+under **Settings › General › Profiles**). To report a vulnerability, see the [Security Policy](SECURITY.md).
+
+## ❓ FAQ
+
+### 📱 Which iPads?
+
+Any iPad with Safari. iOS 9.3.5 (iPad 2, 3, 4 and mini 1) is the oldest target, and every later iPadOS works too.
+Layouts are designed for 1024×768 points in either orientation and scale up.
+
+**Why a web app and not a native app?**
+Xcode can no longer build for iOS 9, so a native app would leave out exactly the iPads this project exists to rescue.
+A native app would also cost every user the Apple Developer Program or re-signing every 7 days. A web page is free and
+updates itself, and the Mac does the work anyway.
+
+**Does it need the internet?**
+Only for weather, location names, album art and site icons. Everything else stays between the iPad and the Mac.
+
+**Can I add my own widget?**
+Yes. A widget is one small ES5 file; see [docs/widgets.md](docs/widgets.md).
+
+**How much does it cost the Mac?**
+About 26 MB of memory and 0.3% of one CPU core with an iPad connected. It does nothing when no iPad is listening.
+
+## 🧱 Built with
+
+No frameworks, no build step, no dependencies:
+
+- **iPad**: hand-written HTML, CSS and ES5 JavaScript, because Safari 9 predates ES2015, `fetch`, Promises and CSS grid.
+  Live updates use server-sent events, which Safari has supported since iOS 4.
+- **Mac**: the Python 3 standard library calling macOS tools such as AppleScript and JXA (`osascript`), `shortcuts`,
+  `pmset`, `vm_stat` and `openssl`.
+- **Development**: ESLint, configured to forbid what Safari 9 lacks, and `unittest`.
+
+## 👨‍💻 Development
 
 ```sh
-npm install      # ESLint only; used for development, not needed to run Afterdeck
-npm run lint     # parses web/js as ES5 and rejects APIs that Safari 9 lacks
-npm test         # Python unit tests, plus checks for CSS/HTML that Safari 9 can't handle
+npm install      # ESLint only
+npm run lint     # ESLint with the Safari 9 rules
+npm test         # Python unit tests, plus checks for CSS and HTML that Safari 9 can't handle
 npm run check    # both
 ```
 
-No browser can emulate iOS 9 reliably, so the linter and tests guard the compatibility rules.
-Before each release, go through [docs/ipad-test-checklist.md](docs/ipad-test-checklist.md) on a real iPad.
-To write a widget, see [docs/widgets.md](docs/widgets.md). To regenerate the wallpapers, icons and splash screens: `python3 tools/make_assets.py`.
-
 ```
-agent/          Mac agent (stdlib only): server.py routes and event stream, live.py, macos.py stats, actions.py,
-                weather.py, events.py, reminders.py, notifications.py, icons.py, network.py
-agent/templates.json   starter pages
-web/            what the iPad loads: index.html, css/, js/core.js, js/app.js, js/widgets/*.js
-tests/          python3 -m unittest
+agent/        the Mac agent: server.py (routes, HTTPS, live events), actions.py, events.py, notifications.py, tls.py…
+web/          what the iPad loads: index.html, setup.html, css/, js/core.js (UI kit), js/app.js, js/widgets/
+tests/        python3 -m unittest
+docs/         widget guide and the manual iPad test checklist
 ```
 
-## Roadmap
+No browser emulates iOS 9 reliably, so before each release go through [docs/ipad-test-checklist.md](docs/ipad-test-checklist.md)
+on a real iPad. Contributions are welcome: see the [Contributing Guide](CONTRIBUTING.md).
 
-- More widgets: other music players, Home Assistant, clipboard, timers
+Inspired by [phonebox](https://github.com/ersinkoc/phonebox), which does the same with Android phones.
 
-## License
+## ⭐ Support the project
 
-MIT
+- **⭐ Star the repository** so other people with an old iPad in a drawer find it
+- **🐛 [Report bugs or suggest features](https://github.com/Braggiouy/afterdeck/issues)**
+- **☕ [Buy me a coffee](https://ko-fi.com/braggio)** if Afterdeck gave your iPad a second life
+
+## 📄 License
+
+[MIT](LICENSE). Afterdeck will always be free and open source.

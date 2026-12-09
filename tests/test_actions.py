@@ -1,4 +1,5 @@
 import json
+import socket
 import time
 import unittest
 from unittest import mock
@@ -38,10 +39,23 @@ class IconTest(unittest.TestCase):
             with self.assertRaises(actions.ActionError):
                 icons.find_app(name)
 
-    def test_icons_are_never_fetched_from_this_mac(self):
-        for url in ('http://127.0.0.1:8765/', 'http://localhost:5000/x', 'http://[::1]/', 'ftp://example.com/'):
+    def test_icons_are_only_fetched_from_public_addresses(self):
+        for url in ('http://127.0.0.1:8765/', 'http://localhost:5000/x', 'http://[::1]/', 'http://[::ffff:127.0.0.1]/',
+                    'http://192.168.1.5/', 'https://10.0.0.1/', 'http://169.254.169.254/'):
+            with self.assertRaises(ValueError, msg=url):
+                icons._get(url, 10)
+
+    def test_icon_address_is_checked_when_connecting(self):
+        # A name that resolved to a public address before now resolves to the Mac (DNS rebinding).
+        rebound = [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('127.0.0.1', 80))]
+        with mock.patch.object(icons.socket, 'getaddrinfo', return_value=rebound):
             with self.assertRaises(ValueError):
-                icons._check_host(url)
+                icons._get('http://example.com/favicon.ico', 10)
+
+    def test_icons_use_only_http(self):
+        for url in ('file:///etc/passwd', 'ftp://example.com/x'):
+            with self.assertRaises(OSError, msg=url):
+                icons._get(url, 10)
 
     def test_apps_open_by_name_only(self):
         for name in ('/tmp/evil.app', '../evil', '.hidden'):

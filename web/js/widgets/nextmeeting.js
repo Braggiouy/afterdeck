@@ -11,6 +11,8 @@
   LD.registerWidget({
     type: 'nextmeeting',
     name: 'Next Meeting',
+    icon: 'video',
+    color: '#30b0c7',
     size: { w: 2, h: 1 },
     refresh: 60,
     permissions: ['calendar'],
@@ -36,8 +38,8 @@
 
       function join() {
         if (!current || button.disabled) { return; }
-        ctx.api('POST', '/api/meeting/join', { id: current.id }, function (err) {
-          LD.toast(err || 'Opening on your Mac');
+        ctx.api('POST', '/api/meeting/join', { id: current.id }, function (err, d) {
+          LD.toast(err || 'Opening on your Mac' + (d.focus ? ' \u00B7 Focus on' : '') + (d.paused ? ' \u00B7 Music paused' : ''));
         });
       }
 

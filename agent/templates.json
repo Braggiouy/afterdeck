@@ -10,32 +10,22 @@
     ]
   },
   {
-    "name": "Control",
-    "widgets": [
-      {"type": "controls", "x": 0, "y": 0, "w": 2, "h": 2, "settings": {}},
-      {"type": "macros", "x": 2, "y": 0, "w": 2, "h": 2, "settings": {}},
-      {"type": "launcher", "x": 0, "y": 2, "w": 4, "h": 2, "settings": {}},
-      {"type": "processes", "x": 4, "y": 0, "w": 2, "h": 4, "settings": {}}
-    ]
-  },
-  {
     "name": "Work",
     "widgets": [
-      {"type": "calendar", "x": 0, "y": 0, "w": 2, "h": 2, "settings": {}},
-      {"type": "meeting", "x": 0, "y": 2, "w": 2, "h": 2, "settings": {}},
-      {"type": "notifications", "x": 2, "y": 0, "w": 2, "h": 4, "settings": {}},
+      {"type": "calendar", "x": 0, "y": 0, "w": 2, "h": 3, "settings": {}},
+      {"type": "whatsapp", "x": 0, "y": 3, "w": 2, "h": 1, "settings": {}},
+      {"type": "meeting", "x": 2, "y": 0, "w": 2, "h": 1, "settings": {}},
+      {"type": "notifications", "x": 2, "y": 1, "w": 2, "h": 3, "settings": {}},
       {"type": "checklist", "x": 4, "y": 0, "w": 2, "h": 4, "settings": {"source": "reminders"}}
     ]
   },
   {
-    "name": "Focus",
+    "name": "Control",
     "widgets": [
-      {"type": "clock", "x": 0, "y": 0, "w": 2, "h": 1, "settings": {"showDate": false}},
-      {"type": "nextmeeting", "x": 0, "y": 1, "w": 2, "h": 1, "settings": {}},
-      {"type": "shortcuts", "x": 0, "y": 2, "w": 2, "h": 2, "settings": {}},
-      {"type": "checklist", "x": 2, "y": 0, "w": 2, "h": 4, "settings": {}},
-      {"type": "music", "x": 4, "y": 0, "w": 2, "h": 2, "settings": {}},
-      {"type": "calendar", "x": 4, "y": 2, "w": 2, "h": 2, "settings": {}}
+      {"type": "controls", "x": 0, "y": 0, "w": 2, "h": 2, "settings": {}},
+      {"type": "shortcuts", "x": 2, "y": 0, "w": 2, "h": 2, "settings": {}},
+      {"type": "launcher", "x": 0, "y": 2, "w": 4, "h": 2, "settings": {}},
+      {"type": "processes", "x": 4, "y": 0, "w": 2, "h": 4, "settings": {}}
     ]
   }
 ]

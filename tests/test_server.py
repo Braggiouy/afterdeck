@@ -1,6 +1,7 @@
 import json
 import os
 import socket
+import ssl
 import tempfile
 import threading
 import time
@@ -9,7 +10,7 @@ import urllib.error
 import urllib.request
 from unittest import mock
 
-from agent import __main__ as main, actions, events, network
+from agent import __main__ as main, actions, events, network, notifications, server, tls
 from agent.config import Store, load_config
 from agent.server import App, make_server
 
@@ -93,7 +94,7 @@ class ServerTests(unittest.TestCase):
         status, body = self.request('GET', '/api/bootstrap')
         data = json.loads(body)
         self.assertEqual(status, 200)
-        self.assertEqual([p['name'] for p in data['layout']['pages']], ['Desk', 'Control', 'Work', 'Focus'])
+        self.assertEqual([p['name'] for p in data['layout']['pages']], ['Desk', 'Work', 'Control'])
         self.assertTrue(os.path.exists(os.path.join(self.tmp.name, 'layout.json')))
 
     def test_layout_round_trip_and_validation(self):
@@ -154,18 +155,49 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 400)
 
     def test_join_opens_only_links_from_the_calendar(self):
-        calendar = {'events': [{'id': 'A@1', 'title': 'Daily', 'link': 'https://meet.google.com/abc'},
-                               {'id': 'B@2', 'title': 'Lunch', 'link': None}]}
+        end = time.time() + 3600
+        calendar = {'events': [{'id': 'A@1', 'title': 'Daily', 'link': 'https://meet.google.com/abc', 'end': end},
+                               {'id': 'B@2', 'title': 'Lunch', 'link': None, 'end': end}]}
         with mock.patch.object(events, 'get_events', return_value=calendar), \
+                mock.patch.object(actions, 'music_status', return_value={'state': 'paused'}), \
                 mock.patch.object(actions, 'run') as run:
             self.assertEqual(self.request('POST', '/api/meeting/join', {'id': 'A@1'})[0], 200)
             self.assertEqual(self.request('POST', '/api/meeting/join', {'id': 'B@2'})[0], 400)
             self.assertEqual(self.request('POST', '/api/meeting/join', {'id': 'https://evil'})[0], 400)
         run.assert_called_once_with(['open', 'https://meet.google.com/abc'])
 
+    def test_join_turns_focus_on_and_pauses_music(self):
+        calendar = {'events': [{'id': 'A@1', 'title': 'Daily', 'link': 'https://zoom.us/j/1', 'end': time.time() + 3600}]}
+        self.server.app.notifications.focus_ready = True
+        with mock.patch.object(events, 'get_events', return_value=calendar), \
+                mock.patch.object(actions, 'run'), \
+                mock.patch.object(actions, 'music_status', return_value={'state': 'playing'}), \
+                mock.patch.object(actions, 'music_command') as music, \
+                mock.patch.object(notifications, 'run') as shortcuts:
+            status, body = self.request('POST', '/api/meeting/join', {'id': 'A@1'})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), {'title': 'Daily', 'focus': True, 'paused': True})
+        shortcuts.assert_called_once_with(['shortcuts', 'run', 'Afterdeck Focus On'], timeout=20)
+        music.assert_called_once_with('playpause')
+
+    def test_idle_connections_are_closed(self):
+        with mock.patch.object(server, 'REQUEST_TIMEOUT', 0.3):
+            with socket.create_connection(self.server.server_address, timeout=5) as s:
+                self.assertEqual(s.recv(1), b'')  # closed by the agent, not by our 5 s timeout
+
+    def test_connections_per_client_are_capped(self):
+        port = self.server.server_address[1]
+        with mock.patch.object(server, 'MAX_PER_CLIENT', 2):
+            held = [socket.create_connection(('127.0.0.1', port)) for _ in range(2)]
+            time.sleep(0.2)
+            with socket.create_connection(('127.0.0.1', port), timeout=5) as extra:
+                self.assertEqual(extra.recv(1), b'')
+            for s in held:
+                s.close()
+        self.assertEqual(self.request('GET', '/api/bootstrap')[0], 200)
+
     def test_unknown_route(self):
         self.assertEqual(self.request('GET', '/api/nope')[0], 404)
-
 
 
 class TrustedNetworkTests(unittest.TestCase):
@@ -191,7 +223,8 @@ class TrustedNetworkTests(unittest.TestCase):
 
         with mock.patch.object(network, 'is_trusted', lambda c: state['trusted']), \
                 mock.patch.object(main, 'NETWORK_CHECK_SECONDS', 0.05):
-            threading.Thread(target=main.serve_on_trusted_networks, args=(app, config, '127.0.0.1', port), daemon=True).start()
+            threading.Thread(target=main.serve_on_trusted_networks, args=(app, config, '127.0.0.1', port, None),
+                             daemon=True).start()
             self.assertTrue(reachable())
             state['trusted'] = False
             time.sleep(0.5)
@@ -201,6 +234,47 @@ class TrustedNetworkTests(unittest.TestCase):
             state['trusted'] = True
             self.assertTrue(reachable())
             self.assertFalse(app.paused)
+
+
+class HttpsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        store = Store(cls.tmp.name)
+        cls.config = load_config(store)
+        folder = os.path.join(cls.tmp.name, 'tls')
+        app = App(cls.config, store, FakeStats(), os.path.join(ROOT, 'web'), [])
+        cls.server = make_server(app, '127.0.0.1', 0, tls.context(folder, ['localhost', '127.0.0.1'], 'test'))
+        cls.port = cls.server.server_address[1]
+        cls.client = ssl.create_default_context(cafile=os.path.join(folder, tls.CA_FILE))
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.tmp.cleanup()
+
+    def test_authority_key_is_not_kept(self):
+        self.assertEqual(sorted(os.listdir(os.path.join(self.tmp.name, 'tls'))), ['afterdeck-ca.pem', 'server.key', 'server.pem'])
+
+    def test_api_works_over_verified_tls(self):
+        req = urllib.request.Request('https://localhost:%d/api/bootstrap' % self.port, headers={'X-Token': self.config['token']})
+        with urllib.request.urlopen(req, context=self.client) as resp:
+            self.assertEqual(resp.status, 200)
+
+    def test_certificate_is_offered_without_a_token(self):
+        with urllib.request.urlopen('https://localhost:%d/afterdeck.crt' % self.port, context=self.client) as resp:
+            self.assertEqual(resp.headers['Content-Type'], 'application/x-x509-ca-cert')
+            self.assertEqual(resp.read()[:1], b'\x30')  # DER
+
+    def test_plain_http_is_sent_to_setup_without_the_token(self):
+        with socket.create_connection(('127.0.0.1', self.port)) as s:
+            s.sendall(b'GET /?t=secret HTTP/1.1\r\nHost: mac.local:8765\r\n\r\n')
+            reply = s.recv(4096).decode()
+        self.assertIn('301', reply.split('\r\n')[0])
+        self.assertIn('Location: https://mac.local:8765/setup.html\r\n', reply)
+        self.assertNotIn('secret', reply)
 
 
 if __name__ == '__main__':

@@ -4,14 +4,15 @@ import json
 import os
 import plistlib
 import socket
+import ssl
 import subprocess
 import sys
 import threading
 import time
 import urllib.request
 
-from . import __version__, network
-from .config import Store, load_config
+from . import __version__, network, tls
+from .config import Store, load_config, new_token
 from .macos import CommandError, StatsCollector, run
 from .server import App, make_server
 
@@ -72,12 +73,15 @@ def uninstall():
     print('Uninstalled the login agent.')
 
 
-def notify(config, port, title, body):
-    req = urllib.request.Request('http://127.0.0.1:%d/api/notify' % port, method='POST',
+def notify(config, home, port, title, body):
+    scheme, context = 'http', None
+    if config['https']:
+        scheme, context = 'https', ssl.create_default_context(cafile=os.path.join(home, 'tls', tls.CA_FILE))
+    req = urllib.request.Request('%s://127.0.0.1:%d/api/notify' % (scheme, port), method='POST',
                                  data=json.dumps({'title': title, 'body': body, 'app': 'Mac'}).encode(),
                                  headers={'X-Token': config['token'], 'Content-Type': 'application/json'})
     try:
-        urllib.request.urlopen(req, timeout=5).close()
+        urllib.request.urlopen(req, timeout=5, context=context).close()
     except OSError as e:
         sys.exit('Could not reach the agent on port %d: %s' % (port, e))
 
@@ -95,14 +99,21 @@ def trust(store, config, name):
     print('restart it if it is running. To trust no network list, remove "trusted_networks" from %s.' % store.base_dir)
 
 
-def serve_on_trusted_networks(app, config, host, port):
+def rotate_token(store, config):
+    config['token'] = new_token()
+    store.write('config.json', config)
+    print('New token: %s' % config['token'])
+    print('Restart the agent, then open the new address on the iPad. The old one stops working.')
+
+
+def serve_on_trusted_networks(app, config, host, port, tls_context):
     """Listen only while the Mac is on a trusted network; elsewhere the port is closed."""
     server = None
     while True:
         trusted = network.is_trusted(config)
         if trusted and server is None:
             try:
-                server = make_server(app, host, port)
+                server = make_server(app, host, port, tls_context)
             except OSError as e:
                 print('Cannot listen on port %d: %s' % (port, e), flush=True)
             else:
@@ -129,6 +140,7 @@ def main():
     parser.add_argument('--body', default='', help='text under the --notify title')
     parser.add_argument('--trust', nargs='?', const='', metavar='NAME',
                         help='listen only on trusted networks, and trust the current one')
+    parser.add_argument('--new-token', action='store_true', help='replace the token, e.g. if someone else has seen it')
     args = parser.parse_args()
 
     home = os.environ.get('AFTERDECK_HOME') or os.path.expanduser('~/.afterdeck')
@@ -140,9 +152,11 @@ def main():
     store = Store(home)
     config = load_config(store)
     if args.notify:
-        return notify(config, args.port or config['port'], args.notify, args.body)
+        return notify(config, home, args.port or config['port'], args.notify, args.body)
     if args.trust is not None:
         return trust(store, config, args.trust)
+    if args.new_token:
+        return rotate_token(store, config)
     with open(os.path.join(HERE, 'templates.json'), encoding='utf-8') as f:
         templates = json.load(f)
 
@@ -150,19 +164,33 @@ def main():
     stats.start()
     app = App(config, store, stats, WEB_DIR, templates, verbose=args.verbose)
     port = args.port or config['port']
+    name = bonjour_name()
+    ip = lan_ip()
+    hosts = [h for h in (name, ip) if h and h != '127.0.0.1']
+    main_host = hosts[0] if hosts else '127.0.0.1'
+    tls_context = None
+    if config['https']:
+        try:
+            tls_context = tls.context(os.path.join(home, 'tls'), hosts + ['127.0.0.1', 'localhost'], main_host)
+        except (CommandError, OSError) as e:
+            sys.exit('Cannot set up HTTPS: %s' % e)
     server = None
     if not config.get('trusted_networks'):
         try:
-            server = make_server(app, args.host, port)
+            server = make_server(app, args.host, port, tls_context)
         except OSError as e:
             sys.exit('Cannot listen on port %d: %s' % (port, e))
 
+    scheme = 'https' if tls_context else 'http'
     print('Afterdeck agent %s\n' % __version__)
-    print('  On the iPad, open Safari and go to:\n')
-    name = bonjour_name()
+    if tls_context:
+        print('  Once per iPad, to trust this Mac: in Safari open\n')
+        print('      https://%s:%d/setup.html\n' % (main_host, port))
+        print('  tap Continue at the warning, and install the certificate it offers.\n')
+    print('  Then on the iPad, open Safari and go to:\n')
     if name:
-        print('      http://%s:%d/?t=%s     (recommended: survives IP changes)' % (name, port, config['token']))
-    print('      http://%s:%d/?t=%s\n' % (lan_ip(), port, config['token']))
+        print('      %s://%s:%d/?t=%s     (recommended: survives IP changes)' % (scheme, name, port, config['token']))
+    print('      %s://%s:%d/?t=%s\n' % (scheme, ip, port, config['token']))
     print('  then Share > Add to Home Screen.')
     print('  Config and layout: %s' % home)
     if server is None:
@@ -172,7 +200,7 @@ def main():
     print('  Press Ctrl+C to stop.\n', flush=True)
     try:
         if server is None:
-            serve_on_trusted_networks(app, config, args.host, port)
+            serve_on_trusted_networks(app, config, args.host, port, tls_context)
         else:
             server.serve_forever()
     except KeyboardInterrupt:

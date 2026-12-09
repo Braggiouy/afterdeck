@@ -5,6 +5,8 @@ import json
 import os
 import queue
 import re
+import socket
+import sys
 import threading
 import time
 from datetime import datetime
@@ -12,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, events, reminders, weather
+from . import __version__, actions, events, reminders, tls, weather
 from .icons import IconCache
 from .live import Hub
 from .notifications import Notifications
@@ -20,6 +22,10 @@ from .actions import ActionError
 from .macos import CommandError
 
 MAX_BODY = 1024 * 1024
+MAX_DATA_KEYS = 200  # saved widget lists, so data.json can't grow without bound
+REQUEST_TIMEOUT = 20  # seconds a connection may sit without sending, so idle sockets cannot pile up
+MAX_CONNECTIONS = 64
+MAX_PER_CLIENT = 12  # Safari opens at most 6 per host; the rest is headroom for a second device
 DATA_ID = re.compile(r'^[\w-]{1,64}$')
 CONTENT_TYPES = {
     '.html': 'text/html; charset=utf-8',
@@ -133,6 +139,8 @@ def set_data(app, query, body):
     wid = data_id(query)
     with app.data_lock:
         data = app.store.read('data.json', {})
+        if wid not in data and len(data) >= MAX_DATA_KEYS:
+            raise ActionError('Too many saved lists')
         data[wid] = body.get('value')
         app.store.write('data.json', data)
     return {'ok': True}
@@ -182,9 +190,18 @@ def notifications_change(app, query, body):
 
 
 def join_meeting(app, query, body):
+    """Open the meeting on the Mac, and clear the desk for it: Focus on until it ends, music paused."""
     event = events.join(body.get('id'))
     actions.open_url(event['link'])
-    return {'title': event['title']}
+    permissions = app.config['permissions']
+    result = {'title': event['title'], 'focus': False, 'paused': False}
+    if permissions.get('notifications'):
+        result['focus'] = app.notifications.focus_until(event['end'])
+    if permissions.get('music') and actions.music_status().get('state') == 'playing':
+        actions.music_command('playpause')
+        app.hub.poke('music')
+        result['paused'] = True
+    return result
 
 
 def icon(app, query, body):
@@ -227,10 +244,6 @@ ROUTES = {
     ('POST', '/api/shortcuts/run'): ('shortcuts', lambda app, q, b: {'name': actions.run_shortcut(b.get('id'))}),
     ('POST', '/api/power'): ('power', power),
     ('POST', '/api/open'): ('open', open_target),
-    ('GET', '/api/macros'): ('macros', lambda app, q, b: {
-        'macros': [{'id': m.get('id'), 'name': m.get('name', m.get('id'))} for m in app.config['macros']]}),
-    ('POST', '/api/macros/run'): ('macros', lambda app, q, b: {
-        'name': actions.run_macro(app.config['macros'], b.get('id'))}),
     ('GET', '/api/data'): ('notes', get_data),
     ('POST', '/api/data'): ('notes', set_data),
 }
@@ -255,6 +268,8 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True  # an open keep-alive connection must not outlive the pause
             return
         url = urlparse(self.path)
+        if url.path == '/afterdeck.crt' and method == 'GET':
+            return self._certificate()
         if not url.path.startswith('/api/'):
             if method != 'GET':
                 return self._send_json(405, {'error': 'Method not allowed'})
@@ -332,6 +347,14 @@ class Handler(BaseHTTPRequestHandler):
         with open(full, 'rb') as f:
             self._send(200, ctype, f.read(), cache='no-cache')
 
+    def _certificate(self):
+        """The root certificate the iPad installs once (see setup.html). It is public, so it needs no token."""
+        try:
+            data = tls.ca_certificate(os.path.join(self.server.app.store.base_dir, 'tls'))
+        except FileNotFoundError:
+            return self._send(404, 'text/plain; charset=utf-8', b'HTTPS is off')
+        self._send(200, 'application/x-x509-ca-cert', data)
+
     def _send_json(self, status, payload):
         self._send(status, 'application/json; charset=utf-8', json.dumps(payload).encode())
 
@@ -347,8 +370,66 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-def make_server(app, host, port):
-    server = ThreadingHTTPServer((host, port), Handler)
-    server.daemon_threads = True
-    server.app = app
-    return server
+class PlainRedirect(BaseHTTPRequestHandler):
+    """Plain http:// on the HTTPS port (an old bookmark): send it to the setup page, never echoing its token back."""
+
+    def do_GET(self):
+        self.send_response(301)
+        self.send_header('Location', 'https://%s/setup.html' % self.headers.get('Host', ''))
+        self.send_header('Content-Length', '0')
+        self.end_headers()
+
+    do_POST = do_GET
+
+    def log_message(self, fmt, *args):
+        pass
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, address, app, tls_context=None):
+        super().__init__(address, Handler)
+        self.app = app
+        self.tls = tls_context
+        self.clients = collections.Counter()  # open connections per IP address
+        self.clients_lock = threading.Lock()
+
+    def process_request(self, request, client_address):
+        ip = client_address[0]
+        with self.clients_lock:
+            if sum(self.clients.values()) >= MAX_CONNECTIONS or self.clients[ip] >= MAX_PER_CLIENT:
+                self.shutdown_request(request)
+                return
+            self.clients[ip] += 1
+        super().process_request(request, client_address)
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            with self.clients_lock:
+                self.clients[client_address[0]] -= 1
+                if self.clients[client_address[0]] <= 0:
+                    del self.clients[client_address[0]]
+
+    def finish_request(self, request, client_address):
+        request.settimeout(REQUEST_TIMEOUT)
+        if not self.tls:
+            return Handler(request, client_address, self)
+        # The TLS handshake runs here, on the connection's own thread, so a slow client cannot stall the others.
+        if request.recv(1, socket.MSG_PEEK) != b'\x16':  # not a TLS handshake: plain HTTP
+            return PlainRedirect(request, client_address, self)
+        secure = self.tls.wrap_socket(request, server_side=True)
+        try:
+            Handler(secure, client_address, self)
+        finally:
+            secure.close()
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], OSError):  # dropped connections, timeouts and failed handshakes are routine
+            super().handle_error(request, client_address)
+
+
+def make_server(app, host, port, tls_context=None):
+    return Server((host, port), app, tls_context)

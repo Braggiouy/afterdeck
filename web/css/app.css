@@ -81,7 +81,6 @@ body {
 
 .fill { height: 100%; }
 .ellipsis { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.secondary { color: rgba(235, 235, 245, 0.6); }
 .tertiary { color: rgba(235, 235, 245, 0.3); }
 
 svg { display: block; }
@@ -412,7 +411,7 @@ input, textarea, select {
 
 /* Controls */
 .cc-grid { padding-left: 16px; }
-.cc-cell { width: 50%; padding: 6px 0; text-align: center; }
+.cc-cell { display: inline-block; width: 50%; padding: 6px 0; text-align: center; }  /* two per row, no flex-wrap */
 .cc-cell .round-btn { margin: 0 auto; }
 
 /* Launcher */
@@ -435,7 +434,7 @@ input, textarea, select {
 .real-app { background-size: 124%; }
 .real-site { background-color: #fff; background-size: cover; }
 
-/* Macros (Shortcuts style) */
+/* Action tiles (Shortcuts style) */
 .tiles { overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 0 -5px; }
 .tile-wrap { display: inline-block; width: 50%; padding: 5px; vertical-align: top; }
 .tile {
@@ -563,7 +562,6 @@ input, textarea, select {
 .cell select { width: auto; text-align: right; color: rgba(235, 235, 245, 0.6); direction: rtl; }
 .cell textarea { min-height: 120px; padding: 6px 0; line-height: 1.4; }
 .cell.tappable:active { background: rgba(255, 255, 255, 0.08); }
-.cell .chev { margin-left: 8px; color: rgba(235, 235, 245, 0.3); }
 .cell .check { color: #0a84ff; }
 .cell.destructive { color: #ff453a; }
 .cell.accent { color: #0a84ff; }
@@ -636,6 +634,7 @@ input, textarea, select {
 .meet-btn { width: 84px; height: 84px; margin: 0 auto; border-radius: 42px; background: rgba(255, 255, 255, 0.16); color: #fff; }
 .meet-btn svg { margin: 0 auto; }
 .meet-btn.muted { background: #ff453a; }
+.compact .meet-btn { width: 60px; height: 60px; border-radius: 30px; }
 .meet-btn:active { opacity: 0.6; }
 
 /* Notifications: cards in the widget and the banner that slides in from the top */
@@ -668,11 +667,11 @@ input, textarea, select {
 .light { color: #000; }
 .light .glass { background-color: rgba(255, 255, 255, 0.55); border-color: rgba(255, 255, 255, 0.5); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12); }
 .light .np, .light .wx { color: #fff; }
-.light .secondary, .light .widget-title, .light .widget-msg, .light .empty-hint, .light .ring-label,
+.light .widget-title, .light .widget-msg, .light .empty-hint, .light .ring-label,
 .light .cal-day, .light .cal-time, .light .group-label, .light .group-footer, .light .round-label, .light .clock-date,
 .light .notif-meta, .light .notif-body, .light .cell input, .light .cell select { color: rgba(60, 60, 67, 0.6); }
 .light .tertiary, .light .ring-sub, .light .rem-check, .light .rem-del, .light .rem-item.done .rem-text,
-.light .cell .chev, .light .notif-close { color: rgba(60, 60, 67, 0.3); }
+.light .notif-close { color: rgba(60, 60, 67, 0.3); }
 .light ::-webkit-input-placeholder { color: rgba(60, 60, 67, 0.3); }
 .light input, .light textarea, .light .rem-add input, .light .cell input.plain-text { color: #000; }
 .light .btn, .light .dock-btn { background: rgba(0, 0, 0, 0.06); color: #000; }

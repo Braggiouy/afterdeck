@@ -17,7 +17,6 @@ DEFAULT_PERMISSIONS = {
     'volume': True,
     'power': True,
     'open': True,
-    'macros': True,
     'notes': True,
     'meeting': True,
     'reminders': True,
@@ -25,26 +24,6 @@ DEFAULT_PERMISSIONS = {
     'whatsapp': True,
     'shortcuts': True,
 }
-
-EXAMPLE_MACROS = [
-    {
-        'id': 'focus',
-        'name': 'Focus mode',
-        'steps': [
-            {'action': 'music', 'value': 'playpause'},
-            {'action': 'volume', 'value': 25},
-        ],
-    },
-    {
-        'id': 'away',
-        'name': 'Away from desk',
-        'steps': [
-            {'action': 'mute', 'value': True},
-            {'action': 'lock'},
-        ],
-    },
-]
-
 
 class Store:
     """JSON files in one directory, written atomically."""
@@ -88,7 +67,7 @@ def load_config(store):
     permissions = dict(DEFAULT_PERMISSIONS)
     permissions.update(cfg.get('permissions', {}))
     cfg['permissions'] = permissions
-    cfg.setdefault('macros', EXAMPLE_MACROS)
+    cfg.setdefault('https', True)
     if json.dumps(cfg, sort_keys=True) != before:
         store.write('config.json', cfg)
     return cfg

@@ -4,6 +4,8 @@
   LD.registerWidget({
     type: 'controls',
     name: 'Mac Controls',
+    icon: 'sliders',
+    color: '#8e8e93',
     size: { w: 2, h: 2 },
     refresh: 0, // live
     permissions: ['volume', 'power'],
@@ -34,14 +36,12 @@
         return b;
       }
 
-      // inline-block cells: two per row, no flex-wrap needed
       muteButton = round('mute', 'Mute', function () { setVolume({ muted: !muted }); });
       round('lock', 'Lock', function () { power('lock'); });
       round('display', 'Screen Off', function () { power('display_sleep'); });
       round('moon', 'Sleep', function () {
         LD.confirm('Put the Mac to sleep?', 'This dashboard will reconnect when the Mac wakes up.', 'Sleep', function () { power('sleep'); });
       });
-      LD.each(grid.childNodes, function (c) { c.style.display = 'inline-block'; });
       root.appendChild(left);
       root.appendChild(grid);
       ctx.el.appendChild(root);

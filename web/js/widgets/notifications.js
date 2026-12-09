@@ -4,6 +4,8 @@
   LD.registerWidget({
     type: 'notifications',
     name: 'Notifications',
+    icon: 'bell',
+    color: '#ff9f0a',
     size: { w: 2, h: 4 },
     refresh: 0, // live
     permissions: ['notifications'],

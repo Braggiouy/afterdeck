@@ -10,6 +10,8 @@
   LD.registerWidget({
     type: 'stats',
     name: 'System Stats',
+    icon: 'gauge',
+    color: '#30d158',
     size: { w: 2, h: 3 },
     refresh: 0, // live
     permissions: ['stats'],
@@ -17,8 +19,8 @@
     create: function (ctx) {
       var root = LD.el('div', 'col fill');
       var title = LD.el('div', 'widget-title ellipsis', 'Mac');
-      // Rings fill the width, but must leave room for the title, labels and network row.
-      var reserved = 28 + 2 * 58 + (ctx.size.h > 2 ? 44 : 0);
+      // Rings fill the width, but must leave room for everything else.
+      var reserved = 32 + 28 + 2 * 58 + (ctx.size.h > 2 ? 44 : 0); // padding, title, labels, network row
       var size = Math.max(54, Math.min(112, Math.floor((ctx.el.clientWidth - 32) / 2) - 18,
         Math.floor((ctx.el.clientHeight - reserved) / 2)));
       var cpu = LD.ring('#0a84ff', size, 'CPU');

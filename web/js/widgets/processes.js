@@ -4,6 +4,8 @@
   LD.registerWidget({
     type: 'processes',
     name: 'Running Apps',
+    icon: 'apps',
+    color: '#636366',
     size: { w: 2, h: 4 },
     refresh: 5,
     refreshChoices: [2, 5, 10],
@@ -52,8 +54,7 @@
         ctx.api('GET', '/api/processes', null, function (err, data) {
           if (err) {
             shown = '';
-            LD.clear(list);
-            list.appendChild(LD.el('div', 'widget-msg', err));
+            LD.message(list, err);
           } else {
             show(data.apps);
           }

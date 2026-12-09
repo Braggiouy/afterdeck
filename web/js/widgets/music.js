@@ -9,6 +9,8 @@
   LD.registerWidget({
     type: 'music',
     name: 'Now Playing',
+    icon: 'music',
+    color: '#ff375f',
     size: { w: 4, h: 2 },
     refresh: 0, // live: the Mac pushes every change
     permissions: ['music'],

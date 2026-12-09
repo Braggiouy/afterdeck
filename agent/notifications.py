@@ -51,6 +51,11 @@ class Notifications:
     def snapshot(self):
         return {'items': list(self.items), 'focus': self.focus, 'focusReady': self.focus_ready}
 
+    def _changed(self):
+        snapshot = self.snapshot()
+        self.hub.publish('notifications', snapshot)
+        return snapshot
+
     def add(self, title, body='', app='Afterdeck'):
         title = str(title or '').strip()[:200]
         if not title:
@@ -59,7 +64,7 @@ class Notifications:
             self.seq += 1
             self.items.appendleft({'id': self.seq, 'title': title, 'body': str(body or '')[:1000], 'app': str(app or 'Afterdeck')[:60],
                                    'time': datetime.now().strftime('%H:%M')})
-        self.hub.publish('notifications', self.snapshot())
+        self._changed()
         return {'id': self.seq}
 
     def dismiss(self, nid=None):
@@ -67,8 +72,7 @@ class Notifications:
             kept = [n for n in self.items if nid is not None and n['id'] != nid]
             self.items.clear()
             self.items.extend(kept)
-        self.hub.publish('notifications', self.snapshot())
-        return self.snapshot()
+        return self._changed()
 
     def set_focus(self, on):
         try:
@@ -76,8 +80,26 @@ class Notifications:
         except CommandError:
             raise ActionError('Create a Shortcut named "%s" with a Set Focus action' % FOCUS_SHORTCUTS[bool(on)])
         self.focus = bool(on)
-        self.hub.publish('notifications', self.snapshot())
-        return self.snapshot()
+        return self._changed()
+
+    def focus_until(self, end):
+        """Turn Focus on, and off again at `end`. Leaves it alone when it is already on or not set up."""
+        if not self.focus_ready or self.focus:
+            return False
+        try:
+            self.set_focus(True)
+        except ActionError:
+            return False
+        timer = threading.Timer(max(0, end - time.time()), self._focus_off)
+        timer.daemon = True
+        timer.start()
+        return True
+
+    def _focus_off(self):
+        try:
+            self.set_focus(False)
+        except ActionError:
+            pass
 
     def setup_focus(self, base_dir):
         """Sign both Focus Shortcuts and open them: macOS asks on the Mac to add each one."""

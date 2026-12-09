@@ -1,8 +1,7 @@
-"""Actions on the Mac: music, volume, power, apps and macros."""
+"""Actions on the Mac: music, volume, power, apps, WhatsApp and Shortcuts."""
 import os
 import re
 import signal
-import time
 import urllib.request
 
 from .macos import CommandError, osascript, run
@@ -192,7 +191,7 @@ def toggle_camera():
     names = [n.strip() for n in running.split(',')]
     for app, camera_key in MEETING_APPS:
         if app in names:
-            run(['osascript', '-e', MEETING_KEY, app, camera_key])
+            osascript(MEETING_KEY, app, camera_key)
             return app
     raise ActionError('No Teams, Zoom or Webex app is running')
 
@@ -303,40 +302,3 @@ def force_quit(pid):
         raise ActionError('That app is not running')
     os.kill(pid, signal.SIGKILL)
     return names[pid]
-
-
-# --- Macros ----------------------------------------------------------------
-
-def run_step(action, value=None):
-    if action == 'volume':
-        set_volume(level=value)
-    elif action == 'mute':
-        set_volume(muted=bool(value))
-    elif action == 'music':
-        music_command(value)
-    elif action == 'open_app':
-        open_app(value)
-    elif action == 'open_url':
-        open_url(value)
-    elif action == 'lock':
-        lock_screen()
-    elif action == 'display_sleep':
-        display_sleep()
-    elif action == 'wait':
-        time.sleep(min(float(value), 10))
-    # Macros come only from config.json on the Mac, never from the iPad, so these are owner-authored.
-    elif action == 'applescript':
-        osascript(value, timeout=30)
-    elif action == 'shell':
-        run(['/bin/sh', '-c', value], timeout=30)
-    else:
-        raise ActionError('Unknown macro step: %s' % action)
-
-
-def run_macro(macros, macro_id):
-    macro = next((m for m in macros if m.get('id') == macro_id), None)
-    if not macro:
-        raise ActionError('Unknown macro')
-    for step in macro.get('steps', []):
-        run_step(step.get('action'), step.get('value'))
-    return macro.get('name', macro_id)

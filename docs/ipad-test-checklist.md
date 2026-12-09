@@ -3,7 +3,9 @@
 Run `npm run check` first, then go through this list on the iPad with the agent running on the Mac.
 
 ## Setup
-- [ ] The URL printed by the agent opens in Safari and the Desk page loads
+- [ ] `https://<Mac>.local:8765/setup.html`: Continue at the warning, Install Certificate opens Settings and the profile installs
+- [ ] After that, the https:// URL printed by the agent opens with no warning and the Desk page loads
+- [ ] An old `http://` bookmark lands on the setup page
 - [ ] Share › Add to Home Screen shows the Afterdeck icon and name
 - [ ] Launched from the home screen: full screen (no Safari bars), splash screen shows, black status bar
 - [ ] Clear Safari history and website data, then open from the home screen again: still connects (token is in the bookmark)
@@ -17,7 +19,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Tap feedback (:active) shows on buttons; no 300 ms lag on taps
 
 ## Edit mode
-- [ ] Edit › + Widget adds every widget type; types turned off in config.json are greyed out
+- [ ] Edit › + Widget lists every widget type by name with its icon; types turned off in config.json are greyed out
 - [ ] Drag a widget: it snaps to cells and won't overlap others
 - [ ] Drag the corner handle: it resizes, and the content re-lays out on release
 - [ ] ⚙ opens settings; Save applies them (e.g. clock time zone, weather city, refresh interval)
@@ -37,7 +39,8 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Calendar: events appear with their calendar colours; times match the Mac's time zone
 - [ ] WhatsApp: Open brings WhatsApp forward on the Mac; a favourite chat opens that conversation
 - [ ] Shortcuts: tiles list the Shortcuts in the Afterdeck folder; tapping one runs it and shows a checkmark
-- [ ] Next Meeting: counts down to the next event; Join appears two minutes before and opens the link on the Mac
+- [ ] Next Meeting: counts down to the next event; Join appears two minutes before and opens the link on the Mac,
+      turns Focus on (off again when the meeting ends) and pauses the music
 - [ ] Edit mode: opening Pages and Display doesn't flicker or freeze (iPad 3)
 - [ ] Focus switch: the first flip offers to set up the Shortcuts; after adding them it turns Do Not Disturb on and off
 - [ ] Tapping the clock or weather opens its settings; **Use Current Location** prompts for location and then shows your city
@@ -49,7 +52,6 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Edit › Display › Appearance: Light, Dark and Auto all readable; opening Pages or Display in edit mode doesn't flicker
 - [ ] Mac controls: slider changes volume; Mute toggles; Lock locks the Mac; Screen off sleeps the display
 - [ ] Launcher: app buttons open apps, URL buttons open in the Mac's default browser
-- [ ] Macros: the example macros run; an error shows in a toast
 - [ ] Checklist: add (button and Return key), tick, delete, Clear done; survives a reload
 
 ## Resilience

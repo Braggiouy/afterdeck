@@ -4,6 +4,8 @@
   LD.registerWidget({
     type: 'checklist',
     name: 'Reminders',
+    icon: 'checklist',
+    color: '#0a84ff',
     size: { w: 2, h: 3 },
     refresh: 30,
     permissions: ['notes'],
@@ -42,7 +44,7 @@
       }, false);
 
       function add() {
-        var text = input.value.replace(/^\s+|\s+$/g, '');
+        var text = input.value.trim();
         if (!text) {
           input.focus();
           return;
@@ -132,8 +134,7 @@
           if (apple) {
             ctx.api('GET', '/api/reminders?list=' + encodeURIComponent(ctx.settings.list || ''), null, function (err, data) {
               if (err) {
-                LD.clear(list);
-                list.appendChild(LD.el('div', 'widget-msg', err));
+                LD.message(list, err);
               } else if (!saving) {
                 showReminders(data);
               }

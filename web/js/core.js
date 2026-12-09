@@ -186,6 +186,12 @@
     while (node.firstChild) { node.removeChild(node.firstChild); }
   };
 
+  /** Replaces a widget's content with a short message, such as an error or an empty state. */
+  LD.message = function (node, text) {
+    LD.clear(node);
+    node.appendChild(LD.el('div', 'widget-msg', text));
+  };
+
   LD.pad2 = function (n) { return n < 10 ? '0' + n : String(n); };
 
   LD.formatBytes = function (n) {
@@ -286,6 +292,8 @@
   }
   function fill(d) { return ['path', { d: d, fill: 'currentColor' }]; }
 
+  var MIC = [fill('M12 2.8a3.2 3.2 0 0 0-3.2 3.2v5.5a3.2 3.2 0 0 0 6.4 0V6A3.2 3.2 0 0 0 12 2.8z'),
+    stroke('M6.3 11.2a5.7 5.7 0 0 0 11.4 0M12 17v3.5M9 20.5h6')];
   var SPEAKER = 'M3 9.6v4.8c0 .6.4 1 1 1h2.8l4.4 3.8c.6.5 1.8.1 1.8-.8V5.6c0-.9-1.2-1.3-1.8-.8L6.8 8.6H4c-.6 0-1 .4-1 1z';
   LD.ICONS = {
     play: [fill('M7 4.6v14.8c0 .8.9 1.3 1.6.9l11.6-7.4c.6-.4.6-1.4 0-1.8L8.6 3.7C7.9 3.3 7 3.8 7 4.6z')],
@@ -311,9 +319,8 @@
     bolt: [fill('M13.5 2L4.8 13.4c-.3.4 0 1 .5 1h5.7l-1.4 7.1c-.1.5.6.8.9.4l8.7-11.4c.3-.4 0-1-.5-1H13L14.4 2.4c.1-.5-.6-.8-.9-.4z')],
     music: [stroke('M9 18V6.5l10-2.5v11.5'), ['circle', { cx: 6.5, cy: 18, r: 2.6, fill: 'currentColor' }],
       ['circle', { cx: 16.5, cy: 15.5, r: 2.6, fill: 'currentColor' }]],
-    mic: [fill('M12 2.8a3.2 3.2 0 0 0-3.2 3.2v5.5a3.2 3.2 0 0 0 6.4 0V6A3.2 3.2 0 0 0 12 2.8z'), stroke('M6.3 11.2a5.7 5.7 0 0 0 11.4 0M12 17v3.5M9 20.5h6')],
-    micSlash: [fill('M12 2.8a3.2 3.2 0 0 0-3.2 3.2v5.5a3.2 3.2 0 0 0 6.4 0V6A3.2 3.2 0 0 0 12 2.8z'), stroke('M6.3 11.2a5.7 5.7 0 0 0 11.4 0M12 17v3.5M9 20.5h6'),
-      stroke('M4 3.5l16 17', 2.4)],
+    mic: MIC,
+    micSlash: MIC.concat([stroke('M4 3.5l16 17', 2.4)]),
     video: [fill('M2.5 8a2.2 2.2 0 0 1 2.2-2.2h8.6A2.2 2.2 0 0 1 15.5 8v8a2.2 2.2 0 0 1-2.2 2.2H4.7A2.2 2.2 0 0 1 2.5 16z'), fill('M16.8 10.3l4.7-3v9.4l-4.7-3z')],
     bell: [fill('M12 2.5a1.2 1.2 0 0 0-1.2 1.2v.6A6 6 0 0 0 6 10.2v4.3l-1.7 2.2c-.4.5 0 1.3.6 1.3h14.2c.6 0 1-.8.6-1.3L18 14.5v-4.3a6 6 0 0 0-4.8-5.9v-.6A1.2 1.2 0 0 0 12 2.5zM9.5 19.3a2.5 2.5 0 0 0 5 0z')],
     location: [fill('M20.6 3.4L3.6 10.5c-.5.2-.4.9.1 1l6.9 1.9 1.9 6.9c.1.5.8.6 1 .1l7.1-17c.2-.4-.2-.8-.6-.6z')],
@@ -325,6 +332,16 @@
     chevronDown: [stroke('M5 9l7 7 7-7', 2.4)],
     trash: [stroke('M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1l1-13')],
     grid: [fill('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')],
+    clock: [['circle', { cx: 12, cy: 12, r: 9, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }], stroke('M12 7v5.2l3.4 2.1')],
+    cloud: [fill('M7.4 19.5h10.2a4.3 4.3 0 0 0 .5-8.6 6 6 0 0 0-11.4 1.3 3.7 3.7 0 0 0 .7 7.3z')],
+    gauge: [stroke('M4 16.5a8 8 0 1 1 16 0'), stroke('M12 16.5l3.8-4.6'), ['circle', { cx: 12, cy: 16.5, r: 1.8, fill: 'currentColor' }]],
+    apps: [fill('M4 4.5h4v4H4zM4 10h4v4H4zM4 15.5h4v4H4z'), stroke('M11 6.5h9M11 12h9M11 17.5h9')],
+    calendar: [stroke('M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5zM3.5 10h17M8 3.5v3.5M16 3.5v3.5')],
+    layers: [fill('M12 3.2l8.6 4.9-8.6 4.9-8.6-4.9z'), stroke('M3.4 12.2l8.6 4.9 8.6-4.9M3.4 16.2l8.6 4.9 8.6-4.9')],
+    chat: [fill('M12 3.5c-4.9 0-8.5 3.4-8.5 7.7 0 2.2 1 4.2 2.6 5.6l-.6 3.7 4-1.8c.8.2 1.6.3 2.5.3 4.9 0 8.5-3.4 8.5-7.8S16.9 3.5 12 3.5z')],
+    sliders: [stroke('M4 7.5h16M4 16.5h16'), ['circle', { cx: 9, cy: 7.5, r: 2.8, fill: 'currentColor' }],
+      ['circle', { cx: 15, cy: 16.5, r: 2.8, fill: 'currentColor' }]],
+    checklist: [stroke('M3.8 6.5l1.6 1.6 2.9-3M3.8 12.5l1.6 1.6 2.9-3M3.8 18.5l1.6 1.6 2.9-3M11.5 7h8.5M11.5 13h8.5M11.5 19h8.5')],
     xmarkCircle: [['circle', { cx: 12, cy: 12, r: 10, fill: 'currentColor' }],
       ['path', { d: 'M8.5 8.5l7 7M15.5 8.5l-7 7', fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round' }]]
   };
@@ -466,7 +483,7 @@
   LD.notificationCard = function (n, onDismiss) {
     var card = LD.el('div', 'notif row');
     var icon = LD.el('div', 'notif-icon row center');
-    var text = LD.el('div', 'grow notif-text');
+    var text = LD.el('div', 'grow');
     var meta = LD.el('div', 'row between notif-meta');
     icon.appendChild(LD.icon('bell', 18));
     LD.realIcon(icon, { app: n.app });

@@ -1,14 +1,13 @@
 (function () {
   'use strict';
 
-  function trim(s) { return s.replace(/^\s+|\s+$/g, ''); }
-
   // One "Name | +44 7700 900123" per line.
   function parse(text) {
     var chats = [];
     LD.each(text.split('\n'), function (line) {
       var parts = line.split('|');
-      if (parts.length > 1 && trim(parts[1])) { chats.push({ name: trim(parts[0]) || trim(parts[1]), phone: trim(parts[1]) }); }
+      var phone = (parts[1] || '').trim();
+      if (phone) { chats.push({ name: parts[0].trim() || phone, phone: phone }); }
     });
     return chats;
   }
@@ -16,6 +15,8 @@
   LD.registerWidget({
     type: 'whatsapp',
     name: 'WhatsApp',
+    icon: 'chat',
+    color: '#25d366',
     size: { w: 2, h: 2 },
     refresh: 0,
     permissions: ['whatsapp'],

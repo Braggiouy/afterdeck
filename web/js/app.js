@@ -486,11 +486,13 @@
     var body = LD.el('div');
     var cells = [];
     var close = null;
-    LD.each(LD.widgetTypes, function (type) {
+    var types = LD.widgetTypes.slice().sort(function (a, b) { return LD.widgets[a].name < LD.widgets[b].name ? -1 : 1; });
+    LD.each(types, function (type) {
       var def = LD.widgets[type];
       var allowed = isAllowed(def);
-      var glyph = LD.el('div', 'app-glyph', def.name.charAt(0));
-      glyph.style.backgroundImage = LD.tint(def.name);
+      var glyph = LD.el('div', 'app-glyph row center');
+      glyph.appendChild(LD.icon(def.icon, 22));
+      glyph.style.backgroundColor = def.color;
       var c = tapCell(def.name, function () {
         if (!allowed) { return; }
         close();

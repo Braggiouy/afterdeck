@@ -38,8 +38,8 @@
     if (k === 'clear') {
       parts = day ? sun : moon;
     } else if (k === 'partly') {
-      parts = [['g', {}]].concat(day ?
-        [['circle', { cx: 8, cy: 8, r: 3.6, fill: '#ffd60a' }]] : [['path', { d: MOON, fill: '#f2f2f7', transform: 'translate(-3 -3) scale(0.75)' }]]);
+      parts = day ?
+        [['circle', { cx: 8, cy: 8, r: 3.6, fill: '#ffd60a' }]] : [['path', { d: MOON, fill: '#f2f2f7', transform: 'translate(-3 -3) scale(0.75)' }]];
       parts.push(['path', { d: CLOUD, fill: '#fff', transform: 'translate(3 3) scale(0.85)' }]);
     } else if (k === 'cloudy') {
       parts = [cloud];
@@ -64,6 +64,8 @@
   LD.registerWidget({
     type: 'weather',
     name: 'Weather',
+    icon: 'cloud',
+    color: '#64d2ff',
     size: { w: 2, h: 2 },
     refresh: 600,
     permissions: ['weather'],

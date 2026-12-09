@@ -2,7 +2,7 @@
 import re
 
 from .actions import ActionError
-from .macos import run
+from .macos import osascript
 
 LIST_SCRIPT = '''
 on run argv
@@ -42,12 +42,8 @@ DELETE_SCRIPT = 'on run argv\n  tell application "Reminders" to delete reminder 
 REMINDER_ID = re.compile(r'^x-apple-reminder://[\w-]+$')
 
 
-def _osascript(script, *args):
-    return run(['osascript', '-e', script] + [str(a) for a in args], timeout=20).strip()
-
-
 def get_list(name=''):
-    lines = _osascript(LIST_SCRIPT, name).split('\n')
+    lines = osascript(LIST_SCRIPT, name, timeout=20).split('\n')
     items = []
     for line in lines[1:]:
         rid, _, title = line.partition('\t')
@@ -68,11 +64,11 @@ def change(body):
         text = str(body.get('text') or '').strip()
         if not text:
             raise ActionError('Empty reminder')
-        _osascript(ADD_SCRIPT, body.get('list') or '', text[:500])
+        osascript(ADD_SCRIPT, body.get('list') or '', text[:500], timeout=20)
     elif action == 'complete':
-        _osascript(COMPLETE_SCRIPT, _checked_id(body.get('id')))
+        osascript(COMPLETE_SCRIPT, _checked_id(body.get('id')), timeout=20)
     elif action == 'delete':
-        _osascript(DELETE_SCRIPT, _checked_id(body.get('id')))
+        osascript(DELETE_SCRIPT, _checked_id(body.get('id')), timeout=20)
     else:
         raise ActionError('Unknown reminders action')
     return get_list(body.get('list') or '')

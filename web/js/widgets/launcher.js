@@ -1,15 +1,13 @@
 (function () {
   'use strict';
 
-  function trim(s) { return s.replace(/^\s+|\s+$/g, ''); }
-
   // One "Label | target" per line; a target starting with http(s):// is a URL, anything else an app name.
   function parse(text) {
     var items = [];
     LD.each(text.split('\n'), function (line) {
       var parts = line.split('|');
-      var target = trim(parts[parts.length - 1]);
-      if (target) { items.push({ label: trim(parts[0]) || target, target: target }); }
+      var target = parts[parts.length - 1].trim();
+      if (target) { items.push({ label: parts[0].trim() || target, target: target }); }
     });
     return items;
   }
@@ -17,6 +15,8 @@
   LD.registerWidget({
     type: 'launcher',
     name: 'Launcher',
+    icon: 'grid',
+    color: '#5856d6',
     size: { w: 4, h: 2 },
     refresh: 0,
     permissions: ['open'],
@@ -34,14 +34,14 @@
 
       LD.each(parse(ctx.settings.items || ''), function (item) {
         var tile = LD.el('div', 'app-tile', item.label.charAt(0).toUpperCase());
+        var target = /^https?:\/\//.test(item.target) ? { url: item.target } : { app: item.target };
         var button = LD.button(tile, 'app-icon', function () {
-          var body = /^https?:\/\//.test(item.target) ? { url: item.target } : { app: item.target };
-          ctx.api('POST', '/api/open', body, function (err) {
+          ctx.api('POST', '/api/open', target, function (err) {
             LD.toast(err || ('Opening ' + item.label));
           });
         });
         tile.style.backgroundImage = LD.tint(item.label);
-        LD.realIcon(tile, /^https?:\/\//.test(item.target) ? { url: item.target } : { app: item.target });
+        LD.realIcon(tile, target);
         button.appendChild(LD.el('div', 'app-name ellipsis', item.label));
         grid.appendChild(button);
       });

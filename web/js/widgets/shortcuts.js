@@ -4,6 +4,8 @@
   LD.registerWidget({
     type: 'shortcuts',
     name: 'Shortcuts',
+    icon: 'layers',
+    color: '#bf5af2',
     size: { w: 2, h: 2 },
     refresh: 60,
     permissions: ['shortcuts'],
@@ -34,8 +36,7 @@
           ctx.api('GET', '/api/shortcuts', null, function (err, data) {
             if (err) {
               shown = '';
-              LD.clear(tiles);
-              tiles.appendChild(LD.el('div', 'widget-msg', err));
+              LD.message(tiles, err);
             } else {
               show(data);
             }

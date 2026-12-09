@@ -24,6 +24,8 @@
   LD.registerWidget({
     type: 'calendar',
     name: 'Calendar',
+    icon: 'calendar',
+    color: '#ff3b30',
     size: { w: 2, h: 2 },
     refresh: 60,
     refreshChoices: [30, 60, 300],
@@ -79,8 +81,7 @@
         refresh: function (done) {
           ctx.api('GET', '/api/calendar?days=' + s.days, null, function (err, data) {
             if (err) {
-              LD.clear(list);
-              list.appendChild(LD.el('div', 'widget-msg', err));
+              LD.message(list, err);
             } else {
               show(data);
             }

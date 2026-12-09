@@ -54,6 +54,8 @@
   LD.registerWidget({
     type: 'clock',
     name: 'Clock',
+    icon: 'clock',
+    color: '#3a3a3c',
     size: { w: 2, h: 2 },
     refresh: 1,
     permissions: [],

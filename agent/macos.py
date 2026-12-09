@@ -22,8 +22,9 @@ def run(args, timeout=10, input=None):
     return proc.stdout
 
 
-def osascript(script, timeout=10):
-    return run(['osascript', '-e', script], timeout).strip()
+def osascript(script, *args, timeout=10):
+    """Run AppleScript. Pass untrusted text as args (read with `on run argv`), never inside the script."""
+    return run(['osascript', '-e', script] + [str(a) for a in args], timeout).strip()
 
 
 def usage(total, used):
