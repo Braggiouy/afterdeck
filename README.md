@@ -178,7 +178,8 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
   at any size; there is no full screen. It pauses when the screen dims, and iOS 9 waits for a tap to start it. A spinner
   shows while the video starts, seeks or waits for more of the stream.
 - The iPad plays MP4 files (H.264) and HLS streams with MPEG-TS segments. It can't play DASH (`.mpd`), HLS with fMP4
-  segments (iOS 10+), HEVC (iOS 11+) or DRM-protected video. When a link fails, the widget says which of these it is.
+  segments (iOS 10+), HEVC (iOS 11+), DRM-protected video or a web page such as YouTube. When a link fails, the widget
+  says which of these it is. The note under the link in the widget's settings sums this up.
 - The Mac fetches the video and passes it on, because iOS 9 can't verify the certificates of many sites today (Let's
   Encrypt among them). A link on your local network, such as a NAS, works too.
 - A stream only available in another country plays when the Mac is connected to a VPN there (Surfshark, NordVPN…):

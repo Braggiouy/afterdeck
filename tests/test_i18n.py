@@ -10,7 +10,7 @@ WEB = os.path.join(os.path.dirname(__file__), '..', 'web', 'js')
 STRING = r"'((?:[^'\\]|\\.)*)'"
 MARKED = re.compile(r'\bLD\.N\(' + STRING + r'\)')
 # Settings labels and widget names are English source text that the form builder and widget lists translate.
-SOURCE_FIELD = re.compile(r"\b(?:name|label|placeholder): " + STRING)
+SOURCE_FIELD = re.compile(r"\b(?:name|label|placeholder|footer): " + STRING)
 # Fixed sets the iPad translates by value: weekday and month names, the Mac's battery states, ...
 BY_VALUE = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
             'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat',

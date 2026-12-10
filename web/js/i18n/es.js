@@ -291,6 +291,12 @@ LD.addStrings('es', {
   'This stream uses fMP4 segments, which need iOS 10 or later.': 'Este stream usa segmentos fMP4, que necesitan iOS 10 o posterior.',
   'This stream is HEVC (H.265), which needs iOS 11 or later.': 'Este stream es HEVC (H.265), que necesita iOS 11 o posterior.',
   'This stream is protected (DRM).': 'Este stream está protegido (DRM).',
+  'It\'s a protected (DRM) DASH stream, which no web page on this iPad can play.':
+    'Es un stream DASH protegido (DRM), que ninguna página web puede reproducir en este iPad.',
+  'It\'s a web page, not a video: use a link to an .mp4 file or an .m3u8 stream.':
+    'Es una página web, no un vídeo: usa un enlace a un archivo .mp4 o a un stream .m3u8.',
+  'Plays MP4 files (H.264) and HLS streams (.m3u8). Not DASH (.mpd), protected (DRM) video or web pages such as YouTube.':
+    'Reproduce archivos MP4 (H.264) y streams HLS (.m3u8). No DASH (.mpd), vídeo protegido (DRM) ni páginas web como YouTube.',
   'The network failed while loading it.': 'La red falló mientras se cargaba.',
   'This iPad can\'t decode it.': 'Este iPad no puede decodificarlo.',
   'This iPad can\'t play this link. It plays MP4 files and HLS streams (.m3u8), not DASH or protected video.':

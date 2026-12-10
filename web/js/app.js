@@ -510,6 +510,10 @@
         cells.push(cell(label, input));
         if (f.paste && permissions.clipboard) { cells.push(pasteFromMacCell(input)); }
       }
+      if (f.footer) {
+        flush();
+        el.appendChild(LD.el('div', 'group-footer', LD.t(f.footer)));
+      }
     });
     flush();
     return {
