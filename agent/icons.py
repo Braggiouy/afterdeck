@@ -1,4 +1,4 @@
-"""Real icons as PNG: apps rendered by macOS itself, websites from their own touch icon or favicon."""
+"""Real icons as PNG: apps rendered by the operating system itself, websites from their own touch icon or favicon."""
 import hashlib
 import http.client
 import ipaddress
@@ -9,43 +9,11 @@ import threading
 import urllib.parse
 import urllib.request
 
-from .actions import ActionError, image_type
-from .macos import CommandError, run
-
-APP_DIRS = ['/Applications', '/Applications/Utilities', '/System/Applications', '/System/Applications/Utilities',
-            os.path.expanduser('~/Applications'), '/System/Library/CoreServices']
-
-# NSWorkspace renders every kind of app icon (icns or asset catalog) at the size we ask for.
-# Symlinked apps (Safari) are resolved first, or the icon gets an alias arrow.
-RENDER_SCRIPT = '''
-ObjC.import('AppKit');
-function run(argv) {
-  var size = Number(argv[2]);
-  var img = $.NSWorkspace.sharedWorkspace.iconForFile(argv[0]);
-  var rep = $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(null, size, size, 8, 4, true, false, $.NSDeviceRGBColorSpace, 0, 0);
-  $.NSGraphicsContext.saveGraphicsState;
-  $.NSGraphicsContext.setCurrentContext($.NSGraphicsContext.graphicsContextWithBitmapImageRep(rep));
-  img.drawInRectFromRectOperationFraction($.NSMakeRect(0, 0, size, size), $.NSZeroRect, $.NSCompositingOperationCopy, 1.0);
-  $.NSGraphicsContext.restoreGraphicsState;
-  rep.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $()).writeToFileAtomically(argv[1], true);
-}
-'''
+from . import host
+from .actions import image_type
+from .errors import ActionError, CommandError
 
 ICON_LINK = re.compile(r'<link[^>]+>', re.I)
-
-
-def find_app(name):
-    if not name or '/' in name or name.startswith('.'):
-        raise ActionError('Bad app name')
-    for folder in APP_DIRS:
-        path = os.path.join(folder, name + '.app')
-        if os.path.isdir(path):
-            return path
-    # Spotlight finds apps installed anywhere else.
-    for path in run(['mdfind', '-name', name + '.app']).splitlines():
-        if path.endswith('/' + name + '.app') and os.path.isdir(path):
-            return path
-    raise LookupError('No app named %s' % name)
 
 
 def _connect(host, port, timeout):
@@ -147,7 +115,7 @@ class IconCache:
         if not os.path.exists(path):
             if app:
                 try:
-                    run(['osascript', '-l', 'JavaScript', '-e', RENDER_SCRIPT, os.path.realpath(find_app(app)), path, str(self.size)])
+                    host.apps.render_icon(app, path, self.size)
                 except (CommandError, LookupError):
                     self.missing.add(key)
                     raise LookupError('No icon for %s' % app)

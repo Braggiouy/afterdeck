@@ -2,8 +2,8 @@
 import json
 import shutil
 
-from .actions import ActionError
-from .macos import CommandError, run
+from .errors import ActionError, CommandError
+from .process import run
 
 # launchd starts the agent with a minimal PATH, so look in Homebrew's folders too.
 GH_PATHS = ('/opt/homebrew/bin/gh', '/usr/local/bin/gh')

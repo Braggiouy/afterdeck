@@ -3,37 +3,14 @@
 macOS keeps other apps' notifications in a database only Full Disk Access can read, so they are not mirrored.
 """
 import collections
-import os
-import plistlib
 import threading
 import time
 from datetime import datetime
 
-from . import events
-from .actions import ActionError
-from .macos import CommandError, run
+from . import events, host
+from .errors import ActionError, CommandError
 
 MEETING_LEAD = 5 * 60
-FOCUS_SHORTCUTS = {True: 'Afterdeck Focus On', False: 'Afterdeck Focus Off'}
-
-
-def focus_shortcut(on):
-    """A one-action Shortcut that turns Do Not Disturb on or off (macOS has no command for it)."""
-    return {
-        'WFWorkflowClientVersion': '1146.14',
-        'WFWorkflowMinimumClientVersion': 900,
-        'WFWorkflowIcon': {'WFWorkflowIconStartColor': 4282601983, 'WFWorkflowIconGlyphNumber': 59511},
-        'WFWorkflowImportQuestions': [],
-        'WFWorkflowInputContentItemClasses': [],
-        'WFWorkflowTypes': [],
-        'WFWorkflowActions': [{
-            'WFWorkflowActionIdentifier': 'is.workflow.actions.dnd.set',
-            'WFWorkflowActionParameters': {
-                'Enabled': 1 if on else 0,
-                'FocusModes': {'Identifier': 'com.apple.donotdisturb.mode.default', 'DisplayString': 'Do Not Disturb'},
-            },
-        }],
-    }
 
 
 class Notifications:
@@ -78,10 +55,7 @@ class Notifications:
         return self._changed()
 
     def set_focus(self, on):
-        try:
-            run(['shortcuts', 'run', FOCUS_SHORTCUTS[bool(on)]], timeout=20)
-        except CommandError:
-            raise ActionError('Create a Shortcut named "%s" with a Set Focus action' % FOCUS_SHORTCUTS[bool(on)])
+        host.shortcuts.set_focus(on)
         self.focus = bool(on)
         return self._changed()
 
@@ -104,30 +78,10 @@ class Notifications:
         except ActionError:
             pass
 
-    def setup_focus(self, base_dir):
-        """Sign both Focus Shortcuts and open them: macOS asks on the Mac to add each one."""
-        folder = os.path.join(base_dir, 'shortcuts')
-        os.makedirs(folder, exist_ok=True)
-        for on, name in FOCUS_SHORTCUTS.items():
-            raw = os.path.join(folder, 'unsigned.shortcut')
-            signed = os.path.join(folder, name + '.shortcut')  # the file name becomes the Shortcut's name
-            with open(raw, 'wb') as f:
-                plistlib.dump(focus_shortcut(on), f, fmt=plistlib.FMT_BINARY)
-            run(['shortcuts', 'sign', '--mode', 'anyone', '--input', raw, '--output', signed], timeout=60)
-            run(['open', signed])
-        return {'ok': True}
-
-    def _check_focus_ready(self):
-        try:
-            names = run(['shortcuts', 'list'], timeout=20).splitlines()
-        except CommandError:
-            return
-        self.focus_ready = all(n in names for n in FOCUS_SHORTCUTS.values())
-
     def check(self):
         """Live source: raises meeting and battery alerts while someone is listening."""
         if not self.focus_ready:
-            self._check_focus_ready()
+            self.focus_ready = host.shortcuts.focus_ready()
         permissions = self.config['permissions']
         if permissions.get('calendar'):
             try:

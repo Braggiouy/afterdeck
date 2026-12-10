@@ -2,26 +2,23 @@
 import argparse
 import json
 import os
-import plistlib
 import socket
 import ssl
-import subprocess
 import sys
 import threading
 import time
 import urllib.request
 
-from . import __version__, network, tls
+from . import __version__, host, network, tls
 from .config import Store, load_config, new_token
-from .macos import CommandError, StatsCollector, run
+from .errors import CommandError
 from .server import App, make_server
+from .stats import StatsCollector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 WEB_DIR = os.path.join(ROOT, 'web')
 NETWORK_CHECK_SECONDS = 10
-LABEL = 'com.afterdeck.agent'
-PLIST = os.path.expanduser('~/Library/LaunchAgents/%s.plist' % LABEL)
 
 
 def lan_ip():
@@ -33,44 +30,6 @@ def lan_ip():
         return '127.0.0.1'
     finally:
         s.close()
-
-
-def bonjour_name():
-    """The Mac's .local name: keeps working when the router hands out a new IP."""
-    try:
-        return run(['scutil', '--get', 'LocalHostName']).strip() + '.local'
-    except CommandError:
-        return None
-
-
-def install(home):
-    """Start the agent at login (and restart it if it stops) with a launchd LaunchAgent."""
-    log = os.path.join(home, 'agent.log')
-    plist = {
-        'Label': LABEL,
-        'ProgramArguments': [sys.executable, '-m', 'agent'],
-        'WorkingDirectory': ROOT,
-        'EnvironmentVariables': {'AFTERDECK_HOME': home},
-        'RunAtLoad': True,
-        'KeepAlive': True,
-        'StandardOutPath': log,
-        'StandardErrorPath': log,
-    }
-    os.makedirs(os.path.dirname(PLIST), exist_ok=True)
-    with open(PLIST, 'wb') as f:
-        plistlib.dump(plist, f)
-    domain = 'gui/%d' % os.getuid()
-    subprocess.run(['launchctl', 'bootout', domain, PLIST], capture_output=True)
-    subprocess.run(['launchctl', 'bootstrap', domain, PLIST], check=True)
-    print('Installed: the agent now starts at login. Log: %s' % log)
-    print('macOS will ask again for permissions, this time for %s.' % sys.executable)
-
-
-def uninstall():
-    subprocess.run(['launchctl', 'bootout', 'gui/%d' % os.getuid(), PLIST], capture_output=True)
-    if os.path.exists(PLIST):
-        os.remove(PLIST)
-    print('Uninstalled the login agent.')
 
 
 def notify(config, home, port, title, body):
@@ -87,7 +46,7 @@ def notify(config, home, port, title, body):
 
 
 def trust(store, config, name):
-    address = network.router_address()
+    address = host.system.router_address()
     if not address:
         sys.exit('Not connected to a network.')
     trusted = config.setdefault('trusted_networks', [])
@@ -145,9 +104,9 @@ def main():
 
     home = os.environ.get('AFTERDECK_HOME') or os.path.expanduser('~/.afterdeck')
     if args.install:
-        return install(home)
+        return host.system.install(home, ROOT)
     if args.uninstall:
-        return uninstall()
+        return host.system.uninstall()
 
     store = Store(home)
     config = load_config(store)
@@ -164,7 +123,7 @@ def main():
     stats.start()
     app = App(config, store, stats, WEB_DIR, templates, verbose=args.verbose)
     port = args.port or config['port']
-    name = bonjour_name()
+    name = host.system.local_name()
     ip = lan_ip()
     hosts = [h for h in (name, ip) if h and h != '127.0.0.1']
     main_host = hosts[0] if hosts else '127.0.0.1'

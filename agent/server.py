@@ -16,12 +16,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, events, github, macos, reminders, tls, video, weather
+from . import __version__, actions, events, github, host, tls, video, weather
 from .icons import IconCache
 from .live import Hub
 from .notifications import Notifications
-from .actions import ActionError
-from .macos import CommandError
+from .errors import ActionError, CommandError
 
 MAX_BODY = 1024 * 1024
 MAX_DATA_KEYS = 200  # saved widget lists, so data.json can't grow without bound
@@ -54,11 +53,11 @@ class App:
         self.icons = IconCache(store.base_dir)
         self.hub = Hub()
         self.notifications = Notifications(self.hub, config, stats)
-        self.hub.add('music', actions.music_status, lambda d: 2 if d.get('state') == 'playing' else 5)
-        self.hub.add('audio', actions.get_volume, 2)
+        self.hub.add('music', host.music.status, lambda d: 2 if d.get('state') == 'playing' else 5)
+        self.hub.add('audio', host.system.get_volume, 2)
         self.hub.add('stats', stats.get, 2)
         self.hub.add('notifications', self.notifications.check, 30)
-        self.hub.add('idle', macos.idle_minutes, 15)
+        self.hub.add('idle', lambda: {'minutes': host.stats.idle_minutes()}, 15)
 
     def layout(self):
         layout = self.store.read('layout.json')
@@ -151,7 +150,7 @@ def set_data(app, query, body):
 
 
 def power(app, query, body):
-    handlers = {'lock': actions.lock_screen, 'display_sleep': actions.display_sleep, 'sleep': actions.system_sleep}
+    handlers = {'lock': host.system.lock_screen, 'display_sleep': host.system.display_sleep, 'sleep': host.system.system_sleep}
     handler = handlers.get(body.get('action'))
     if not handler:
         raise ActionError('Unknown power action')
@@ -184,7 +183,7 @@ def set_mic(app, query, body):
     result = actions.set_mic(bool(body.get('muted')))
     app.hub.poke('audio')
     try:
-        result['app'] = actions.meeting_key('mic')
+        result['app'] = host.meetings.press('mic')
     except (ActionError, CommandError):
         result['app'] = None  # no meeting open: the system mute alone is enough
     return result
@@ -194,7 +193,8 @@ def notifications_change(app, query, body):
     if body.get('action') == 'focus':
         return app.notifications.set_focus(body.get('on'))
     if body.get('action') == 'setup-focus':
-        return app.notifications.setup_focus(app.store.base_dir)
+        host.shortcuts.setup_focus(app.store.base_dir)
+        return {'ok': True}
     return app.notifications.dismiss(body.get('id'))
 
 
@@ -206,7 +206,7 @@ def join_meeting(app, query, body):
     result = {'title': event['title'], 'focus': False, 'paused': False}
     if permissions.get('notifications'):
         result['focus'] = app.notifications.focus_until(event['end'])
-    if permissions.get('music') and actions.music_status().get('state') == 'playing':
+    if permissions.get('music') and host.music.status().get('state') == 'playing':
         actions.music_command('playpause')
         app.hub.poke('music')
         result['paused'] = True
@@ -229,21 +229,21 @@ ROUTES = {
         q.get('city') or 'London', 'f' if q.get('units') == 'f' else 'c', q.get('lat'), q.get('lon'))),
     ('GET', '/api/locate'): (None, lambda app, q, b: weather.locate(q.get('lat'), q.get('lon'))),
     ('GET', '/api/calendar'): ('calendar', lambda app, q, b: events.get_events(q.get('days') or 1)),
-    ('GET', '/api/music'): ('music', lambda app, q, b: actions.music_status()),
+    ('GET', '/api/music'): ('music', lambda app, q, b: host.music.status()),
     ('POST', '/api/music'): ('music', music_command),
     ('GET', '/api/music/art'): ('music', lambda app, q, b: Raw(*actions.music_art(app.store.base_dir))),
     ('GET', '/api/icon'): (None, icon),
-    ('GET', '/api/processes'): ('processes', lambda app, q, b: {'apps': actions.list_apps()}),
+    ('GET', '/api/processes'): ('processes', lambda app, q, b: {'apps': host.apps.list_apps()}),
     ('POST', '/api/processes/quit'): ('processes.kill', lambda app, q, b: {
         'name': actions.force_quit(b.get('pid'))}),
-    ('GET', '/api/volume'): ('volume', lambda app, q, b: actions.get_volume()),
+    ('GET', '/api/volume'): ('volume', lambda app, q, b: host.system.get_volume()),
     ('POST', '/api/volume'): ('volume', set_volume),
     ('POST', '/api/mic'): ('meeting', set_mic),
-    ('POST', '/api/camera'): ('meeting', lambda app, q, b: {'app': actions.meeting_key('camera')}),
-    ('POST', '/api/meeting/leave'): ('meeting', lambda app, q, b: {'app': actions.meeting_key('leave')}),
+    ('POST', '/api/camera'): ('meeting', lambda app, q, b: {'app': host.meetings.press('camera')}),
+    ('POST', '/api/meeting/leave'): ('meeting', lambda app, q, b: {'app': host.meetings.press('leave')}),
     ('POST', '/api/meeting/join'): ('calendar', join_meeting),
-    ('GET', '/api/reminders'): ('reminders', lambda app, q, b: reminders.get_list(q.get('list', ''))),
-    ('POST', '/api/reminders'): ('reminders', lambda app, q, b: reminders.change(b)),
+    ('GET', '/api/reminders'): ('reminders', lambda app, q, b: host.reminders.get_list(q.get('list', ''))),
+    ('POST', '/api/reminders'): ('reminders', lambda app, q, b: host.reminders.change(b)),
     ('GET', '/api/notifications'): ('notifications', lambda app, q, b: app.notifications.snapshot()),
     ('POST', '/api/notifications'): ('notifications', notifications_change),
     ('POST', '/api/notify'): ('notifications', lambda app, q, b: app.notifications.add(

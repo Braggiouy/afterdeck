@@ -1,8 +1,8 @@
 """Apple Reminders through AppleScript. User text always travels as arguments, never inside the script source."""
 import re
 
-from .actions import ActionError
-from .macos import osascript
+from ..errors import ActionError
+from .script import osascript
 
 LIST_SCRIPT = '''
 on run argv

@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from unittest import mock
 
-from agent import __main__ as main, actions, events, network, notifications, server, tls
+from agent import __main__ as main, actions, events, host, network, server, tls
 from agent.config import Store, load_config
 from agent.server import App, make_server
 
@@ -165,21 +165,21 @@ class ServerTests(unittest.TestCase):
         calendar = {'events': [{'id': 'A@1', 'title': 'Daily', 'link': 'https://meet.google.com/abc', 'end': end},
                                {'id': 'B@2', 'title': 'Lunch', 'link': None, 'end': end}]}
         with mock.patch.object(events, 'get_events', return_value=calendar), \
-                mock.patch.object(actions, 'music_status', return_value={'state': 'paused'}), \
-                mock.patch.object(actions, 'run') as run:
+                mock.patch.object(host.music, 'status', return_value={'state': 'paused'}), \
+                mock.patch.object(host.system, 'open_url') as open_url:
             self.assertEqual(self.request('POST', '/api/meeting/join', {'id': 'A@1'})[0], 200)
             self.assertEqual(self.request('POST', '/api/meeting/join', {'id': 'B@2'})[0], 400)
             self.assertEqual(self.request('POST', '/api/meeting/join', {'id': 'https://evil'})[0], 400)
-        run.assert_called_once_with(['open', 'https://meet.google.com/abc'])
+        open_url.assert_called_once_with('https://meet.google.com/abc')
 
     def test_join_turns_focus_on_and_pauses_music(self):
         calendar = {'events': [{'id': 'A@1', 'title': 'Daily', 'link': 'https://zoom.us/j/1', 'end': time.time() + 3600}]}
         self.server.app.notifications.focus_ready = True
         with mock.patch.object(events, 'get_events', return_value=calendar), \
-                mock.patch.object(actions, 'run'), \
-                mock.patch.object(actions, 'music_status', return_value={'state': 'playing'}), \
+                mock.patch.object(host.system, 'open_url'), \
+                mock.patch.object(host.music, 'status', return_value={'state': 'playing'}), \
                 mock.patch.object(actions, 'music_command') as music, \
-                mock.patch.object(notifications, 'run') as shortcuts:
+                mock.patch.object(host.shortcuts, 'run') as shortcuts:
             status, body = self.request('POST', '/api/meeting/join', {'id': 'A@1'})
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body), {'title': 'Daily', 'focus': True, 'paused': True})
