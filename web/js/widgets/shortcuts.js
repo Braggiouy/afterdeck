@@ -22,7 +22,7 @@
         LD.clear(tiles);
         if (!data.shortcuts.length) {
           tiles.appendChild(LD.el('div', 'widget-msg',
-            'In the Shortcuts app on your Mac, put the Shortcuts you want here in a folder named \u201C' + data.folder + '\u201D.'));
+            LD.t('In the Shortcuts app on your Mac, put the Shortcuts you want here in a folder named \u201C{folder}\u201D.', { folder: data.folder })));
         }
         LD.each(data.shortcuts, function (s, i) {
           tiles.appendChild(LD.actionTile(s.name, i, function (done) {

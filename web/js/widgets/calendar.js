@@ -1,8 +1,6 @@
 (function () {
   'use strict';
 
-  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
   function parseDay(iso) {
     var p = iso.split('-');
     return new Date(+p[0], +p[1] - 1, +p[2]);
@@ -10,15 +8,15 @@
 
   function dayLabel(iso, today) {
     var diff = Math.round((parseDay(iso) - parseDay(today)) / 86400000);
-    if (diff === 0) { return 'Today'; }
-    if (diff === 1) { return 'Tomorrow'; }
-    return DAYS[parseDay(iso).getDay()];
+    if (diff === 0) { return LD.t('Today'); }
+    if (diff === 1) { return LD.t('Tomorrow'); }
+    return LD.dayName(parseDay(iso).getDay());
   }
 
   function time(hhmm, hour24) {
     if (hour24) { return hhmm; }
     var h = +hhmm.slice(0, 2);
-    return (h % 12 || 12) + hhmm.slice(2) + (h < 12 ? ' AM' : ' PM');
+    return (h % 12 || 12) + hhmm.slice(2) + ' ' + LD.t(h < 12 ? 'AM' : 'PM');
   }
 
   LD.registerWidget({
@@ -52,11 +50,11 @@
       function show(d) {
         var today = parseDay(d.today);
         var lastDay = null;
-        weekday.textContent = DAYS[today.getDay()].toUpperCase();
+        weekday.textContent = LD.dayName(today.getDay()).toUpperCase();
         date.textContent = today.getDate();
         LD.clear(list);
         if (!d.events.length) {
-          list.appendChild(LD.el('div', 'widget-msg', s.days > 1 ? 'No upcoming events' : 'No more events today'));
+          list.appendChild(LD.el('div', 'widget-msg', LD.t(s.days > 1 ? 'No upcoming events' : 'No more events today')));
           return;
         }
         LD.each(d.events, function (e) {
@@ -70,7 +68,7 @@
           bar.style.backgroundColor = e.color || '#0a84ff';
           text.appendChild(LD.el('div', 'cal-title ellipsis', e.title));
           text.appendChild(LD.el('div', 'cal-time ellipsis',
-            e.allDay ? 'All day' : time(e.from, s.hour24) + ' \u2013 ' + time(e.to, s.hour24)));
+            e.allDay ? LD.t('All day') : time(e.from, s.hour24) + ' \u2013 ' + time(e.to, s.hour24)));
           row.appendChild(bar);
           row.appendChild(text);
           list.appendChild(row);

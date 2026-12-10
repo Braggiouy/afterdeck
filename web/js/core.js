@@ -59,20 +59,20 @@
       if (xhr.status === 0) {
         failures += 1;
         if (failures >= 2) { setStatus('offline'); }
-        finish('Mac unreachable');
+        finish(LD.t('Mac unreachable'));
         return;
       }
       failures = 0;
       if (xhr.status === 401) {
         setStatus('unauthorized');
-        finish('Wrong or missing token');
+        finish(LD.t('Wrong or missing token'));
         return;
       }
       setStatus('online');
       var data = null;
       try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
       if (xhr.status >= 400) {
-        finish((data && data.error) || ('Error ' + xhr.status));
+        finish((data && data.error) || LD.t('Error {code}', { code: xhr.status }));
         return;
       }
       finish(null, data);
@@ -492,7 +492,7 @@
         LD.toast(err);
         return;
       }
-      if (d.app) { LD.toast((d.micMuted ? 'Muted' : 'Unmuted') + ' in ' + d.app + ' too'); }
+      if (d.app) { LD.toast(LD.t(d.micMuted ? 'Muted in {app} too' : 'Unmuted in {app} too', { app: d.app })); }
       callback(d);
     });
   };
@@ -500,7 +500,7 @@
   /** Opens a calendar event's meeting link on the Mac. */
   LD.joinMeeting = function (eventId) {
     LD.api('POST', '/api/meeting/join', { id: eventId }, function (err, d) {
-      LD.toast(err || 'Opening on your Mac' + (d.focus ? ' \u00B7 Focus on' : '') + (d.paused ? ' \u00B7 Music paused' : ''));
+      LD.toast(err || LD.t('Opening on your Mac') + (d.focus ? ' \u00B7 ' + LD.t('Focus on') : '') + (d.paused ? ' \u00B7 ' + LD.t('Music paused') : ''));
     });
   };
 
@@ -517,7 +517,7 @@
     text.appendChild(LD.el('div', 'notif-title ellipsis', n.title));
     if (n.body) { text.appendChild(LD.el('div', 'notif-body', n.body)); }
     if (n.event) {
-      text.appendChild(LD.el('div', 'notif-join', 'Tap to join'));
+      text.appendChild(LD.el('div', 'notif-join', LD.t('Tap to join')));
       LD.onTap(card, function () { LD.joinMeeting(n.event); });
     }
     card.appendChild(icon);
@@ -596,9 +596,9 @@
       if (opts.onCancel) { opts.onCancel(); }
       close();
     }
-    bar.appendChild(opts.onDone ? LD.button('Cancel', 'btn plain', cancel) : LD.el('span'));
+    bar.appendChild(opts.onDone ? LD.button(LD.t('Cancel'), 'btn plain', cancel) : LD.el('span'));
     bar.appendChild(LD.el('div', 'sheet-title ellipsis', title));
-    bar.appendChild(LD.button(opts.doneLabel || 'Done', 'btn plain bold', function () {
+    bar.appendChild(LD.button(opts.doneLabel || LD.t('Done'), 'btn plain bold', function () {
       if (opts.onDone && opts.onDone() === false) { return; }
       close();
     }));
@@ -630,7 +630,7 @@
     var row = LD.el('div', 'alert-actions row');
     box.appendChild(LD.el('div', 'alert-title', title));
     if (message) { box.appendChild(LD.el('div', 'alert-text', message)); }
-    LD.each(actions || [{ label: 'OK' }], function (a) {
+    LD.each(actions || [{ label: LD.t('OK') }], function (a) {
       row.appendChild(LD.button(a.label, 'grow' + (a.style === 'destructive' ? ' destructive' : ''), function () {
         hideModal(backdrop);
         if (a.onTap) { a.onTap(); }
@@ -642,7 +642,7 @@
   };
 
   LD.confirm = function (title, message, okLabel, onOk) {
-    LD.alert(title, message, [{ label: 'Cancel' }, { label: okLabel, style: 'destructive', onTap: onOk }]);
+    LD.alert(title, message, [{ label: LD.t('Cancel') }, { label: okLabel, style: 'destructive', onTap: onOk }]);
   };
 
   var toastTimer = null;

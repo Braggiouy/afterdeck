@@ -2,7 +2,7 @@
   'use strict';
 
   function usageText(u) {
-    return u ? LD.formatBytes(u.used) + ' of ' + LD.formatBytes(u.total) : '';
+    return u ? LD.t('{used} of {total}', { used: LD.formatBytes(u.used), total: LD.formatBytes(u.total) }) : '';
   }
 
   function pct(n) { return typeof n === 'number' ? Math.round(n) + '%' : '\u2013'; }
@@ -23,10 +23,10 @@
       var reserved = 32 + 28 + 2 * 58 + (ctx.size.h > 2 ? 44 : 0); // padding, title, labels, network row
       var size = Math.max(54, Math.min(112, Math.floor((ctx.el.clientWidth - 32) / 2) - 18,
         Math.floor((ctx.el.clientHeight - reserved) / 2)));
-      var cpu = LD.ring('#0a84ff', size, 'CPU');
-      var mem = LD.ring('#30d158', size, 'Memory');
-      var disk = LD.ring('#ff9f0a', size, 'Disk');
-      var battery = LD.ring('#ff375f', size, 'Battery');
+      var cpu = LD.ring('#0a84ff', size, LD.t('CPU'));
+      var mem = LD.ring('#30d158', size, LD.t('Memory'));
+      var disk = LD.ring('#ff9f0a', size, LD.t('Disk'));
+      var battery = LD.ring('#ff375f', size, LD.t('Battery'));
       var row1 = LD.el('div', 'row rings');
       var row2 = LD.el('div', 'row rings');
       var net = LD.el('div', 'row net between');
@@ -54,11 +54,11 @@
       function show(d) {
         var b = d.battery;
         title.textContent = d.host;
-        cpu.set(d.cpu, pct(d.cpu), d.cores + ' cores');
+        cpu.set(d.cpu, pct(d.cpu), LD.t('{n} cores', { n: d.cores }));
         mem.set(d.memory && d.memory.percent, pct(d.memory && d.memory.percent), usageText(d.memory));
         disk.set(d.disk && d.disk.percent, pct(d.disk && d.disk.percent), usageText(d.disk));
         battery.el.style.visibility = b ? 'visible' : 'hidden';
-        if (b) { battery.set(b.percent, b.percent + '%', b.state); }
+        if (b) { battery.set(b.percent, b.percent + '%', LD.t(b.state)); } // pmset's states are a fixed set
         down.textContent = d.network ? LD.formatBytes(d.network.rx) + '/s' : '\u2013';
         up.textContent = d.network ? LD.formatBytes(d.network.tx) + '/s' : '\u2013';
       }

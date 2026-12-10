@@ -5,7 +5,8 @@
 
   function duration(s) {
     var m = Math.max(1, Math.round(s / 60));
-    return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '');
+    if (m < 60) { return LD.t('{m} min', { m: m }); }
+    return LD.t(m % 60 ? '{h} h {m} min' : '{h} h', { h: Math.floor(m / 60), m: m % 60 });
   }
 
   LD.registerWidget({
@@ -49,8 +50,8 @@
         });
         if (!current) {
           bar.style.visibility = 'hidden';
-          when.textContent = 'Next Meeting';
-          title.textContent = 'No upcoming meetings';
+          when.textContent = LD.t('Next Meeting');
+          title.textContent = LD.t('No upcoming meetings');
           button.style.display = 'none';
           return;
         }
@@ -59,16 +60,16 @@
         bar.style.backgroundColor = current.color || '#0a84ff';
         title.textContent = current.title;
         if (current.start <= now) {
-          when.textContent = 'Now \u00B7 ends at ' + current.to;
+          when.textContent = LD.t('Now \u00B7 ends at {time}', { time: current.to });
         } else if (current.day !== today) {
-          when.textContent = 'Tomorrow at ' + current.from;
+          when.textContent = LD.t('Tomorrow at {time}', { time: current.from });
         } else {
-          when.textContent = 'In ' + duration(current.start - now) + ' \u00B7 ' + current.from;
+          when.textContent = LD.t('In {duration} \u00B7 {time}', { duration: duration(current.start - now), time: current.from });
         }
         button.style.display = current.link ? '' : 'none';
         button.disabled = current.day !== today; // joinable any time today, not a day early
         button.className = 'btn next-btn' + (live ? ' join' : '');
-        button.textContent = button.disabled ? 'Upcoming' : 'Join';
+        button.textContent = LD.t(button.disabled ? 'Upcoming' : 'Join');
       }
 
       var ticker = setInterval(show, 15000);
@@ -77,7 +78,7 @@
         refresh: function (done) {
           ctx.api('GET', '/api/calendar?days=2', null, function (err, data) {
             if (err) {
-              when.textContent = 'Next Meeting';
+              when.textContent = LD.t('Next Meeting');
               title.textContent = err;
               button.style.display = 'none';
             } else {

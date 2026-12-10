@@ -17,16 +17,16 @@
       var count = LD.el('div', 'widget-title');
       var list = LD.el('div', 'list grow');
       var shown = ''; // rebuild only on change, so the scroll position survives polling
-      head.appendChild(LD.el('div', 'widget-title', 'Running Apps'));
+      head.appendChild(LD.el('div', 'widget-title', LD.t('Running Apps')));
       head.appendChild(count);
       root.appendChild(head);
       root.appendChild(list);
       ctx.el.appendChild(root);
 
       function quit(app) {
-        LD.confirm('Force Quit "' + app.name + '"?', 'You will lose any unsaved changes.', 'Force Quit', function () {
+        LD.confirm(LD.t('Force Quit "{name}"?', { name: app.name }), LD.t('You will lose any unsaved changes.'), LD.t('Force Quit'), function () {
           ctx.api('POST', '/api/processes/quit', { pid: app.pid }, function (err, data) {
-            LD.toast(err || (data.name + ' was force quit'));
+            LD.toast(err || LD.t('{name} was force quit', { name: data.name }));
             load();
           });
         });
@@ -45,7 +45,7 @@
           LD.realIcon(icon, { app: app.app });
           row.appendChild(icon);
           row.appendChild(LD.el('div', 'grow ellipsis', app.name));
-          row.appendChild(LD.button('Quit', 'btn small danger', function () { quit(app); }));
+          row.appendChild(LD.button(LD.t('Quit'), 'btn small danger', function () { quit(app); }));
           list.appendChild(row);
         });
       }

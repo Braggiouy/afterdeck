@@ -1,0 +1,82 @@
+"""Every English string the iPad shows has a Spanish translation."""
+import glob
+import os
+import re
+import unittest
+
+from agent import weather
+
+WEB = os.path.join(os.path.dirname(__file__), '..', 'web', 'js')
+STRING = r"'((?:[^'\\]|\\.)*)'"
+MARKED = re.compile(r'\bLD\.N\(' + STRING + r'\)')
+# Settings labels and widget names are English source text that the form builder and widget lists translate.
+SOURCE_FIELD = re.compile(r"\b(?:name|label|placeholder): " + STRING)
+# Fixed sets the iPad translates by value: weekday and month names, the Mac's battery states, ...
+BY_VALUE = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
+            'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat',
+            'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
+            'November', 'December',
+            'charging', 'discharging', 'charged', 'finishing charge', 'AC attached']
+# The same in Spanish, so they need no entry.
+SAME = {'Afterdeck', 'GitHub', 'WhatsApp', 'Mac', 'CPU', 'OK', '\u00B0C', '\u00B0F'}
+
+
+def unescape(text):
+    text = re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m.group(1), 16)), text)
+    return re.sub(r'\\(.)', r'\1', text)
+
+
+def first_argument(source, start):
+    """Source text of the first argument of the call whose '(' is at start."""
+    depth, i, quote = 0, start, None
+    while i < len(source):
+        c = source[i]
+        if quote:
+            if c == '\\':
+                i += 1
+            elif c == quote:
+                quote = None
+        elif c in '\'"':
+            quote = c
+        elif c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if depth == 0:
+                return source[start + 1:i]
+        elif c == ',' and depth == 1:
+            return source[start + 1:i]
+        i += 1
+    raise ValueError('Unclosed call')
+
+
+def used_strings():
+    found = set()
+    for path in glob.glob(os.path.join(WEB, '*.js')) + glob.glob(os.path.join(WEB, 'widgets', '*.js')):
+        if path.endswith('i18n.js'):
+            continue
+        source = open(path, encoding='utf-8').read()
+        for call in re.finditer(r'\bLD\.t\(', source):
+            found.update(unescape(s) for s in re.findall(STRING, first_argument(source, call.end() - 1)))
+        found.update(unescape(s) for s in SOURCE_FIELD.findall(source) + MARKED.findall(source))
+    return found
+
+
+def spanish():
+    source = open(os.path.join(WEB, 'i18n', 'es.js'), encoding='utf-8').read()
+    return {unescape(k): unescape(v) for k, v in re.findall(STRING + r'\s*:\s*' + STRING, source)}
+
+
+class SpanishTest(unittest.TestCase):
+    def test_every_string_is_translated(self):
+        wanted = used_strings() | set(BY_VALUE) | set(weather.WMO.values())
+        missing = sorted(s for s in wanted - set(spanish()) - SAME if re.search('[A-Za-z]', s))
+        self.assertEqual(missing, [], 'Add these to web/js/i18n/es.js')
+
+    def test_placeholders_match(self):
+        for english, translated in spanish().items():
+            self.assertEqual(sorted(re.findall(r'\{\w+\}', english)), sorted(re.findall(r'\{\w+\}', translated)), english)
+
+
+if __name__ == '__main__':
+    unittest.main()

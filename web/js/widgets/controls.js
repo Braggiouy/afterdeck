@@ -14,7 +14,7 @@
       var root = LD.el('div', 'row fill');
       var left = LD.el('div', 'col fill');
       var grid = LD.el('div', 'cc-grid grow');
-      var level = LD.el('div', 'round-label', 'Volume');
+      var level = LD.el('div', 'round-label', LD.t('Volume'));
       var muted = false;
       var slider = LD.slider(true, function (v) { setVolume({ level: v }); });
       var speaker = LD.el('div', 'slider-icon');
@@ -36,11 +36,11 @@
         return b;
       }
 
-      muteButton = round('mute', 'Mute', function () { setVolume({ muted: !muted }); });
-      round('lock', 'Lock', function () { power('lock'); });
-      round('display', 'Screen Off', function () { power('display_sleep'); });
-      round('moon', 'Sleep', function () {
-        LD.confirm('Put the Mac to sleep?', 'This dashboard will reconnect when the Mac wakes up.', 'Sleep', function () { power('sleep'); });
+      muteButton = round('mute', LD.t('Mute'), function () { setVolume({ muted: !muted }); });
+      round('lock', LD.t('Lock'), function () { power('lock'); });
+      round('display', LD.t('Screen Off'), function () { power('display_sleep'); });
+      round('moon', LD.t('Sleep'), function () {
+        LD.confirm(LD.t('Put the Mac to sleep?'), LD.t('This dashboard will reconnect when the Mac wakes up.'), LD.t('Sleep'), function () { power('sleep'); });
       });
       root.appendChild(left);
       root.appendChild(grid);
@@ -49,7 +49,7 @@
       function show(d) {
         muted = d.muted;
         muteButton.className = 'round-btn' + (muted ? ' on' : '');
-        level.textContent = d.level === null ? 'Volume' : (muted ? 'Muted' : d.level + '%');
+        level.textContent = d.level === null ? LD.t('Volume') : (muted ? LD.t('Muted') : d.level + '%');
         if (d.level !== null) { slider.set(muted ? 0 : d.level); }
       }
 
