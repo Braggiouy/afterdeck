@@ -325,6 +325,14 @@ input, textarea, select {
 .video-live { margin: 0 4px; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 700;
   text-transform: uppercase; color: #fff; background: #ff3b30; }
 .video-live.behind { background: rgba(255, 255, 255, 0.25); }
+.spinner { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; pointer-events: none; }
+.spinner i {
+  position: absolute; left: 18px; top: 0; width: 4px; height: 11px; border-radius: 2px; background: #fff;
+  -webkit-transform-origin: 2px 20px; transform-origin: 2px 20px;
+  -webkit-animation: spinner-fade 1s linear infinite; animation: spinner-fade 1s linear infinite;
+}
+@-webkit-keyframes spinner-fade { from { opacity: 1; } to { opacity: 0.15; } }
+@keyframes spinner-fade { from { opacity: 1; } to { opacity: 0.15; } }
 
 .widget-title { margin-bottom: 10px; font-size: 15px; font-weight: 600; color: rgba(235, 235, 245, 0.6); }
 .widget-msg { padding: 6px 0; font-size: 15px; color: rgba(235, 235, 245, 0.6); }
