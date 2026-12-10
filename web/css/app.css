@@ -563,7 +563,7 @@ input, textarea, select {
 .cell-label { margin-right: 16px; white-space: nowrap; }
 .cell input { text-align: right; color: rgba(235, 235, 245, 0.6); }
 .cell-value { margin-left: auto; color: rgba(235, 235, 245, 0.6); }
-.cell input.plain-text { color: inherit; }
+.cell input.plain-text { color: inherit; text-align: left; }
 .cell select { width: auto; text-align: right; color: rgba(235, 235, 245, 0.6); direction: rtl; }
 .cell textarea { min-height: 120px; padding: 6px 0; line-height: 1.4; }
 .cell.tappable:active { background: rgba(255, 255, 255, 0.08); }
@@ -571,6 +571,7 @@ input, textarea, select {
 .cell.destructive { color: #ff453a; }
 .cell.accent { color: #0a84ff; }
 .page-btns .btn { margin-left: 6px; }
+.sheet-tabs { margin: 16px 16px 0; }
 
 .wallpapers { padding: 14px 10px; white-space: nowrap; }
 .wallpaper-pick {

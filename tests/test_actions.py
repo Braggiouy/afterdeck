@@ -128,6 +128,15 @@ class MeetingKeyTest(unittest.TestCase):
             self.press('camera', ['com.google.Chrome'], '1\t1\thttps://meet.google.com/landing\n')
 
 
+class ClipboardTest(unittest.TestCase):
+    def test_text_is_returned_and_anything_else_is_explained(self):
+        with mock.patch.object(actions, 'osascript', return_value='https://example.com/live.m3u8'):
+            self.assertEqual(actions.clipboard_text(), {'text': 'https://example.com/live.m3u8'})
+        for reply in (CommandError("Can't make picture into type text"), '', 'x' * (actions.MAX_CLIPBOARD + 1)):
+            with mock.patch.object(actions, 'osascript', side_effect=[reply]), self.assertRaises(actions.ActionError):
+                actions.clipboard_text()
+
+
 class IdleTest(unittest.TestCase):
     def test_idle_minutes_from_ioreg(self):
         from agent.macos import parse_idle_minutes

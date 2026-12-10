@@ -257,6 +257,22 @@ def meeting_key(kind):
     raise ActionError('No Teams, Zoom, Webex or Google Meet meeting is open')
 
 
+MAX_CLIPBOARD = 8192  # a long link or manifest URL, not a document
+
+
+def clipboard_text():
+    """The Mac's clipboard, so a link copied there can be pasted on the iPad. Read on request only."""
+    try:
+        text = osascript('get the clipboard as text')
+    except CommandError:  # an image or a file, say
+        raise ActionError('The Mac\'s clipboard has no text')
+    if not text:
+        raise ActionError('The Mac\'s clipboard is empty')
+    if len(text) > MAX_CLIPBOARD:
+        raise ActionError('The Mac\'s clipboard holds too much text to paste')
+    return {'text': text}
+
+
 def set_volume(level=None, muted=None):
     if level is not None:
         osascript('set volume output volume %d' % clamp_int(level))

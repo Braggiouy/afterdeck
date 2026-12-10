@@ -19,6 +19,7 @@ It registers a manifest with `LD.registerWidget`:
     settings: [                // settings form; values arrive in ctx.settings
       { key: 'label', label: 'Label', type: 'text', 'default': 'Uptime' }
       // types: text, number, textarea, checkbox, select (with options: [{ value, label }])
+      // paste: true on a text field adds a "Paste from Mac" row that fills it from the Mac's clipboard
     ],
     create: function (ctx) {
       // ctx.el: the widget's box (already in the page, so it has a size)
