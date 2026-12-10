@@ -15,7 +15,8 @@ class MusicTest(unittest.TestCase):
             'Spotify': 'paused\tA\tB\tC\thttps://art\t50\t200000\t10,5',
             'Music': 'playing\tSong\tArtist\tAlbum\tABC123\t70\t180.5\t42.25',
         }
-        with mock.patch.object(actions, 'osascript', side_effect=lambda s: replies['Music' if '"Music"' in s else 'Spotify']):
+        with mock.patch.object(actions, '_installed', return_value=True), \
+                mock.patch.object(actions, 'osascript', side_effect=lambda s: replies['Music' if '"Music"' in s else 'Spotify']):
             status = actions.music_status()
         self.assertEqual(status['player'], 'Music')
         self.assertEqual(status['duration'], 180.5)
@@ -23,7 +24,8 @@ class MusicTest(unittest.TestCase):
 
     def test_spotify_duration_is_milliseconds(self):
         replies = {'Spotify': 'playing\tA\tB\tC\thttps://art\t50\t200000\t10,5', 'Music': 'closed'}
-        with mock.patch.object(actions, 'osascript', side_effect=lambda s: replies['Music' if '"Music"' in s else 'Spotify']):
+        with mock.patch.object(actions, '_installed', return_value=True), \
+                mock.patch.object(actions, 'osascript', side_effect=lambda s: replies['Music' if '"Music"' in s else 'Spotify']):
             status = actions.music_status()
         self.assertEqual(status['player'], 'Spotify')
         self.assertEqual(status['duration'], 200.0)
