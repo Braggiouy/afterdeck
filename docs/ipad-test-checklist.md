@@ -44,7 +44,10 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] GitHub: lists review requests and your open pull requests with a green, orange or red checks dot; tapping one opens it on the Mac
 - [ ] Next Meeting: counts down to the next event; Join works any time today (green two minutes before) and opens the link on the Mac,
       turns Focus on (off again when the meeting ends) and pauses the music
-- [ ] Edit mode: opening Pages and Display doesn't flicker or freeze (iPad 3)
+- [ ] Edit mode: opening Pages and Settings doesn't flicker or freeze (iPad 3)
+- [ ] Pages: rename a page with the pencil; move pages up and down (the first can't go up, the last can't go down)
+- [ ] Settings: the Appearance, Dimming and General tabs switch; Done saves changes made on every tab; Cancel restores the wallpaper
+- [ ] Paste from Mac: a link copied on the Mac fills the Video widget's link field; an image on the clipboard shows a clear message
 - [ ] Focus switch: the first flip offers to set up the Shortcuts; after adding them it turns Do Not Disturb on and off
 - [ ] Tapping the clock or weather opens its settings; **Use Current Location** prompts for location and then shows your city
 - [ ] Live updates: change the volume or pause music on the Mac; the iPad follows within about 2 seconds without reloading
@@ -59,7 +62,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] A meeting reminder with a link shows **Tap to join**; tapping the banner or the card opens the meeting on the Mac
 - [ ] Notifications: `python3 -m agent --notify "Test"` shows a banner and a card; Clear empties the list
 - [ ] Reminders widget with Source = Apple Reminders: shows the list, adds, completes and deletes in Reminders on the Mac
-- [ ] Edit › Display › Appearance: Light, Dark and Auto all readable; opening Pages or Display in edit mode doesn't flicker
+- [ ] Edit › Settings › Appearance: Light, Dark and Auto all readable; opening Pages or Settings in edit mode doesn't flicker
 - [ ] Mac controls: slider changes volume; Mute toggles; Lock locks the Mac; Screen off sleeps the display
 - [ ] Launcher: app buttons open apps, URL buttons open in the Mac's default browser
 - [ ] Checklist: add (button and Return key), tick, delete, Clear done; survives a reload

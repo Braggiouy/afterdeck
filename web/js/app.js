@@ -109,23 +109,38 @@
     });
   }
 
+  /** Sheet with one text field. opts: label, value, placeholder, doneLabel, onDone(text), onCancel. Returns the field. */
+  function textSheet(title, opts) {
+    var input = LD.el('input', 'plain-text grow');
+    input.type = 'text';
+    input.value = opts.value || '';
+    input.placeholder = opts.placeholder || '';
+    var body = LD.el('div');
+    body.appendChild(LD.el('div', 'group-label', opts.label));
+    body.appendChild(group([cell(null, input)]));
+    LD.sheet(title, body, { doneLabel: opts.doneLabel, onCancel: opts.onCancel, onDone: function () {
+      return opts.onDone(input.value);
+    } });
+    return input;
+  }
+
   function showTokenPrompt() {
     if (promptOpen) { return; }
     promptOpen = true;
-    var input = LD.el('input');
-    input.type = 'text';
-    input.value = LD.token;
-    input.placeholder = 'Token';
+    var input = textSheet('Connect to Mac', {
+      label: 'Token from the agent on your Mac (after "?t=")',
+      value: LD.token,
+      placeholder: 'Token',
+      doneLabel: 'Connect',
+      onDone: function (text) {
+        promptOpen = false;
+        LD.setToken(text.replace(/\s/g, ''));
+        load();
+      },
+      onCancel: function () { promptOpen = false; }
+    });
     input.setAttribute('autocapitalize', 'off');
     input.setAttribute('autocorrect', 'off');
-    var body = LD.el('div');
-    body.appendChild(LD.el('div', 'group-label', 'Token from the agent on your Mac (after "?t=")'));
-    body.appendChild(group([cell(null, input)]));
-    LD.sheet('Connect to Mac', body, { doneLabel: 'Connect', onDone: function () {
-      promptOpen = false;
-      LD.setToken(input.value.replace(/\s/g, ''));
-      load();
-    }, onCancel: function () { promptOpen = false; } });
   }
 
   // ---- Rendering ----
@@ -295,9 +310,9 @@
     dockEl.appendChild(dockButton('chevronRight', function () { goTo(pageIndex + 1); }));
     dockEl.appendChild(LD.el('div', 'grow'));
     var pagesBtn = LD.button('Pages', 'btn', pagesSheet);
-    var displayBtn = LD.button('Display', 'btn', displaySheet);
+    var settingsBtn = LD.button('Settings', 'btn', settingsSheet);
     var doneBtn = LD.button('Done', 'btn primary', function () { setEditing(false); });
-    LD.each([pagesBtn, displayBtn, doneBtn], function (b) {
+    LD.each([pagesBtn, settingsBtn, doneBtn], function (b) {
       b.style.marginLeft = '8px';
       dockEl.appendChild(b);
     });
@@ -424,6 +439,19 @@
     return c;
   }
 
+  // Typing a long link on the iPad is slow: copy it on the Mac instead.
+  function pasteFromMacCell(input) {
+    return tapCell('Paste from Mac', function () {
+      LD.api('GET', '/api/clipboard', null, function (err, data) {
+        if (err) {
+          LD.toast(err);
+          return;
+        }
+        input.value = data.text;
+      });
+    }, 'accent');
+  }
+
   /** Builds a Settings-style form from a schema; read() returns values with their original types. */
   function buildForm(schema, values) {
     var el = LD.el('div');
@@ -477,6 +505,7 @@
           return isNaN(n) ? value : n;
         } : function () { return input.value; };
         cells.push(cell(f.label, input));
+        if (f.paste && permissions.clipboard) { cells.push(pasteFromMacCell(input)); }
       }
     });
     flush();
@@ -552,23 +581,27 @@
       pagesSheet();
     }
 
+    function move(i, to) {
+      if (to < 0 || to >= layout.pages.length) { return; } // disabled buttons still get touches in WebKit
+      layout.pages.splice(to, 0, layout.pages.splice(i, 1)[0]);
+      pageIndex = to;
+      reopen();
+    }
+
+    function moveButton(icon, i, to) {
+      var b = LD.button(LD.icon(icon, 16), 'btn small', function () { move(i, to); });
+      b.disabled = to < 0 || to >= layout.pages.length;
+      return b;
+    }
+
     var rows = layout.pages.map(function (page, i) {
-      var name = LD.el('input', 'grow');
-      name.type = 'text';
-      name.value = page.name;
-      name.style.textAlign = 'left';
-      name.className += ' plain-text';
-      name.addEventListener('change', function () {
-        page.name = name.value || page.name;
-        saveLayout();
-        renderDock();
-      }, false);
       var btns = LD.el('div', 'row page-btns');
-      var up = LD.button(LD.icon('chevronUp', 16), 'btn small', function () {
-        if (i === 0) { return; } // disabled buttons still get touches in WebKit
-        layout.pages.splice(i - 1, 0, layout.pages.splice(i, 1)[0]);
-        pageIndex = i - 1;
-        reopen();
+      var rename = LD.button(LD.icon('pencil', 16), 'btn small', function () {
+        close();
+        textSheet('Rename Page', { label: 'Page name', value: page.name, onDone: function (text) {
+          page.name = text.trim() || page.name;
+          reopen();
+        }, onCancel: pagesSheet });
       });
       var del = LD.button(LD.icon('trash', 16), 'btn small danger', function () {
         if (layout.pages.length === 1) {
@@ -581,12 +614,10 @@
           reopen();
         });
       });
-      up.disabled = i === 0;
-      btns.appendChild(up);
-      btns.appendChild(del);
-      var row = cell(null, name);
-      row.appendChild(btns);
-      return row;
+      LD.each([rename, moveButton('chevronUp', i, i - 1), moveButton('chevronDown', i, i + 1), del], function (b) {
+        btns.appendChild(b);
+      });
+      return cell(page.name, btns, 'between');
     });
     body.appendChild(LD.el('div', 'group-label', 'Pages'));
     body.appendChild(group(rows));
@@ -608,9 +639,11 @@
     close = LD.sheet('Pages', body);
   }
 
-  function displaySheet() {
+  // Tabs of parts; every tab's form is saved together on Done.
+  function settingsSheet() {
     var s = layout.settings;
     var body = LD.el('div');
+    var forms = [];
     var picks = LD.el('div', 'wallpapers');
     var chosen = s.wallpaper;
     LD.each(WALLPAPERS, function (name) {
@@ -623,44 +656,74 @@
       b.style.backgroundImage = 'url(wallpapers/' + name + '.jpg)';
       picks.appendChild(b);
     });
-    body.appendChild(LD.el('div', 'group-label', 'Wallpaper'));
-    body.appendChild(group([picks]));
-
     var hours = [];
     for (var h = 0; h < 24; h += 1) { hours.push({ value: h, label: hourLabel(h) }); }
-    var form = buildForm([
-      { key: 'nightStart', label: 'Dim from', type: 'select', options: hours },
-      { key: 'nightEnd', label: 'Until', type: 'select', options: hours },
-      { key: 'dimOpacity', label: 'Strength', type: 'select', options: [
-        { value: 0.5, label: 'Light' }, { value: 0.7, label: 'Medium' }, { value: 0.85, label: 'Strong' }
-      ] },
-      { key: 'pixelShift', label: 'Pixel Shift', type: 'checkbox' },
-      { key: 'theme', label: 'Appearance', type: 'select', options: [
-        { value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'auto', label: 'Auto' }
-      ] },
-      { key: 'idleDim', label: 'Dim When Mac Is Idle', type: 'select', options: [
-        { value: 0, label: 'Off' }, { value: 5, label: 'After 5 min' }, { value: 15, label: 'After 15 min' }, { value: 30, label: 'After 30 min' }
-      ] },
-      { key: 'banners', label: 'Notification Banners', type: 'checkbox' }
-    ], s);
-    body.appendChild(form.el);
-    body.appendChild(LD.el('div', 'group-footer', 'Same start and end turns night dimming off. Auto appearance is light by day and dark during the night hours. Pixel shift nudges the screen 2 px every 2 minutes to prevent burn-in. Idle dimming waits while a meeting is on. When dimmed, a tap wakes the screen for 5 minutes.'));
 
-    body.appendChild(LD.el('div', 'group-label', 'About'));
-    body.appendChild(group([
+    function form(schema) {
+      var f = buildForm(schema, s);
+      forms.push(f);
+      return f.el;
+    }
+
+    var tabs = [
+      { label: 'Appearance', parts: [
+        LD.el('div', 'group-label', 'Wallpaper'),
+        group([picks]),
+        form([
+          { key: 'theme', label: 'Appearance', type: 'select', options: [
+            { value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'auto', label: 'Auto' }
+          ] },
+          { key: 'pixelShift', label: 'Pixel Shift', type: 'checkbox' }
+        ]),
+        LD.el('div', 'group-footer', 'Auto appearance is light by day and dark during the night hours. Pixel shift nudges the screen 2 px every 2 minutes to prevent burn-in.')
+      ] },
+      { label: 'Dimming', parts: [
+        form([
+          { key: 'nightStart', label: 'Dim from', type: 'select', options: hours },
+          { key: 'nightEnd', label: 'Until', type: 'select', options: hours },
+          { key: 'dimOpacity', label: 'Strength', type: 'select', options: [
+            { value: 0.5, label: 'Light' }, { value: 0.7, label: 'Medium' }, { value: 0.85, label: 'Strong' }
+          ] },
+          { key: 'idleDim', label: 'Dim When Mac Is Idle', type: 'select', options: [
+            { value: 0, label: 'Off' }, { value: 5, label: 'After 5 min' }, { value: 15, label: 'After 15 min' }, { value: 30, label: 'After 30 min' }
+          ] }
+        ]),
+        LD.el('div', 'group-footer', 'Same start and end turns night dimming off. Idle dimming waits while a meeting is on. When dimmed, a tap wakes the screen for 5 minutes.')
+      ] },
+      { label: 'General', parts: [
+        form([{ key: 'banners', label: 'Notification Banners', type: 'checkbox' }]),
+        LD.el('div', 'group-label', 'About'),
+        group([
       cell('Version', LD.el('div', 'cell-value', about.version)),
       cell('Mac', LD.el('div', 'cell-value ellipsis', about.host)),
       cell('Author', LD.el('div', 'cell-value', 'Braggiouy')),
       cell('License', LD.el('div', 'cell-value', 'MIT')),
       cell('Source', LD.el('div', 'cell-value', 'github.com/Braggiouy/afterdeck')),
-      tapCell('Reload Afterdeck', function () { window.location.reload(); }, 'accent')
-    ]));
-    body.appendChild(LD.el('div', 'group-footer', 'Reload picks up a new version after the agent on the Mac is updated and restarted.'));
+          tapCell('Reload Afterdeck', function () { window.location.reload(); }, 'accent')
+        ]),
+        LD.el('div', 'group-footer', 'Reload picks up a new version after the agent on the Mac is updated and restarted.')
+      ] }
+    ];
 
-    LD.sheet('Display', body, {
+    var panes = tabs.map(function (tab) {
+      var pane = LD.el('div');
+      LD.each(tab.parts, function (part) { pane.appendChild(part); });
+      body.appendChild(pane);
+      return pane;
+    });
+    function show(index) {
+      LD.each(panes, function (pane, i) { pane.className = i === index ? '' : 'hidden'; });
+    }
+    var picker = LD.segmented(tabs.map(function (tab, i) { return { value: i, label: tab.label }; }), 0, show);
+    picker.el.className += ' sheet-tabs';
+    body.insertBefore(picker.el, body.firstChild);
+    show(0);
+
+    LD.sheet('Settings', body, {
       onDone: function () {
-        layout.settings = merge(s, form.read());
-        layout.settings.wallpaper = chosen;
+        var values = merge(s, { wallpaper: chosen });
+        LD.each(forms, function (f) { values = merge(values, f.read()); });
+        layout.settings = values;
         saveLayout();
         applyDim();
         watchNotifications();

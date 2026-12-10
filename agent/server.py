@@ -251,6 +251,7 @@ ROUTES = {
     ('GET', '/api/shortcuts'): ('shortcuts', lambda app, q, b: {
         'shortcuts': actions.list_shortcuts(), 'folder': actions.SHORTCUTS_FOLDER}),
     ('POST', '/api/shortcuts/run'): ('shortcuts', lambda app, q, b: {'name': actions.run_shortcut(b.get('id'))}),
+    ('GET', '/api/clipboard'): ('clipboard', lambda app, q, b: actions.clipboard_text()),
     ('POST', '/api/power'): ('power', power),
     ('POST', '/api/open'): ('open', open_target),
     ('GET', '/api/data'): ('notes', get_data),

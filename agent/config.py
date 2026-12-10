@@ -24,6 +24,7 @@ DEFAULT_PERMISSIONS = {
     'whatsapp': True,
     'shortcuts': True,
     'github': True,
+    'clipboard': True,
 }
 
 class Store:

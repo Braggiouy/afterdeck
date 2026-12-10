@@ -99,7 +99,7 @@ Safari gives web pages no way to keep the screen awake, so this is set on the iP
 1. **Settings › General › Auto-Lock › Never** (on later iPadOS: **Settings › Display & Brightness**). Keep the iPad on a charger.
 2. Optional: **Settings › General › Accessibility › Guided Access** locks the iPad to Afterdeck. Triple-click the Home
    button to start and stop it.
-3. In Afterdeck, **Edit › Display** sets the night dimming hours, which follow the Mac's clock (an old iPad's may be off). The moon button dims straight away, and **Dim When Mac Is Idle** dims after a few minutes away from the Mac (never during a meeting). When dimmed, a tap wakes the screen for 5 minutes.
+3. In Afterdeck, **Edit › Settings › Dimming** sets the night dimming hours, which follow the Mac's clock (an old iPad's may be off). The moon button dims straight away, and **Dim When Mac Is Idle** dims after a few minutes away from the Mac (never during a meeting). When dimmed, a tap wakes the screen for 5 minutes.
 
 </details>
 
@@ -187,7 +187,7 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
   "permissions": {
     "stats": true, "weather": true, "music": true, "calendar": true, "processes": true, "processes.kill": true,
     "volume": true, "power": true, "open": true, "notes": true, "meeting": true,
-    "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true
+    "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true
   },
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]
 }

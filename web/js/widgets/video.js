@@ -18,7 +18,7 @@
     refresh: 0,
     permissions: [],
     settings: [
-      { key: 'url', label: 'MP4 or HLS (.m3u8) link', type: 'text', 'default': '' },
+      { key: 'url', label: 'MP4 or HLS (.m3u8) link', type: 'text', 'default': '', paste: true },
       { key: 'sound', label: 'Sound', type: 'checkbox', 'default': false },
       { key: 'loop', label: 'Loop', type: 'checkbox', 'default': true }
     ],
