@@ -218,7 +218,7 @@ class GithubTests(unittest.TestCase):
 
     def test_missing_gh_is_explained(self):
         with mock.patch.object(github.shutil, 'which', return_value=None):
-            with self.assertRaisesRegex(actions.ActionError, 'brew install gh'):
+            with self.assertRaisesRegex(actions.ActionError, 'Install the GitHub CLI'):
                 github.get_pulls()
 
     def test_signed_out_gh_is_explained(self):

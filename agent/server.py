@@ -107,9 +107,10 @@ def data_id(query):
 def bootstrap(app, query, body):
     return {
         'layout': app.layout(),
-        'permissions': app.config['permissions'],
+        'permissions': {name: on and name not in host.UNSUPPORTED for name, on in app.config['permissions'].items()},
         'templates': app.templates,
         'host': app.stats.host,
+        'platform': host.PLATFORM,
         'version': __version__,
         'clock': tz_time(app, {}, None),
     }
