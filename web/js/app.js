@@ -753,6 +753,7 @@
     var dim = (dimOverride === null ? night : dimOverride) || idle;
     if (Date.now() < wakeUntil) { dim = false; }
     dimEl.style.opacity = dim ? layout.settings.dimOpacity : 0;
+    LD.setDimmed(dim);
     dimEl.style.pointerEvents = dim ? 'auto' : 'none'; // the first tap only wakes, it never presses what's underneath
   }
 
