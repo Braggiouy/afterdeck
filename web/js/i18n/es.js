@@ -284,6 +284,13 @@ LD.addStrings('es', {
   'Can\'t play this video.': 'No se puede reproducir este vídeo.',
   'Tap to change the link.': 'Toca para cambiar el enlace.',
   'Live': 'En directo',
+  'Its server answered with error {status}.': 'Su servidor respondió con el error {status}.',
+  'Your Mac couldn\'t reach this link.': 'Tu Mac no pudo acceder a este enlace.',
+  'It\'s a DASH (.mpd) link: this iPad plays MP4 files and HLS streams (.m3u8).':
+    'Es un enlace DASH (.mpd): este iPad reproduce archivos MP4 y streams HLS (.m3u8).',
+  'This stream uses fMP4 segments, which need iOS 10 or later.': 'Este stream usa segmentos fMP4, que necesitan iOS 10 o posterior.',
+  'This stream is HEVC (H.265), which needs iOS 11 or later.': 'Este stream es HEVC (H.265), que necesita iOS 11 o posterior.',
+  'This stream is protected (DRM).': 'Este stream está protegido (DRM).',
   'The network failed while loading it.': 'La red falló mientras se cargaba.',
   'This iPad can\'t decode it.': 'Este iPad no puede decodificarlo.',
   'This iPad can\'t play this link. It plays MP4 files and HLS streams (.m3u8), not DASH or protected video.':

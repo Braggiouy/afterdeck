@@ -55,7 +55,8 @@ def used_strings():
     for path in glob.glob(os.path.join(WEB, '*.js')) + glob.glob(os.path.join(WEB, 'widgets', '*.js')):
         if path.endswith('i18n.js'):
             continue
-        source = open(path, encoding='utf-8').read()
+        with open(path, encoding='utf-8') as f:
+            source = f.read()
         for call in re.finditer(r'\bLD\.t\(', source):
             found.update(unescape(s) for s in re.findall(STRING, first_argument(source, call.end() - 1)))
         found.update(unescape(s) for s in SOURCE_FIELD.findall(source) + MARKED.findall(source))
@@ -63,7 +64,8 @@ def used_strings():
 
 
 def spanish():
-    source = open(os.path.join(WEB, 'i18n', 'es.js'), encoding='utf-8').read()
+    with open(os.path.join(WEB, 'i18n', 'es.js'), encoding='utf-8') as f:
+        source = f.read()
     return {unescape(k): unescape(v) for k, v in re.findall(STRING + r'\s*:\s*' + STRING, source)}
 
 

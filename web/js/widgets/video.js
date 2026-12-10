@@ -7,6 +7,15 @@
     3: LD.N('This iPad can\'t decode it.'),
     4: LD.N('This iPad can\'t play this link. It plays MP4 files and HLS streams (.m3u8), not DASH or protected video.')
   };
+  // Why the Mac says a link can't play, by the code it answers /api/video/problem with.
+  var PROBLEMS = {
+    http: LD.N('Its server answered with error {status}.'),
+    unreachable: LD.N('Your Mac couldn\'t reach this link.'),
+    dash: LD.N('It\'s a DASH (.mpd) link: this iPad plays MP4 files and HLS streams (.m3u8).'),
+    fmp4: LD.N('This stream uses fMP4 segments, which need iOS 10 or later.'),
+    hevc: LD.N('This stream is HEVC (H.265), which needs iOS 11 or later.'),
+    drm: LD.N('This stream is protected (DRM).')
+  };
   var HIDE_CONTROLS_AFTER = 3000;
   // Safari plays live HLS a few segments behind the stream's end, and that end moves a segment at a time: the smallest
   // gap seen is "live", and only falling this many seconds further behind counts as behind.
@@ -126,10 +135,13 @@
       var code = video.error && video.error.code;
       stop();
       ctx.el.className = ctx.el.className.replace(/ media/g, '');
-      showNotice(ctx, LD.t('Can\'t play this video.') + (ERRORS[code] ? ' ' + LD.t(ERRORS[code]) : '') + ' ' +
-        LD.t('Tap to change the link.'));
+      showNotice(ctx, LD.t('Can\'t play this video.'));
+      ctx.api('GET', LD.tokenUrl('/api/video/problem', 'url', url), null, function (err, d) {
+        var reason = d && d.problem ? LD.t(PROBLEMS[d.problem], d) : (ERRORS[code] ? LD.t(ERRORS[code]) : '');
+        showNotice(ctx, LD.t('Can\'t play this video.') + (reason ? ' ' + reason : '') + ' ' + LD.t('Tap to change the link.'));
+      });
     }, false);
-    video.src = url;
+    video.src = LD.tokenUrl('/api/video', 'url', url); // through the Mac, see agent/video.py
     LD.onTap(tapArea, function () {
       if (video.paused) { video.play(); } else if (/hidden/.test(bar.className)) { wake(); } else { bar.className += ' hidden'; }
     });
@@ -158,7 +170,7 @@
     color: '#5e5ce6',
     size: { w: 4, h: 3 },
     refresh: 0,
-    permissions: [],
+    permissions: ['video'],
     settings: [
       { key: 'url', label: 'MP4 or HLS (.m3u8) link', type: 'text', 'default': '', paste: true },
       { key: 'sound', label: 'Sound', type: 'checkbox', 'default': false },

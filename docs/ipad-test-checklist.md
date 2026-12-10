@@ -43,6 +43,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
       plays after a tap and fills the widget at every size; a DASH (.mpd) link shows a clear message; dimming pauses it
 - [ ] Video controls: play/pause, seek, mute and the settings button work; they fade while playing and come back on a tap;
       there is no way into full screen. On a live stream (https://demo.unified-streaming.com/k8s/live/stable/live.isml/.m3u8)
+      (its certificate is Let's Encrypt, which iOS 9 can't verify, so it only plays through the Mac)
       the Live badge is red, turns grey with the time behind after seeking back, and tapping it returns to live
 - [ ] GitHub: lists review requests and your open pull requests with a green, orange or red checks dot; tapping one opens it on the Mac
 - [ ] Next Meeting: counts down to the next event; Join works any time today (green two minutes before) and opens the link on the Mac,

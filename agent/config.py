@@ -25,6 +25,7 @@ DEFAULT_PERMISSIONS = {
     'shortcuts': True,
     'github': True,
     'clipboard': True,
+    'video': True,
 }
 
 class Store:
