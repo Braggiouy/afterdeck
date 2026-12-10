@@ -5,6 +5,7 @@ import ipaddress
 import os
 import re
 import socket
+import threading
 import urllib.parse
 import urllib.request
 
@@ -151,9 +152,10 @@ class IconCache:
                     self.missing.add(key)
                     raise LookupError('No icon for %s' % app)
             else:
-                with open(path + '.tmp', 'wb') as f:
+                tmp = '%s.%d.tmp' % (path, threading.get_ident())
+                with open(tmp, 'wb') as f:
                     f.write(site_icon(url))
-                os.replace(path + '.tmp', path)  # never leave a half-written icon to be served forever
+                os.replace(tmp, path)  # never leave a half-written icon to be served forever
         with open(path, 'rb') as f:
             data = f.read()
         return data, image_type(data) or 'application/octet-stream'

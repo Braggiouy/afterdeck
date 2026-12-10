@@ -47,7 +47,7 @@
       var now = null; // last status, with the iPad time it arrived, to advance the progress between polls
       var ticker = setInterval(function () {
         if (now && now.state === 'playing') { showProgress(now.position + (new Date().getTime() - now.at) / 1000); }
-      }, 500);
+      }, 1000);
 
       art.style.width = artSize + 'px';
       art.style.height = artSize + 'px';
@@ -94,7 +94,7 @@
         LD.clear(art);
         if (url) {
           // The agent serves the artwork: Safari 9 cannot fetch Spotify's modern HTTPS directly.
-          var src = 'url(/api/music/art?t=' + encodeURIComponent(LD.token) + '&k=' + encodeURIComponent(url) + ')';
+          var src = 'url("/api/music/art?t=' + encodeURIComponent(LD.token) + '&k=' + encodeURIComponent(url) + '")';
           art.style.backgroundImage = src;
           bg.style.backgroundImage = src;
           bg.style.opacity = 1;
@@ -109,7 +109,7 @@
         if (name === currentPlayer) { return; }
         currentPlayer = name;
         sourceName.textContent = name === 'Music' ? 'Apple Music' : name;
-        sourceIcon.style.backgroundImage = 'url(' + LD.iconUrl({ app: name }) + ')';
+        sourceIcon.style.backgroundImage = 'url("' + LD.iconUrl({ app: name }) + '")';
       }
 
       function showProgress(position) {

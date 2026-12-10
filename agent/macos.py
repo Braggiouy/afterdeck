@@ -130,6 +130,10 @@ class StatsCollector:
             data = self._data
         return data if data is not None else self.sample()
 
+    def battery(self):
+        """Battery alone, without get(): that would keep the sampler busy whenever notifications are on."""
+        return self._safe(lambda: parse_pmset(run(['pmset', '-g', 'batt'])))
+
     def _loop(self):
         while True:
             if time.time() - self._last_access > self.IDLE_AFTER:
@@ -142,7 +146,7 @@ class StatsCollector:
     def _safe(fn):
         try:
             return fn()
-        except (CommandError, ValueError):
+        except (CommandError, ValueError, OSError):
             return None
 
     def _network(self):
@@ -163,7 +167,7 @@ class StatsCollector:
             'load': [round(x, 2) for x in os.getloadavg()],
             'cpu': self._safe(lambda: parse_top_cpu(run(['top', '-l', '2', '-n', '0', '-s', '1']))),
             'memory': self._safe(lambda: parse_vm_stat(run(['vm_stat']), self.mem_total)),
-            'disk': disk_usage(),
+            'disk': self._safe(disk_usage),
             'battery': self._safe(lambda: parse_pmset(run(['pmset', '-g', 'batt']))),
             'network': self._safe(self._network),
         }

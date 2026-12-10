@@ -399,7 +399,7 @@ input, textarea, select {
 .np-album { margin-top: 2px; font-size: 14px; color: rgba(255, 255, 255, 0.5); }
 .np-times { margin-top: 6px; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.55); }
 .np-progress { height: 6px; overflow: hidden; border-radius: 3px; background: rgba(255, 255, 255, 0.25); -webkit-mask-image: -webkit-radial-gradient(white, black); }
-.np-progress div { width: 0; height: 100%; border-radius: 3px; background: rgba(255, 255, 255, 0.9); -webkit-transition: width 0.5s linear; transition: width 0.5s linear; }
+.np-progress div { width: 0; height: 100%; border-radius: 3px; background: rgba(255, 255, 255, 0.9); }
 .np-source { margin-bottom: 6px; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.7); }
 .np-source-icon { width: 22px; height: 22px; margin-right: 7px; background-size: cover; }
 .np-controls { margin: 8px 0 4px; }
@@ -558,6 +558,7 @@ input, textarea, select {
 .cell:last-child:after { display: none; }
 .cell-label { margin-right: 16px; white-space: nowrap; }
 .cell input { text-align: right; color: rgba(235, 235, 245, 0.6); }
+.cell-value { margin-left: auto; color: rgba(235, 235, 245, 0.6); }
 .cell input.plain-text { color: inherit; }
 .cell select { width: auto; text-align: right; color: rgba(235, 235, 245, 0.6); direction: rtl; }
 .cell textarea { min-height: 120px; padding: 6px 0; line-height: 1.4; }
@@ -645,6 +646,7 @@ input, textarea, select {
 .notif-meta span:first-child { margin-right: 8px; }
 .notif-title { margin-top: 1px; font-size: 15px; font-weight: 600; }
 .notif-body { margin-top: 1px; font-size: 14px; line-height: 1.3; color: rgba(235, 235, 245, 0.8); }
+.notif-join { margin-top: 4px; font-size: 14px; font-weight: 600; color: #0a84ff; }
 .notif-close { width: 30px; height: 30px; margin: -4px -6px 0 4px; color: rgba(235, 235, 245, 0.5); }
 .notif-close svg { margin: 0 auto; }
 .notif-focus { margin-bottom: 10px; font-size: 16px; }
@@ -676,11 +678,11 @@ input, textarea, select {
 
 /* ---- Light appearance (body.light); widgets drawn over artwork or sky keep white text ---- */
 .light { color: #000; }
-.light .glass { background-color: rgba(255, 255, 255, 0.55); border-color: rgba(255, 255, 255, 0.5); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12); }
+.light .glass { background-color: rgba(255, 255, 255, 0.55); border-color: rgba(255, 255, 255, 0.5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 12px 32px rgba(0, 0, 0, 0.12); }
 .light .np, .light .wx { color: #fff; }
 .light .widget-title, .light .widget-msg, .light .empty-hint, .light .ring-label,
 .light .cal-day, .light .cal-time, .light .group-label, .light .group-footer, .light .round-label, .light .clock-date,
-.light .gh-section, .light .notif-meta, .light .notif-body, .light .cell input, .light .cell select { color: rgba(60, 60, 67, 0.6); }
+.light .gh-section, .light .notif-meta, .light .notif-body, .light .cell input, .light .cell-value, .light .cell select { color: rgba(60, 60, 67, 0.6); }
 .light .tertiary, .light .ring-sub, .light .rem-check, .light .rem-del, .light .rem-item.done .rem-text,
 .light .notif-close { color: rgba(60, 60, 67, 0.3); }
 .light ::-webkit-input-placeholder { color: rgba(60, 60, 67, 0.3); }
@@ -688,6 +690,7 @@ input, textarea, select {
 .light .btn, .light .dock-btn { background: rgba(0, 0, 0, 0.06); color: #000; }
 .light .btn.plain { background: none; color: #007aff; }
 .light .btn.primary { background: #007aff; color: #fff; }
+.light .notif-join { color: #007aff; }
 .light .btn.danger { background: rgba(255, 59, 48, 0.12); color: #ff3b30; }
 .light .segmented { background: rgba(118, 118, 128, 0.12); }
 .light .segment { color: #000; }

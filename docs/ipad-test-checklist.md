@@ -40,14 +40,16 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] WhatsApp: Open brings WhatsApp forward on the Mac; a favourite chat opens that conversation
 - [ ] Shortcuts: tiles list the Shortcuts in the Afterdeck folder; tapping one runs it and shows a checkmark
 - [ ] GitHub: lists review requests and your open pull requests with a green, orange or red checks dot; tapping one opens it on the Mac
-- [ ] Next Meeting: counts down to the next event; Join appears two minutes before and opens the link on the Mac,
+- [ ] Next Meeting: counts down to the next event; Join works any time today (green two minutes before) and opens the link on the Mac,
       turns Focus on (off again when the meeting ends) and pauses the music
 - [ ] Edit mode: opening Pages and Display doesn't flicker or freeze (iPad 3)
 - [ ] Focus switch: the first flip offers to set up the Shortcuts; after adding them it turns Do Not Disturb on and off
 - [ ] Tapping the clock or weather opens its settings; **Use Current Location** prompts for location and then shows your city
 - [ ] Live updates: change the volume or pause music on the Mac; the iPad follows within about 2 seconds without reloading
 - [ ] Turn Wi-Fi off and on: the banner appears, then the live stream reconnects by itself
-- [ ] Meeting: mic button turns red and the Mac's input volume goes to 0; tapping again restores it
+- [ ] Meeting: mic button turns red and the Mac's input volume goes to 0; tapping again restores it. In a Teams call and
+      in Google Meet in Chrome it also mutes in the meeting, and the camera button turns the camera off and on
+- [ ] A meeting reminder with a link shows **Tap to join**; tapping the banner or the card opens the meeting on the Mac
 - [ ] Notifications: `python3 -m agent --notify "Test"` shows a banner and a card; Clear empties the list
 - [ ] Reminders widget with Source = Apple Reminders: shows the list, adds, completes and deletes in Reminders on the Mac
 - [ ] Edit › Display › Appearance: Light, Dark and Auto all readable; opening Pages or Display in edit mode doesn't flicker
