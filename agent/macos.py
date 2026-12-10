@@ -84,6 +84,18 @@ def parse_netstat(text):
     return rx, tx
 
 
+def parse_idle_minutes(text):
+    match = re.search(r'"HIDIdleTime" = (\d+)', text)
+    if not match:
+        raise ValueError('No HIDIdleTime')
+    return int(match.group(1)) // (60 * 10 ** 9)  # nanoseconds
+
+
+def idle_minutes():
+    """Whole minutes since the last keyboard, mouse or trackpad input on the Mac."""
+    return {'minutes': parse_idle_minutes(run(['ioreg', '-c', 'IOHIDSystem', '-d', '4']))}
+
+
 def sysctl_int(name):
     try:
         return int(run(['sysctl', '-n', name]).strip())
