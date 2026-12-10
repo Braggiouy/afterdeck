@@ -128,6 +128,15 @@ class MeetingKeyTest(unittest.TestCase):
             self.press('camera', ['com.google.Chrome'], '1\t1\thttps://meet.google.com/landing\n')
 
 
+class IdleTest(unittest.TestCase):
+    def test_idle_minutes_from_ioreg(self):
+        from agent.macos import parse_idle_minutes
+        self.assertEqual(parse_idle_minutes('  | |   "HIDIdleTime" = 5365174125\n'), 0)
+        self.assertEqual(parse_idle_minutes('"HIDIdleTime" = 600000000000'), 10)
+        with self.assertRaises(ValueError):
+            parse_idle_minutes('nothing here')
+
+
 class HubTest(unittest.TestCase):
     def test_new_listeners_get_the_last_state_and_only_changes_are_pushed(self):
         hub = Hub()

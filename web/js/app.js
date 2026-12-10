@@ -5,7 +5,7 @@
   var COLS = 6;
   var ROWS = 4;
   var WALLPAPERS = ['dusk', 'ocean', 'forest', 'graphite'];
-  var DEFAULT_SETTINGS = { nightStart: 22, nightEnd: 7, dimOpacity: 0.7, pixelShift: true, wallpaper: 'dusk', theme: 'dark', banners: true };
+  var DEFAULT_SETTINGS = { nightStart: 22, nightEnd: 7, dimOpacity: 0.7, pixelShift: true, wallpaper: 'dusk', theme: 'dark', banners: true, idleDim: 0 };
   // Small orbit the whole UI moves along, one step every 2 minutes.
   var SHIFTS = [[0, 0], [2, 0], [2, 2], [0, 2], [-2, 2], [-2, 0], [-2, -2], [0, -2], [2, -2]];
   var TAP_SLOP = 10;
@@ -18,6 +18,10 @@
   var meetingLive = false;
   var micMuted = false;
   var audioOff = null;
+  var macIdle = 0; // minutes since the Mac was last used
+  var idleOff = null;
+  var wakeUntil = 0; // a tap on the dimmed screen lifts the dim until then
+  var WAKE_MS = 5 * 60 * 1000;
   var pageIndex = 0;
   var editing = false;
   var instances = [];
@@ -81,6 +85,7 @@
       applyDim();
       watchNotifications();
       watchMeeting();
+      watchIdle();
       // A web page can't hide Safari's bars itself; only a Home Screen web app opens full screen.
       if (window.navigator.standalone === false) {
         LD.alert('Open Full Screen', 'Tap Share, then \u201CAdd to Home Screen\u201D. Open Afterdeck from that icon and Safari\u2019s bars go away.');
@@ -633,10 +638,13 @@
       { key: 'theme', label: 'Appearance', type: 'select', options: [
         { value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'auto', label: 'Auto' }
       ] },
+      { key: 'idleDim', label: 'Dim When Mac Is Idle', type: 'select', options: [
+        { value: 0, label: 'Off' }, { value: 5, label: 'After 5 min' }, { value: 15, label: 'After 15 min' }, { value: 30, label: 'After 30 min' }
+      ] },
       { key: 'banners', label: 'Notification Banners', type: 'checkbox' }
     ], s);
     body.appendChild(form.el);
-    body.appendChild(LD.el('div', 'group-footer', 'Same start and end turns night dimming off. Auto appearance is light by day and dark during the night hours. Pixel shift nudges the screen 2 px every 2 minutes to prevent burn-in.'));
+    body.appendChild(LD.el('div', 'group-footer', 'Same start and end turns night dimming off. Auto appearance is light by day and dark during the night hours. Pixel shift nudges the screen 2 px every 2 minutes to prevent burn-in. Idle dimming waits while a meeting is on. When dimmed, a tap wakes the screen for 5 minutes.'));
 
     body.appendChild(LD.el('div', 'group-label', 'About'));
     body.appendChild(group([
@@ -656,6 +664,7 @@
         saveLayout();
         applyDim();
         watchNotifications();
+        watchIdle();
       },
       onCancel: function () { LD.setWallpaper(s.wallpaper); }
     });
@@ -708,6 +717,7 @@
         audioOff = null;
       }
       renderDock();
+      applyDim(); // idle dimming waits while a meeting is on
     });
   }
 
@@ -739,8 +749,30 @@
     }
     var theme = layout.settings.theme;
     LD.setTheme(theme === 'light' || (theme === 'auto' && !night));
-    var dim = dimOverride === null ? night : dimOverride;
+    var idle = layout.settings.idleDim > 0 && macIdle >= layout.settings.idleDim && !meetingLive;
+    var dim = (dimOverride === null ? night : dimOverride) || idle;
+    if (Date.now() < wakeUntil) { dim = false; }
     dimEl.style.opacity = dim ? layout.settings.dimOpacity : 0;
+    dimEl.style.pointerEvents = dim ? 'auto' : 'none'; // the first tap only wakes, it never presses what's underneath
+  }
+
+  function wake() {
+    if (dimOverride === true) { dimOverride = null; }
+    wakeUntil = Date.now() + WAKE_MS;
+    applyDim();
+    setTimeout(applyDim, WAKE_MS + 100);
+  }
+
+  function watchIdle() {
+    if (idleOff) { idleOff(); }
+    idleOff = null;
+    macIdle = 0;
+    if (!permissions.stats || !(layout.settings.idleDim > 0)) { return; }
+    idleOff = LD.subscribe('idle', function (d) {
+      if (d.error || d.minutes === macIdle) { return; }
+      macIdle = d.minutes;
+      applyDim();
+    });
   }
 
   function toggleDim() {
@@ -761,6 +793,7 @@
   // ---- Boot ----
 
   LD.onTap(notifEl, hideBanner);
+  LD.onTap(dimEl, wake);
   LD.onStatus(function (status) {
     bannerEl.className = status === 'offline' ? '' : 'hidden';
     if (status === 'unauthorized') { showTokenPrompt(); }
