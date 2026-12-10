@@ -20,6 +20,19 @@
   // Safari plays live HLS a few segments behind the stream's end, and that end moves a segment at a time: the smallest
   // gap seen is "live", and only falling this many seconds further behind counts as behind.
   var LIVE_SLACK = 15;
+  var HAVE_FUTURE_DATA = 3; // readyState from which Safari can play on
+
+  /** iOS's activity indicator: twelve spokes fading in turn, clockwise. */
+  function spinner() {
+    var el = LD.el('div', 'spinner');
+    for (var i = 0; i < 12; i++) {
+      var spoke = LD.el('i');
+      spoke.style.webkitTransform = spoke.style.transform = 'rotate(' + i * 30 + 'deg)';
+      spoke.style.webkitAnimationDelay = spoke.style.animationDelay = (i - 12) / 12 + 's';
+      el.appendChild(spoke);
+    }
+    return el;
+  }
 
   function seekRange(video) {
     var s = video.seekable;
@@ -51,9 +64,10 @@
     });
     var liveButton = LD.button(LD.t('Live'), 'video-live', goLive);
     var muteButton = LD.button('', 'video-btn', toggleMute);
+    var loading = spinner();
     var liveGap = Infinity;
     var hideTimer = null;
-    var ticker = setInterval(showPosition, 1000);
+    var ticker = setInterval(function () { showPosition(); showLoading(); }, 1000);
     var offDim = LD.onDim(function (dim) {
       if (dim) { video.pause(); } // no video playing all night on an always-on iPad
     });
@@ -62,6 +76,12 @@
       LD.clear(playButton);
       playButton.appendChild(LD.icon(video.paused ? 'play' : 'pause', 26));
       wake();
+    }
+
+    // While starting, after a seek, and whenever the stream runs dry and Safari refetches.
+    function showLoading() {
+      var waiting = video.seeking || !video.paused && video.readyState < HAVE_FUTURE_DATA;
+      loading.style.display = waiting ? '' : 'none';
     }
 
     function showMuted() {
@@ -130,6 +150,9 @@
     video.addEventListener('play', showPlaying, false);
     video.addEventListener('pause', showPlaying, false);
     video.addEventListener('loadedmetadata', showPosition, false);
+    LD.each(['play', 'playing', 'pause', 'waiting', 'stalled', 'seeking', 'seeked', 'canplay'], function (name) {
+      video.addEventListener(name, showLoading, false);
+    });
     video.addEventListener('webkitbeginfullscreen', function () { video.webkitExitFullscreen(); }, false);
     video.addEventListener('error', function () {
       var code = video.error && video.error.code;
@@ -155,8 +178,10 @@
     bar.appendChild(LD.button(LD.icon('sliders', 22), 'video-btn', ctx.openSettings));
     ctx.el.className += ' media';
     ctx.el.appendChild(video);
+    ctx.el.appendChild(loading);
     ctx.el.appendChild(tapArea);
     ctx.el.appendChild(bar);
+    showLoading();
     showPlaying();
     showMuted();
     showPosition();
