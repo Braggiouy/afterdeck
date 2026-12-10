@@ -53,6 +53,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Mac Controls** | Volume, mute, lock, screen off, sleep |
 | **Launcher** | Open apps and sites, shown with their real icons |
 | **Running Apps** | Every open app, with force quit |
+| **Video** | Plays an MP4 file or an HLS stream (`.m3u8`, live or on demand) from a link, in Safari's own player, any size up to a full page; silent by default, paused when the screen dims. No DASH or DRM-protected video; iOS 9 needs a tap to start it |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
 ## 🚀 Quick start

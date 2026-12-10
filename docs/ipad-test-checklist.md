@@ -39,6 +39,8 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Calendar: events appear with their calendar colours; times match the Mac's time zone
 - [ ] WhatsApp: Open brings WhatsApp forward on the Mac; a favourite chat opens that conversation
 - [ ] Shortcuts: tiles list the Shortcuts in the Afterdeck folder; tapping one runs it and shows a checkmark
+- [ ] Video: Apple's test stream (https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8)
+      plays after a tap and fills the widget at every size; a DASH (.mpd) link shows a clear message; dimming pauses it
 - [ ] GitHub: lists review requests and your open pull requests with a green, orange or red checks dot; tapping one opens it on the Mac
 - [ ] Next Meeting: counts down to the next event; Join works any time today (green two minutes before) and opens the link on the Mac,
       turns Focus on (off again when the meeting ends) and pauses the music
