@@ -41,6 +41,8 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Shortcuts: tiles list the Shortcuts in the Afterdeck folder; tapping one runs it and shows a checkmark
 - [ ] Video: Apple's test stream (https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8)
       plays after a tap and fills the widget at every size; a spinner shows until it plays and while seeking; a DASH (.mpd) link shows a clear message; dimming pauses it
+- [ ] Video through a VPN: connect the Mac to a VPN in another country; a stream only available there plays on the iPad,
+      and with trusted networks on, the agent keeps listening
 - [ ] Video controls: play/pause, seek and the settings button work; they fade while playing and come back on a tap;
       there is no way into full screen. There is no mute button or Sound setting (iOS 9 can't mute a video): the volume
       buttons and side switch control the sound. On a live stream (https://demo.unified-streaming.com/k8s/live/stable/live.isml/.m3u8)
