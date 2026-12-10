@@ -51,6 +51,8 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
       in Google Meet in Chrome it also mutes in the meeting, and the camera button turns the camera off and on
 - [ ] Meeting: Leave asks to confirm, then hangs up in Teams or closes the Meet tab
 - [ ] During a calendar meeting the dock shows a mic button that mutes and turns red; it goes away when the meeting ends
+- [ ] When dimmed, a tap only wakes the screen (nothing underneath is pressed) and it dims again 5 minutes later
+- [ ] Dim When Mac Is Idle set to 5 min: leave the Mac alone and the iPad dims; touch the Mac and it wakes within 15 seconds
 - [ ] Night dimming follows the Mac's clock: set the iPad to another time zone and the dimming doesn't change
 - [ ] A meeting reminder with a link shows **Tap to join**; tapping the banner or the card opens the meeting on the Mac
 - [ ] Notifications: `python3 -m agent --notify "Test"` shows a banner and a card; Clear empties the list

@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, events, github, reminders, tls, weather
+from . import __version__, actions, events, github, macos, reminders, tls, weather
 from .icons import IconCache
 from .live import Hub
 from .notifications import Notifications
@@ -56,6 +56,7 @@ class App:
         self.hub.add('audio', actions.get_volume, 2)
         self.hub.add('stats', stats.get, 2)
         self.hub.add('notifications', self.notifications.check, 30)
+        self.hub.add('idle', macos.idle_minutes, 15)
 
     def layout(self):
         layout = self.store.read('layout.json')
@@ -214,7 +215,7 @@ def icon(app, query, body):
     return Raw(*app.icons.get(app=query.get('app'), url=query.get('url')))
 
 
-TOPIC_PERMISSIONS = {'music': 'music', 'audio': 'volume', 'stats': 'stats', 'notifications': 'notifications'}
+TOPIC_PERMISSIONS = {'music': 'music', 'audio': 'volume', 'stats': 'stats', 'notifications': 'notifications', 'idle': 'stats'}
 
 # (method, path) -> (required permission or None, handler)
 ROUTES = {
