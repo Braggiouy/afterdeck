@@ -199,14 +199,13 @@ on run argv
 end run
 '''
 
-# Google Meet in a Chromium browser (they share Chrome's AppleScript dictionary). Leaving closes the Meet tab.
-MEET_BROWSERS = [('com.google.Chrome', 'Google Chrome'), ('com.brave.Browser', 'Brave Browser'),
-                 ('com.microsoft.edgemac', 'Microsoft Edge')]
-MEET_URL = re.compile(r'https://meet\.google\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}')
-MEET_KEYS = {'mic': 'd', 'camera': 'e', 'leave': 'w'}
+# Chromium browsers share Chrome's AppleScript dictionary; Safari reads tabs the same way but can't switch them like this.
+CHROMIUM_BROWSERS = [('com.google.Chrome', 'Google Chrome'), ('com.brave.Browser', 'Brave Browser'),
+                     ('com.microsoft.edgemac', 'Microsoft Edge')]
+BROWSERS = CHROMIUM_BROWSERS + [('com.apple.Safari', 'Safari')]
 
-# The browser name comes from MEET_BROWSERS, never from the iPad.
-MEET_TABS = '''
+# The browser name comes from the lists above, never from the iPad.
+BROWSER_TABS = '''
 tell application "%s"
   set out to ""
   repeat with w from 1 to count of windows
@@ -217,6 +216,27 @@ tell application "%s"
   return out
 end tell
 '''
+
+
+def running_apps():
+    """Bundle ids of the apps open in the Dock."""
+    running = osascript('tell application "System Events" to get bundle identifier of every process whose background only is false')
+    return set(b.strip() for b in running.split(','))
+
+
+def browser_tabs(browsers, running):
+    """(browser, window, tab, url) for every tab of the running browsers, front window first."""
+    for bundle, browser in browsers:
+        if bundle in running:
+            for line in osascript(BROWSER_TABS % browser).splitlines():
+                parts = line.split('\t', 2)
+                if len(parts) == 3:
+                    yield browser, parts[0], parts[1], parts[2]
+
+
+# Google Meet: leaving closes its tab.
+MEET_URL = re.compile(r'https://meet\.google\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}')
+MEET_KEYS = {'mic': 'd', 'camera': 'e', 'leave': 'w'}
 
 MEET_KEY = '''
 on run argv
@@ -236,15 +256,11 @@ def meeting_key(kind):
     """Press the 'mic', 'camera' or 'leave' shortcut of the open meeting and return its app's name.
 
     A Google Meet tab wins over the apps, because Teams often runs all day without a meeting."""
-    running = osascript('tell application "System Events" to get bundle identifier of every process whose background only is false')
-    running = set(b.strip() for b in running.split(','))
-    for bundle, browser in MEET_BROWSERS:
-        if bundle in running:
-            for line in osascript(MEET_TABS % browser).splitlines():
-                parts = line.split('\t', 2)
-                if len(parts) == 3 and MEET_URL.match(parts[2]):
-                    osascript(MEET_KEY % browser, parts[0], parts[1], MEET_KEYS[kind])
-                    return 'Google Meet'
+    running = running_apps()
+    for browser, window, tab, url in browser_tabs(CHROMIUM_BROWSERS, running):
+        if MEET_URL.match(url):
+            osascript(MEET_KEY % browser, window, tab, MEET_KEYS[kind])
+            return 'Google Meet'
     for bundle, name, keys in MEETING_APPS:
         if bundle in running:
             if kind not in keys:

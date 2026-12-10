@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, events, github, macos, reminders, tls, weather
+from . import __version__, actions, events, github, macos, reminders, tls, weather, youtube
 from .icons import IconCache
 from .live import Hub
 from .notifications import Notifications
@@ -251,6 +251,9 @@ ROUTES = {
     ('GET', '/api/shortcuts'): ('shortcuts', lambda app, q, b: {
         'shortcuts': actions.list_shortcuts(), 'folder': actions.SHORTCUTS_FOLDER}),
     ('POST', '/api/shortcuts/run'): ('shortcuts', lambda app, q, b: {'name': actions.run_shortcut(b.get('id'))}),
+    ('GET', '/api/youtube/search'): ('youtube', lambda app, q, b: youtube.search(app.config.get('youtubeKey'), q.get('q'))),
+    ('GET', '/api/youtube/link'): ('youtube', lambda app, q, b: youtube.from_link(q.get('link'))),
+    ('GET', '/api/youtube/mac'): ('youtube', lambda app, q, b: youtube.from_mac()),
     ('POST', '/api/power'): ('power', power),
     ('POST', '/api/open'): ('open', open_target),
     ('GET', '/api/data'): ('notes', get_data),

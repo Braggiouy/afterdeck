@@ -4,7 +4,7 @@ import time
 import unittest
 from unittest import mock
 
-from agent import actions, events, github, icons
+from agent import actions, events, github, icons, youtube
 from agent.macos import CommandError
 from agent.live import Hub
 
@@ -126,6 +126,34 @@ class MeetingKeyTest(unittest.TestCase):
     def test_meet_home_page_is_not_a_meeting(self):
         with self.assertRaises(actions.ActionError):
             self.press('camera', ['com.google.Chrome'], '1\t1\thttps://meet.google.com/landing\n')
+
+
+class YouTubeTest(unittest.TestCase):
+    def test_links_give_video_and_playlist_ids(self):
+        self.assertEqual(youtube.parse('https://youtu.be/dQw4w9WgXcQ?t=3'), ('dQw4w9WgXcQ', None))
+        self.assertEqual(youtube.parse('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123'), ('dQw4w9WgXcQ', 'PL123'))
+        self.assertEqual(youtube.parse('https://m.youtube.com/playlist?list=PL123'), (None, 'PL123'))
+        for link in ('https://www.youtube.com/', 'https://evil.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXcQ'):
+            with self.assertRaises(actions.ActionError, msg=link):
+                youtube.parse(link)
+
+    def test_mac_video_is_the_first_youtube_tab(self):
+        tabs = [('Safari', '1', '1', 'https://www.youtube.com/'), ('Safari', '1', '2', 'https://youtu.be/dQw4w9WgXcQ')]
+        with mock.patch.object(youtube, 'running_apps', return_value=set()), \
+                mock.patch.object(youtube, 'browser_tabs', return_value=tabs), \
+                mock.patch.object(youtube, 'get_json', return_value={'title': 'Song', 'author_name': 'Band'}):
+            youtube._oembed.cache_clear()
+            found = youtube.from_mac()
+        self.assertEqual((found['id'], found['title'], found['channel']), ('dQw4w9WgXcQ', 'Song', 'Band'))
+
+    def test_search_needs_a_key_and_unescapes_titles(self):
+        with self.assertRaisesRegex(actions.ActionError, 'youtubeKey'):
+            youtube.search(None, 'lofi')
+        reply = {'items': [{'id': {'videoId': 'dQw4w9WgXcQ'}, 'snippet': {'title': 'Rock &amp; Roll', 'channelTitle': 'A&#39;s'}}]}
+        with mock.patch.object(youtube, 'get_json', return_value=reply):
+            items = youtube.search('key', 'lofi')['items']
+        self.assertEqual(items, [{'id': 'dQw4w9WgXcQ', 'list': None, 'title': 'Rock & Roll', 'channel': "A's",
+                                  'thumb': 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg'}])
 
 
 class IdleTest(unittest.TestCase):

@@ -27,6 +27,7 @@ It registers a manifest with `LD.registerWidget`:
       // ctx.size: { w, h } in grid cells
       // ctx.api(method, path, body, callback(err, data)): calls the agent
       // ctx.openSettings(): opens this widget's settings sheet (e.g. on tap)
+      // ctx.saveSettings(changes): stores values the widget picks itself (e.g. the last video) in the layout
       // ctx.subscribe(topic, fn): live data pushed by the Mac ('music', 'audio', 'stats', 'notifications');
       //   fn gets the current state at once and every change after; set refresh: 0 to skip polling
       var label = LD.el('div', 'widget-title', ctx.settings.label);

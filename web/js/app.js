@@ -190,6 +190,10 @@
     try {
       inst.view = def.create({ el: body, id: w.id, settings: inst.settings, api: LD.api, size: { w: w.w, h: w.h },
         openSettings: function () { settingsSheet(w); },
+        saveSettings: function (changes) {
+          w.settings = merge(w.settings || {}, changes);
+          saveLayout();
+        },
         subscribe: function (topic, fn) { inst.subs.push(LD.subscribe(topic, fn)); } }) || {};
     } catch (e) {
       body.appendChild(LD.el('div', 'widget-msg', def.name + ' failed: ' + e.message));
@@ -405,24 +409,9 @@
 
   // ---- Sheets ----
 
-  function group(cells) {
-    var g = LD.el('div', 'group');
-    LD.each(cells, function (c) { g.appendChild(c); });
-    return g;
-  }
-
-  function cell(label, control, className) {
-    var c = LD.el('div', 'cell row' + (className ? ' ' + className : ''));
-    if (label) { c.appendChild(LD.el('div', 'cell-label' + (control ? '' : ' grow'), label)); }
-    if (control) { c.appendChild(control); }
-    return c;
-  }
-
-  function tapCell(label, onTap, className, trailing) {
-    var c = cell(label, trailing || null, 'tappable ' + (className || ''));
-    LD.onTap(c, onTap);
-    return c;
-  }
+  var group = LD.group;
+  var cell = LD.cell;
+  var tapCell = LD.tapCell;
 
   /** Builds a Settings-style form from a schema; read() returns values with their original types. */
   function buildForm(schema, values) {
@@ -494,7 +483,7 @@
     var def = LD.widgets[w.type];
     var form = buildForm(widgetSchema(def), settingsFor(def, w));
     LD.sheet(def.name, form.el, { onDone: function () {
-      w.settings = form.read();
+      w.settings = merge(w.settings || {}, form.read());  // keeps values a widget saved itself
       saveLayout();
       renderPage();
     } });

@@ -1,8 +1,7 @@
 """Weather from Open-Meteo (free, no API key)."""
-import json
 import time
-import urllib.parse
-import urllib.request
+
+from .webapi import get_json
 
 GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search'
 REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse'
@@ -25,17 +24,10 @@ _places = {}
 _cache = {}
 
 
-def _get(url, params):
-    req = urllib.request.Request(url + '?' + urllib.parse.urlencode(params),
-                                 headers={'User-Agent': 'Afterdeck'})
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        return json.load(resp)
-
-
 def geocode(city):
     key = city.strip().lower()
     if key not in _places:
-        results = _get(GEOCODE_URL, {'name': city.strip(), 'count': 1}).get('results')
+        results = get_json(GEOCODE_URL, {'name': city.strip(), 'count': 1}).get('results')
         if not results:
             raise LookupError('City not found: %s' % city)
         r = results[0]
@@ -46,7 +38,7 @@ def geocode(city):
 def locate(lat=None, lon=None):
     """Place name and time zone for coordinates, or for the Mac's public IP when there are none."""
     if lat in (None, '') or lon in (None, ''):
-        ip = _get(IP_URL, {'fields': 'success,city,latitude,longitude,timezone'})
+        ip = get_json(IP_URL, {'fields': 'success,city,latitude,longitude,timezone'})
         if not ip.get('success'):
             raise LookupError('Could not find your location')
         return {'name': ip['city'], 'lat': ip['latitude'], 'lon': ip['longitude'],
@@ -54,9 +46,9 @@ def locate(lat=None, lon=None):
     lat, lon = round(float(lat), 2), round(float(lon), 2)  # about 1 km: enough, and kinder to privacy
     key = (lat, lon)
     if key not in _places:
-        addr = _get(REVERSE_URL, {'lat': lat, 'lon': lon, 'format': 'json', 'zoom': 10}).get('address', {})
+        addr = get_json(REVERSE_URL, {'lat': lat, 'lon': lon, 'format': 'json', 'zoom': 10}).get('address', {})
         name = addr.get('city') or addr.get('town') or addr.get('village') or addr.get('county') or addr.get('state') or ''
-        tz = _get(FORECAST_URL, {'latitude': lat, 'longitude': lon, 'timezone': 'auto', 'forecast_days': 1})['timezone']
+        tz = get_json(FORECAST_URL, {'latitude': lat, 'longitude': lon, 'timezone': 'auto', 'forecast_days': 1})['timezone']
         _places[key] = {'name': name, 'lat': lat, 'lon': lon, 'timezone': tz, 'source': 'device'}
     return _places[key]
 
@@ -78,7 +70,7 @@ def get_weather(city, units='c', lat=None, lon=None):
     }
     if units == 'f':
         params.update(temperature_unit='fahrenheit', wind_speed_unit='mph')
-    raw = _get(FORECAST_URL, params)
+    raw = get_json(FORECAST_URL, params)
     cur, daily = raw['current'], raw['daily']
     data = {
         'place': place['name'],

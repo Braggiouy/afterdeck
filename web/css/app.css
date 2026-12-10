@@ -313,6 +313,11 @@ input, textarea, select {
 /* YouTube fills its box edge to edge; black shows while the player loads. */
 .widget-body.yt { padding: 0; background: #000 !important; }
 .yt-frame { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+.yt-browse { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 18px; background: rgba(0, 0, 0, 0.55); color: #fff; }
+.cell input.yt-search { text-align: left; }
+.yt-row { padding-top: 8px; padding-bottom: 8px; }
+.yt-thumb { width: 96px; height: 54px; margin-right: 12px; border-radius: 6px; background: #000; -webkit-flex-shrink: 0; flex-shrink: 0; }
+.yt-meta { font-size: 13px; color: rgba(235, 235, 245, 0.6); }
 
 .widget-title { margin-bottom: 10px; font-size: 15px; font-weight: 600; color: rgba(235, 235, 245, 0.6); }
 .widget-msg { padding: 6px 0; font-size: 15px; color: rgba(235, 235, 245, 0.6); }
@@ -686,7 +691,7 @@ input, textarea, select {
 .light .np, .light .wx { color: #fff; }
 .light .widget-title, .light .widget-msg, .light .empty-hint, .light .ring-label,
 .light .cal-day, .light .cal-time, .light .group-label, .light .group-footer, .light .round-label, .light .clock-date,
-.light .gh-section, .light .notif-meta, .light .notif-body, .light .cell input, .light .cell-value, .light .cell select { color: rgba(60, 60, 67, 0.6); }
+.light .gh-section, .light .notif-meta, .light .yt-meta, .light .notif-body, .light .cell input, .light .cell-value, .light .cell select { color: rgba(60, 60, 67, 0.6); }
 .light .tertiary, .light .ring-sub, .light .rem-check, .light .rem-del, .light .rem-item.done .rem-text,
 .light .notif-close { color: rgba(60, 60, 67, 0.3); }
 .light ::-webkit-input-placeholder { color: rgba(60, 60, 67, 0.3); }

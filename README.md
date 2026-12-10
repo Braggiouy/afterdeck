@@ -54,7 +54,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Launcher** | Open apps and sites, shown with their real icons |
 | **Running Apps** | Every open app, with force quit |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
-| **YouTube** | A video or playlist in YouTube's own player, any size up to a full page; silent and looping by default, paused when the screen dims. Played on the iPad itself; iOS 9 needs a tap to start it |
+| **YouTube** | Search YouTube, play what's open in a browser on the Mac, paste a link, or pick from recent videos. Plays in YouTube's own player, any size up to a full page; silent and looping by default, paused when the screen dims. Played on the iPad itself; iOS 9 needs a tap to start it |
 
 ## 🚀 Quick start
 
@@ -115,6 +115,7 @@ The first time a feature needs one, macOS asks the app that runs the agent (Term
 | Reminders synced with Apple Reminders | Automation › Reminders |
 | Running Apps, force quit | Automation › System Events |
 | Lock screen, meeting mute and camera buttons | Accessibility (they press ⌃⌘Q, or the meeting's own shortcuts); for Google Meet also Automation › your browser |
+| YouTube › Play What's Open on the Mac | Automation › your browser (Chrome, Brave, Edge or Safari) |
 | iPad connections | Allow incoming connections if the firewall asks; on macOS 15+, also **Local Network** |
 
 </details>
@@ -187,13 +188,15 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
   "permissions": {
     "stats": true, "weather": true, "music": true, "calendar": true, "processes": true, "processes.kill": true,
     "volume": true, "power": true, "open": true, "notes": true, "meeting": true,
-    "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true
+    "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "youtube": true
   },
+  "youtubeKey": "AIza...",
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]
 }
 ```
 
 - **permissions**: switch off anything you don't want the iPad to do. Widgets that need it show a notice instead.
+- **youtubeKey**: optional, for searching in the YouTube widget. It's free: in the [Google Cloud console](https://console.cloud.google.com/), create a project, enable **YouTube Data API v3**, then **Credentials › Create credentials › API key**. The free quota allows about 100 searches a day. Without a key, the widget still plays links and what's open on the Mac.
 - **https**: `false` goes back to plain HTTP, for example if an iPad can't install the certificate.
 - **trusted_networks**: added by `--trust` (see Security).
 

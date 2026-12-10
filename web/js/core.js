@@ -346,6 +346,7 @@
       ['circle', { cx: 6, cy: 18.5, r: 2.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }],
       ['circle', { cx: 18, cy: 18.5, r: 2.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }],
       stroke('M6 7.8v8.4M18 16.2V9.5a3 3 0 0 0-3-3h-3.5M13.5 4l-2.5 2.5 2.5 2.5')],
+    search: [stroke('M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.3 15.3l4.7 4.7')],
     checklist: [stroke('M3.8 6.5l1.6 1.6 2.9-3M3.8 12.5l1.6 1.6 2.9-3M3.8 18.5l1.6 1.6 2.9-3M11.5 7h8.5M11.5 13h8.5M11.5 19h8.5')],
     xmarkCircle: [['circle', { cx: 12, cy: 12, r: 10, fill: 'currentColor' }],
       ['path', { d: 'M8.5 8.5l7 7M15.5 8.5l-7 7', fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round' }]]
@@ -578,6 +579,27 @@
         sub.textContent = subText || '';
       }
     };
+  };
+
+  // ---- Settings-style grouped lists ----
+
+  LD.group = function (cells) {
+    var g = LD.el('div', 'group');
+    LD.each(cells, function (c) { g.appendChild(c); });
+    return g;
+  };
+
+  LD.cell = function (label, control, className) {
+    var c = LD.el('div', 'cell row' + (className ? ' ' + className : ''));
+    if (label) { c.appendChild(LD.el('div', 'cell-label' + (control ? '' : ' grow'), label)); }
+    if (control) { c.appendChild(control); }
+    return c;
+  };
+
+  LD.tapCell = function (label, onTap, className, trailing) {
+    var c = LD.cell(label, trailing || null, 'tappable ' + (className || ''));
+    LD.onTap(c, onTap);
+    return c;
   };
 
   // ---- Sheets, alerts, HUD ----
