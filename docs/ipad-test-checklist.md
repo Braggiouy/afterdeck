@@ -40,7 +40,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] WhatsApp: Open brings WhatsApp forward on the Mac; a favourite chat opens that conversation
 - [ ] Shortcuts: tiles list the Shortcuts in the Afterdeck folder; tapping one runs it and shows a checkmark
 - [ ] Video: Apple's test stream (https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8)
-      plays after a tap and fills the widget at every size; a spinner shows until it plays and while seeking; a DASH (.mpd) link shows a clear message; dimming pauses it
+      plays after a tap and fills the widget at every size; a spinner shows until it plays and while seeking; a DASH (.mpd) link, a protected (DRM) DASH link and a YouTube link each show a clear message, and the settings show what plays under the link; dimming pauses it
 - [ ] Video through a VPN: connect the Mac to a VPN in another country; a stream only available there plays on the iPad,
       and with trusted networks on, the agent keeps listening
 - [ ] Video controls: play/pause, seek and the settings button work; they fade while playing and come back on a tap;
