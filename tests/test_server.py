@@ -99,6 +99,9 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual([p['name'] for p in data['layout']['pages']], ['Desk', 'Work', 'Control'])
         self.assertTrue(os.path.exists(os.path.join(self.tmp.name, 'layout.json')))
+        # The Mac's clock, for night dimming: the iPad's own clock may be wrong.
+        self.assertAlmostEqual(data['clock']['now'] / 1000, time.time(), delta=5)
+        self.assertIn('offset', data['clock'])
 
     def test_layout_round_trip_and_validation(self):
         layout = {'version': 1, 'settings': {}, 'pages': [

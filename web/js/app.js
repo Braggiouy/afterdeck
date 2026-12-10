@@ -14,6 +14,10 @@
   var permissions = {};
   var templates = [];
   var about = {};
+  var macClock = null; // { skew: Mac minus iPad in ms, offset: Mac's UTC offset in s }: the iPad's own clock may be off
+  var meetingLive = false;
+  var micMuted = false;
+  var audioOff = null;
   var pageIndex = 0;
   var editing = false;
   var instances = [];
@@ -69,12 +73,14 @@
       permissions = data.permissions;
       templates = data.templates;
       about = { version: data.version, host: data.host };
+      setMacClock(data.clock);
       layout.settings = merge(DEFAULT_SETTINGS, layout.settings);
       pageIndex = clamp(pageIndex, 0, layout.pages.length - 1);
       LD.setWallpaper(layout.settings.wallpaper);
       render();
       applyDim();
       watchNotifications();
+      watchMeeting();
       // A web page can't hide Safari's bars itself; only a Home Screen web app opens full screen.
       if (window.navigator.standalone === false) {
         LD.alert('Open Full Screen', 'Tap Share, then \u201CAdd to Home Screen\u201D. Open Afterdeck from that icon and Safari\u2019s bars go away.');
@@ -221,6 +227,11 @@
       var pages = LD.segmented(options, pageIndex, goTo);
       dockEl.appendChild(pages.el);
       dockEl.appendChild(LD.el('div', 'grow'));
+      if (meetingLive) {
+        dockEl.appendChild(LD.button(LD.icon(micMuted ? 'micSlash' : 'mic', 22), 'dock-btn' + (micMuted ? ' muted' : ''), function () {
+          LD.setMic(!micMuted, function (d) { setMic(d.micMuted); });
+        }));
+      }
       dockEl.appendChild(dockButton('moon', toggleDim));
       dockEl.appendChild(dockButton('pencil', function () { setEditing(true); }));
     }
@@ -674,11 +685,47 @@
 
   function hideBanner() { notifEl.className = 'hidden'; }
 
+  // ---- Meeting mic in the dock ----
+
+  // While a meeting is on, the dock gets a mic button, so muting works from any page.
+  function watchMeeting() {
+    if (!permissions.calendar || !permissions.meeting || !permissions.volume) { return; }
+    LD.api('GET', '/api/calendar?days=2', null, function (err, data) {
+      if (err) { return; }
+      var live = false;
+      LD.each(data.events, function (e) {
+        if (!e.allDay && e.start <= data.now && e.end > data.now) { live = true; }
+      });
+      if (live === meetingLive) { return; }
+      meetingLive = live;
+      // The audio topic polls the Mac every 2 s, so only follow it during a meeting.
+      if (live) {
+        audioOff = LD.subscribe('audio', function (d) {
+          if (!d.error && d.mic !== null) { setMic(d.micMuted); }
+        });
+      } else if (audioOff) {
+        audioOff();
+        audioOff = null;
+      }
+      renderDock();
+    });
+  }
+
+  function setMic(muted) {
+    if (muted === micMuted) { return; }
+    micMuted = muted;
+    renderDock();
+  }
+
   // ---- Dimming and burn-in protection ----
+
+  function setMacClock(clock) {
+    macClock = { skew: clock.now - Date.now(), offset: clock.offset };
+  }
 
   function isNight() {
     var s = layout.settings;
-    var h = new Date().getHours();
+    var h = macClock ? new Date(Date.now() + macClock.skew + macClock.offset * 1000).getUTCHours() : new Date().getHours();
     if (s.nightStart === s.nightEnd) { return false; }
     return s.nightStart < s.nightEnd ? (h >= s.nightStart && h < s.nightEnd) : (h >= s.nightStart || h < s.nightEnd);
   }
@@ -721,6 +768,11 @@
   attachSwipe();
   window.addEventListener('resize', onResize, false);
   setInterval(applyDim, 30000);
+  setInterval(function () { if (layout) { watchMeeting(); } }, 60000);
+  // Hourly, so a change of time zone or daylight saving on the Mac reaches the night schedule.
+  setInterval(function () {
+    LD.api('GET', '/api/time', null, function (err, data) { if (!err) { setMacClock(data); } });
+  }, 3600000);
   setInterval(pixelShift, 120000);
   load();
 })();

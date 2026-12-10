@@ -109,13 +109,19 @@ class MeetingKeyTest(unittest.TestCase):
             return actions.meeting_key(kind), calls[-1][1]
 
     def test_new_teams_is_found_by_bundle_id(self):
-        self.assertEqual(self.press('camera', ['com.apple.finder', 'com.microsoft.teams2']), ('Teams', ('com.microsoft.teams2', 'o')))
-        self.assertEqual(self.press('mic', ['us.zoom.xos']), ('Zoom', ('us.zoom.xos', 'a')))
+        self.assertEqual(self.press('camera', ['com.apple.finder', 'com.microsoft.teams2']), ('Teams', ('com.microsoft.teams2', 'o', 'shift')))
+        self.assertEqual(self.press('leave', ['com.microsoft.teams2']), ('Teams', ('com.microsoft.teams2', 'h', 'shift')))
+        self.assertEqual(self.press('mic', ['us.zoom.xos']), ('Zoom', ('us.zoom.xos', 'a', 'shift')))
+
+    def test_zoom_has_no_leave_shortcut(self):
+        with self.assertRaises(actions.ActionError):
+            self.press('leave', ['us.zoom.xos'])
 
     def test_google_meet_tab_wins_over_a_running_app(self):
         tabs = '1\t1\thttps://mail.google.com/\n2\t3\thttps://meet.google.com/abc-defg-hij?authuser=0\n'
         running = ['com.microsoft.teams2', 'com.google.Chrome']
         self.assertEqual(self.press('mic', running, tabs), ('Google Meet', ('2', '3', 'd')))
+        self.assertEqual(self.press('leave', running, tabs), ('Google Meet', ('2', '3', 'w')))
 
     def test_meet_home_page_is_not_a_meeting(self):
         with self.assertRaises(actions.ActionError):

@@ -45,7 +45,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Next Meeting** | Countdown and **Join**, which opens the meeting link found in the event; it turns green two minutes before |
 | **System Stats** | CPU, memory, disk, battery and network |
 | **Now Playing** | Spotify or Apple Music with album art, progress, controls and volume |
-| **Meeting** | Microphone mute for every app at once, and the mute and camera buttons of Teams, Zoom, Webex or Google Meet |
+| **Meeting** | Microphone mute for every app at once, and the mute, camera and leave buttons of Teams, Zoom, Webex or Google Meet |
 | **Notifications** | Meeting and battery alerts (tap a meeting's to join it), anything your scripts send, and a Focus switch |
 | **Reminders** | A simple list, or synced with a list in Apple Reminders |
 | **WhatsApp** | Open WhatsApp, or a favourite chat, on the Mac |
@@ -98,7 +98,7 @@ Safari gives web pages no way to keep the screen awake, so this is set on the iP
 1. **Settings › General › Auto-Lock › Never** (on later iPadOS: **Settings › Display & Brightness**). Keep the iPad on a charger.
 2. Optional: **Settings › General › Accessibility › Guided Access** locks the iPad to Afterdeck. Triple-click the Home
    button to start and stop it.
-3. In Afterdeck, **Edit › Display** sets the night dimming hours. The moon button dims straight away.
+3. In Afterdeck, **Edit › Display** sets the night dimming hours, which follow the Mac's clock (an old iPad's may be off). The moon button dims straight away.
 
 </details>
 
@@ -148,6 +148,9 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
   so if you also mute in the meeting app itself, the two can get out of step: tap it in the app to line them up again.
 - The **camera** button presses the camera shortcut of the open meeting: Teams, Zoom, Webex, or Google Meet in Chrome, Brave
   or Edge (a Meet tab is preferred, since Teams often stays open all day). Meet in Safari or Firefox isn't supported.
+- **Leave** hangs up in Teams, and closes the Meet tab in Google Meet. Zoom and Webex ask to confirm leaving, so leave
+  those in the app.
+- While a meeting from your calendar is on, the dock shows a **mic** button, so you can mute from any page.
 
 </details>
 

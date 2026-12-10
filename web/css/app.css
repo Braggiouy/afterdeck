@@ -634,7 +634,7 @@ input, textarea, select {
 .meet-cell { text-align: center; }
 .meet-btn { width: 84px; height: 84px; margin: 0 auto; border-radius: 42px; background: rgba(255, 255, 255, 0.16); color: #fff; }
 .meet-btn svg { margin: 0 auto; }
-.meet-btn.muted { background: #ff453a; }
+.meet-btn.muted, .meet-btn.leave, .dock-btn.muted { background: #ff453a; color: #fff; }
 .compact .meet-btn { width: 60px; height: 60px; border-radius: 30px; }
 .meet-btn:active { opacity: 0.6; }
 
@@ -701,7 +701,7 @@ input, textarea, select {
 .light .np .slider { background: rgba(255, 255, 255, 0.25); }
 .light .round-btn, .light .meet-btn { background: rgba(0, 0, 0, 0.07); color: #000; }
 .light .round-btn.on { background: #007aff; color: #fff; }
-.light .meet-btn.muted { background: #ff3b30; color: #fff; }
+.light .meet-btn.muted, .light .meet-btn.leave, .light .dock-btn.muted { background: #ff3b30; color: #fff; }
 .light .list-item:after, .light .cell:after { background: rgba(60, 60, 67, 0.18); }
 .light .notif, .light .notif-icon { background-color: rgba(255, 255, 255, 0.6); }
 .light #notif-banner .notif, .light .toast { background: rgba(255, 255, 255, 0.96); color: #000; }

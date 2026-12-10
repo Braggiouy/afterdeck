@@ -321,6 +321,7 @@
       ['circle', { cx: 16.5, cy: 15.5, r: 2.6, fill: 'currentColor' }]],
     mic: MIC,
     micSlash: MIC.concat([stroke('M4 3.5l16 17', 2.4)]),
+    phoneDown: [fill('M2.6 13.4c5.2-4.6 13.6-4.6 18.8 0 .5.5.6 1.2.2 1.8l-1.5 2c-.4.5-1 .6-1.5.3l-2.4-1.3c-.4-.2-.6-.6-.6-1.1v-1.8a10 10 0 0 0-5.2 0v1.8c0 .5-.2.9-.6 1.1l-2.4 1.3c-.5.3-1.1.2-1.5-.3l-1.5-2c-.4-.6-.3-1.3.2-1.8z')],
     video: [fill('M2.5 8a2.2 2.2 0 0 1 2.2-2.2h8.6A2.2 2.2 0 0 1 15.5 8v8a2.2 2.2 0 0 1-2.2 2.2H4.7A2.2 2.2 0 0 1 2.5 16z'), fill('M16.8 10.3l4.7-3v9.4l-4.7-3z')],
     bell: [fill('M12 2.5a1.2 1.2 0 0 0-1.2 1.2v.6A6 6 0 0 0 6 10.2v4.3l-1.7 2.2c-.4.5 0 1.3.6 1.3h14.2c.6 0 1-.8.6-1.3L18 14.5v-4.3a6 6 0 0 0-4.8-5.9v-.6A1.2 1.2 0 0 0 12 2.5zM9.5 19.3a2.5 2.5 0 0 0 5 0z')],
     location: [fill('M20.6 3.4L3.6 10.5c-.5.2-.4.9.1 1l6.9 1.9 1.9 6.9c.1.5.8.6 1 .1l7.1-17c.2-.4-.2-.8-.6-.6z')],
@@ -484,6 +485,18 @@
   };
 
   /** iOS notification card: app icon, app name, time, title, body; onDismiss adds a close button. */
+  /** Mutes or unmutes the Mac's mic, and the open meeting's own mute; callback(audio) on success. */
+  LD.setMic = function (muted, callback) {
+    LD.api('POST', '/api/mic', { muted: muted }, function (err, d) {
+      if (err) {
+        LD.toast(err);
+        return;
+      }
+      if (d.app) { LD.toast((d.micMuted ? 'Muted' : 'Unmuted') + ' in ' + d.app + ' too'); }
+      callback(d);
+    });
+  };
+
   /** Opens a calendar event's meeting link on the Mac. */
   LD.joinMeeting = function (eventId) {
     LD.api('POST', '/api/meeting/join', { id: eventId }, function (err, d) {
