@@ -1,6 +1,9 @@
 (function () {
   'use strict';
 
+  // iOS 9 and older ignore `muted` (and `volume`) on video, so the sound follows the iPad's buttons and side switch.
+  // `muted` reads back true there anyway, so the version comes from the user agent ("CPU OS 9_3_5 like Mac OS X").
+  var CAN_MUTE = !/\bOS [1-9]_/.test(navigator.userAgent);
   // What each MediaError code means to someone pasting a link.
   var ERRORS = {
     2: LD.N('The network failed while loading it.'),
@@ -174,7 +177,7 @@
     bar.appendChild(time);
     bar.appendChild(seek.el);
     bar.appendChild(liveButton);
-    bar.appendChild(muteButton);
+    if (CAN_MUTE) { bar.appendChild(muteButton); }
     bar.appendChild(LD.button(LD.icon('sliders', 22), 'video-btn', ctx.openSettings));
     ctx.el.className += ' media';
     ctx.el.appendChild(video);
@@ -197,10 +200,10 @@
     refresh: 0,
     permissions: ['video'],
     settings: [
-      { key: 'url', label: 'MP4 or HLS (.m3u8) link', type: 'text', 'default': '', paste: true },
-      { key: 'sound', label: 'Sound', type: 'checkbox', 'default': false },
+      { key: 'url', label: 'MP4 or HLS (.m3u8) link', type: 'text', 'default': '', paste: true }
+    ].concat(CAN_MUTE ? [{ key: 'sound', label: 'Sound', type: 'checkbox', 'default': false }] : [], [
       { key: 'loop', label: 'Loop', type: 'checkbox', 'default': true }
-    ],
+    ]),
     create: function (ctx) {
       var url = (ctx.settings.url || '').trim();
       if (/^https?:\/\//.test(url)) { return player(ctx, url); }
