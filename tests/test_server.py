@@ -218,14 +218,18 @@ class TrustedNetworkTests(unittest.TestCase):
             port = s.getsockname()[1]
         state = {'trusted': True}
 
-        def reachable():
+        def reachable(expected=True):
+            """Whether the port reaches `expected` within two seconds: closing waits for the server's poll loop."""
             for _ in range(40):
                 try:
                     socket.create_connection(('127.0.0.1', port), timeout=1).close()
-                    return True
+                    is_open = True
                 except OSError:
-                    time.sleep(0.05)
-            return False
+                    is_open = False
+                if is_open == expected:
+                    return is_open
+                time.sleep(0.05)
+            return not expected
 
         with mock.patch.object(network, 'is_trusted', lambda c: state['trusted']), \
                 mock.patch.object(main, 'NETWORK_CHECK_SECONDS', 0.05):
@@ -233,10 +237,8 @@ class TrustedNetworkTests(unittest.TestCase):
                              daemon=True).start()
             self.assertTrue(reachable())
             state['trusted'] = False
-            time.sleep(0.5)
+            self.assertFalse(reachable(expected=False))
             self.assertTrue(app.paused)
-            with self.assertRaises(OSError):
-                socket.create_connection(('127.0.0.1', port), timeout=1).close()
             state['trusted'] = True
             self.assertTrue(reachable())
             self.assertFalse(app.paused)
