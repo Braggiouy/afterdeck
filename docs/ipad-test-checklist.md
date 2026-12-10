@@ -49,6 +49,9 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Turn Wi-Fi off and on: the banner appears, then the live stream reconnects by itself
 - [ ] Meeting: mic button turns red and the Mac's input volume goes to 0; tapping again restores it. In a Teams call and
       in Google Meet in Chrome it also mutes in the meeting, and the camera button turns the camera off and on
+- [ ] Meeting: Leave asks to confirm, then hangs up in Teams or closes the Meet tab
+- [ ] During a calendar meeting the dock shows a mic button that mutes and turns red; it goes away when the meeting ends
+- [ ] Night dimming follows the Mac's clock: set the iPad to another time zone and the dimming doesn't change
 - [ ] A meeting reminder with a link shows **Tap to join**; tapping the banner or the card opens the meeting on the Mac
 - [ ] Notifications: `python3 -m agent --notify "Test"` shows a banner and a card; Clear empties the list
 - [ ] Reminders widget with Source = Apple Reminders: shows the list, adds, completes and deletes in Reminders on the Mac

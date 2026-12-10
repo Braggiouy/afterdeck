@@ -109,6 +109,7 @@ def bootstrap(app, query, body):
         'templates': app.templates,
         'host': app.stats.host,
         'version': __version__,
+        'clock': tz_time(app, {}, None),
     }
 
 
@@ -236,6 +237,7 @@ ROUTES = {
     ('POST', '/api/volume'): ('volume', set_volume),
     ('POST', '/api/mic'): ('meeting', set_mic),
     ('POST', '/api/camera'): ('meeting', lambda app, q, b: {'app': actions.meeting_key('camera')}),
+    ('POST', '/api/meeting/leave'): ('meeting', lambda app, q, b: {'app': actions.meeting_key('leave')}),
     ('POST', '/api/meeting/join'): ('calendar', join_meeting),
     ('GET', '/api/reminders'): ('reminders', lambda app, q, b: reminders.get_list(q.get('list', ''))),
     ('POST', '/api/reminders'): ('reminders', lambda app, q, b: reminders.change(b)),
