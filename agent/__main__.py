@@ -37,7 +37,7 @@ def notify(config, home, port, title, body):
     if config['https']:
         scheme, context = 'https', ssl.create_default_context(cafile=os.path.join(home, 'tls', tls.CA_FILE))
     req = urllib.request.Request('%s://127.0.0.1:%d/api/notify' % (scheme, port), method='POST',
-                                 data=json.dumps({'title': title, 'body': body, 'app': 'Mac'}).encode(),
+                                 data=json.dumps({'title': title, 'body': body, 'app': host.NAME}).encode(),
                                  headers={'X-Token': config['token'], 'Content-Type': 'application/json'})
     try:
         urllib.request.urlopen(req, timeout=5, context=context).close()
@@ -89,7 +89,7 @@ def serve_on_trusted_networks(app, config, host, port, tls_context):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Afterdeck Mac agent')
+    parser = argparse.ArgumentParser(description='Afterdeck agent for the %s' % host.NAME)
     parser.add_argument('--host', default='0.0.0.0', help='address to listen on (default: all)')
     parser.add_argument('--port', type=int, help='port (default: from config.json, 8765)')
     parser.add_argument('--verbose', action='store_true', help='log every request')
@@ -143,7 +143,7 @@ def main():
     scheme = 'https' if tls_context else 'http'
     print('Afterdeck agent %s\n' % __version__)
     if tls_context:
-        print('  Once per iPad, to trust this Mac: in Safari open\n')
+        print('  Once per iPad, to trust this %s: in Safari open\n' % host.NAME)
         print('      https://%s:%d/setup.html\n' % (main_host, port))
         print('  tap Continue at the warning, and install the certificate it offers.\n')
     print('  Then on the iPad, open Safari and go to:\n')

@@ -9,6 +9,7 @@ import shutil
 import ssl
 import tempfile
 
+from . import host
 from .process import run
 
 CA_FILE = 'afterdeck-ca.pem'
@@ -23,7 +24,7 @@ SERVER_EXTENSIONS = ('basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digi
 
 
 def _openssl(*args):
-    run(['openssl'] + list(args), timeout=60)
+    run([host.system.openssl()] + list(args), timeout=60)
 
 
 def subject_alt_names(names):

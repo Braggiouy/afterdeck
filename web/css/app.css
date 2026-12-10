@@ -750,3 +750,18 @@ input, textarea, select {
 .wa-logo { width: 30px; height: 30px; border-radius: 7px; background-color: #25d366; font-weight: 700; }
 .wa-chat { width: 100%; text-align: left; font-size: 16px; -webkit-box-align: center; align-items: center; }
 .wa-avatar { width: 32px; height: 32px; margin-right: 12px; border-radius: 16px; background: #25d366; color: #fff; font-weight: 600; }
+
+/* ---- Windows 11 look (body.windows), when the agent runs on Windows: square corners and Windows' blue ---- */
+.windows #dock, .windows #banner, .windows .widget-body, .windows .edit-overlay, .windows .group,
+.windows .sheet, .windows .alert, .windows .toast { border-radius: 8px; }
+.windows .dock-btn, .windows .btn, .windows .btn.small, .windows .segmented, .windows .round-btn,
+.windows .app-tile, .windows .tile, .windows .np-art, .windows .wallpaper-pick, .windows .notif { border-radius: 4px; }
+.windows .btn.primary, .windows .switch.on, .windows .round-btn.on { background: #4cc2ff; color: #000; }
+.windows .btn.plain, .windows .notif-join, .windows .rem-title, .windows .rem-count, .windows .rem-check.done,
+.windows .rem-add, .windows .cell .check, .windows .cell.accent, .windows .alert-actions button { color: #4cc2ff; }
+.windows .wallpaper-pick.on { border-color: #4cc2ff; }
+.windows.light .btn.primary, .windows.light .switch.on, .windows.light .round-btn.on { background: #0067c0; color: #fff; }
+.windows.light .btn.plain, .windows.light .notif-join, .windows.light .rem-title, .windows.light .rem-count,
+.windows.light .rem-check.done, .windows.light .rem-add, .windows.light .cell .check, .windows.light .cell.accent,
+.windows.light .alert-actions button { color: #0067c0; }
+.windows.light .wallpaper-pick.on { border-color: #0067c0; }

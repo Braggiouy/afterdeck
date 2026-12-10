@@ -77,6 +77,8 @@
       permissions = data.permissions;
       templates = data.templates;
       about = { version: data.version, host: data.host };
+      LD.platform = data.platform;
+      if (data.platform === 'windows') { document.body.className += ' windows'; }
       setMacClock(data.clock);
       layout.settings = merge(DEFAULT_SETTINGS, layout.settings);
       pageIndex = clamp(pageIndex, 0, layout.pages.length - 1);

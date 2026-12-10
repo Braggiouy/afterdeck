@@ -30,6 +30,9 @@
     storageSet(TOKEN_KEY, token);
   };
 
+  // 'mac' | 'windows': what the agent runs on, from /api/bootstrap
+  LD.platform = 'mac';
+
   // 'online' | 'offline' | 'unauthorized'
   LD.status = 'online';
   LD.onStatus = function (fn) { statusListeners.push(fn); };

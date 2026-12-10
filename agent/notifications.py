@@ -100,7 +100,7 @@ class Notifications:
         if battery and battery['state'] == 'discharging' and battery['percent'] <= 15:
             if 'battery' not in self.alerted:
                 self.alerted.add('battery')
-                self.add('Mac battery low', '%d%% remaining' % battery['percent'], 'Battery')
+                self.add('%s battery low' % host.NAME, '%d%% remaining' % battery['percent'], 'Battery')
         elif battery:
             self.alerted.discard('battery')
         return self.snapshot()

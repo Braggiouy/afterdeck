@@ -55,11 +55,11 @@ def clipboard_text():
     try:
         text = host.system.clipboard_text()
     except CommandError:  # an image or a file, say
-        raise ActionError('The Mac\'s clipboard has no text')
+        raise ActionError('The %s\'s clipboard has no text' % host.NAME)
     if not text:
-        raise ActionError('The Mac\'s clipboard is empty')
+        raise ActionError('The %s\'s clipboard is empty' % host.NAME)
     if len(text) > MAX_CLIPBOARD:
-        raise ActionError('The Mac\'s clipboard holds too much text to paste')
+        raise ActionError('The %s\'s clipboard holds too much text to paste' % host.NAME)
     return {'text': text}
 
 

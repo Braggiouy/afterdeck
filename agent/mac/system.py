@@ -98,6 +98,10 @@ def router_address():
     return found.group(1).lower() if found else None
 
 
+def openssl():
+    return 'openssl'  # LibreSSL ships with macOS
+
+
 def local_name():
     """The Mac's .local name: keeps working when the router hands out a new IP."""
     try:

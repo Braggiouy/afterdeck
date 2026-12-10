@@ -103,6 +103,13 @@ class ServerTests(unittest.TestCase):
         self.assertAlmostEqual(data['clock']['now'] / 1000, time.time(), delta=5)
         self.assertIn('offset', data['clock'])
 
+    def test_bootstrap_turns_off_what_the_platform_cannot_do(self):
+        with mock.patch.object(host, 'PLATFORM', 'windows'), mock.patch.object(host, 'UNSUPPORTED', ('shortcuts',)):
+            data = json.loads(self.request('GET', '/api/bootstrap')[1])
+        self.assertEqual(data['platform'], 'windows')
+        self.assertFalse(data['permissions']['shortcuts'])
+        self.assertTrue(data['permissions']['music'])
+
     def test_layout_round_trip_and_validation(self):
         layout = {'version': 1, 'settings': {}, 'pages': [
             {'id': 'p1', 'name': 'Main', 'widgets': [

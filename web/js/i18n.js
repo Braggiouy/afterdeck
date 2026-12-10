@@ -25,6 +25,7 @@
   /** The text in the current language, with {name} placeholders filled from vars. */
   LD.t = function (text, vars) {
     var out = current.hasOwnProperty(text) ? current[text] : text;
+    if (LD.platform === 'windows') { out = out.replace(/\bMac\b/g, 'PC'); }  // on Windows "your Mac" reads "your PC", in Spanish too
     if (!vars) { return out; }
     return out.replace(/\{(\w+)\}/g, function (match, key) { return vars.hasOwnProperty(key) ? String(vars[key]) : match; });
   };
