@@ -765,3 +765,22 @@ input, textarea, select {
 .windows.light .rem-check.done, .windows.light .rem-add, .windows.light .cell .check, .windows.light .cell.accent,
 .windows.light .alert-actions button { color: #0067c0; }
 .windows.light .wallpaper-pick.on { border-color: #0067c0; }
+/* Windows 11's progress ring: an arc that grows and shrinks as it turns (the circle is 107 long) */
+.spinner.progress-ring svg { display: block; width: 40px; height: 40px; -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%;
+  -webkit-animation: ring-turn 2s linear infinite; animation: ring-turn 2s linear infinite; }
+.spinner.progress-ring circle {
+  fill: none; stroke: #4cc2ff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 107;
+  -webkit-animation: ring-arc 1.5s ease-in-out infinite; animation: ring-arc 1.5s ease-in-out infinite;
+}
+@-webkit-keyframes ring-turn { to { -webkit-transform: rotate(360deg); } }
+@keyframes ring-turn { to { transform: rotate(360deg); } }
+@-webkit-keyframes ring-arc {
+  0% { stroke-dasharray: 1 107; stroke-dashoffset: 0; }
+  50% { stroke-dasharray: 70 107; stroke-dashoffset: -20; }
+  100% { stroke-dasharray: 1 107; stroke-dashoffset: -106; }
+}
+@keyframes ring-arc {
+  0% { stroke-dasharray: 1 107; stroke-dashoffset: 0; }
+  50% { stroke-dasharray: 70 107; stroke-dashoffset: -20; }
+  100% { stroke-dasharray: 1 107; stroke-dashoffset: -106; }
+}

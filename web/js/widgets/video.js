@@ -22,9 +22,14 @@
   var LIVE_SLACK = 15;
   var HAVE_FUTURE_DATA = 3; // readyState from which Safari can play on
 
-  /** iOS's activity indicator: twelve spokes fading in turn, clockwise. */
+  /** iOS's activity indicator, twelve spokes fading in turn; on Windows, Windows 11's progress ring. */
   function spinner() {
     var el = LD.el('div', 'spinner');
+    if (LD.platform === 'windows') {
+      el.className += ' progress-ring';
+      el.innerHTML = '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"></circle></svg>';
+      return el;
+    }
     for (var i = 0; i < 12; i++) {
       var spoke = LD.el('i');
       spoke.style.webkitTransform = spoke.style.transform = 'rotate(' + i * 30 + 'deg)';
