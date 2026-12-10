@@ -146,9 +146,15 @@ class YouTubeTest(unittest.TestCase):
             found = youtube.from_mac()
         self.assertEqual((found['id'], found['title'], found['channel']), ('dQw4w9WgXcQ', 'Song', 'Band'))
 
-    def test_search_needs_a_key_and_unescapes_titles(self):
-        with self.assertRaisesRegex(actions.ActionError, 'youtubeKey'):
-            youtube.search(None, 'lofi')
+    def test_search_without_a_key_uses_the_site_search(self):
+        reply = {'contents': {'any': [{'videoRenderer': {'videoId': 'dQw4w9WgXcQ', 'title': {'runs': [{'text': 'Song'}]},
+                                                         'ownerText': {'runs': [{'text': 'Band'}]}}},
+                                      {'channelRenderer': {'channelId': 'UC1'}}]}}
+        with mock.patch.object(youtube, 'post_json', return_value=reply):
+            items = youtube.search(None, 'lofi')['items']
+        self.assertEqual([(v['id'], v['title'], v['channel']) for v in items], [('dQw4w9WgXcQ', 'Song', 'Band')])
+
+    def test_search_with_a_key_unescapes_titles(self):
         reply = {'items': [{'id': {'videoId': 'dQw4w9WgXcQ'}, 'snippet': {'title': 'Rock &amp; Roll', 'channelTitle': 'A&#39;s'}}]}
         with mock.patch.object(youtube, 'get_json', return_value=reply):
             items = youtube.search('key', 'lofi')['items']

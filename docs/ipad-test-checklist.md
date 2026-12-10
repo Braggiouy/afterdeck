@@ -39,7 +39,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Calendar: events appear with their calendar colours; times match the Mac's time zone
 - [ ] WhatsApp: Open brings WhatsApp forward on the Mac; a favourite chat opens that conversation
 - [ ] Shortcuts: tiles list the Shortcuts in the Afterdeck folder; tapping one runs it and shows a checkmark
-- [ ] YouTube: searching, a pasted video link, a playlist link and Play What's Open on the Mac all play after a tap, loop, and fill
+- [ ] YouTube: searching (without a key), a pasted video link, a playlist link and Play What's Open on the Mac all play after a tap, loop, and fill
       the widget at every size up to the full page; played videos show under Recent; the screen dimming pauses it; Edit mode can
       still move and resize it
 - [ ] GitHub: lists review requests and your open pull requests with a green, orange or red checks dot; tapping one opens it on the Mac

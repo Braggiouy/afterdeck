@@ -379,7 +379,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', cache)
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('X-Frame-Options', 'DENY')
-        self.send_header('Referrer-Policy', 'no-referrer')
+        # Only the origin, never the URL (it can hold the token): YouTube's player won't play without it.
+        self.send_header('Referrer-Policy', 'origin')
         self.end_headers()
         self.wfile.write(data)
 

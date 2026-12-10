@@ -196,7 +196,7 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
 ```
 
 - **permissions**: switch off anything you don't want the iPad to do. Widgets that need it show a notice instead.
-- **youtubeKey**: optional, for searching in the YouTube widget. It's free: in the [Google Cloud console](https://console.cloud.google.com/), create a project, enable **YouTube Data API v3**, then **Credentials › Create credentials › API key**. The free quota allows about 100 searches a day. Without a key, the widget still plays links and what's open on the Mac.
+- **youtubeKey**: optional. Without it, the YouTube widget searches the way youtube.com itself does, which needs no key but is unofficial and could break if YouTube changes it. With a key, search uses YouTube's official API instead. A key is free: in the [Google Cloud console](https://console.cloud.google.com/), create a project, enable **YouTube Data API v3**, then **Credentials › Create credentials › API key**. The free quota allows about 100 searches a day.
 - **https**: `false` goes back to plain HTTP, for example if an iPad can't install the certificate.
 - **trusted_networks**: added by `--trust` (see Security).
 
