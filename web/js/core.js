@@ -194,6 +194,14 @@
 
   LD.pad2 = function (n) { return n < 10 ? '0' + n : String(n); };
 
+  /** Playback position as "m:ss", or "h:mm:ss" past an hour. */
+  LD.formatTime = function (seconds) {
+    seconds = Math.max(0, Math.round(seconds));
+    var h = Math.floor(seconds / 3600);
+    var m = Math.floor(seconds / 60) % 60;
+    return (h ? h + ':' + LD.pad2(m) : m) + ':' + LD.pad2(seconds % 60);
+  };
+
   LD.formatBytes = function (n) {
     var units = ['B', 'KB', 'MB', 'GB', 'TB'];
     var i = 0;

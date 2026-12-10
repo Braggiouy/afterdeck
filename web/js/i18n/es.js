@@ -282,6 +282,8 @@ LD.addStrings('es', {
   'Loop': 'Repetir',
   'Tap to add an MP4 or HLS (.m3u8) link.': 'Toca para añadir un enlace MP4 o HLS (.m3u8).',
   'Can\'t play this video.': 'No se puede reproducir este vídeo.',
+  'Tap to change the link.': 'Toca para cambiar el enlace.',
+  'Live': 'En directo',
   'The network failed while loading it.': 'La red falló mientras se cargaba.',
   'This iPad can\'t decode it.': 'Este iPad no puede decodificarlo.',
   'This iPad can\'t play this link. It plays MP4 files and HLS streams (.m3u8), not DASH or protected video.':
