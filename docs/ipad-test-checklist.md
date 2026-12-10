@@ -83,7 +83,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Messages written by the Mac (errors, notification texts) stay in English
 
 ## Display
-- [ ] ☾ dims and undims; taps still work while dimmed
+- [ ] ☾ dims and undims; while dimmed, the first tap only wakes the screen (for 5 minutes) and presses nothing
 - [ ] Night dimming starts and ends at the configured hours (test with a start hour = the current hour)
 - [ ] Pixel shift: the UI moves by about 2 px every 2 minutes (compare the edge of a widget against the bezel)
 - [ ] With Auto-Lock set to Never, the screen stays on; Guided Access keeps it in the app

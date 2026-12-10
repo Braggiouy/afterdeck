@@ -29,6 +29,10 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 - **Meetings**: a countdown to your next meeting that turns into **Join**, opening Zoom, Teams, Meet or Webex on the Mac,
   switching Focus on until the meeting ends and pausing your music. Plus a big mute button for every app at once.
 - **Control the Mac**: volume, lock, sleep, open apps and sites, force quit, run your Shortcuts (HomeKit scenes included).
+- **Video**: play an MP4 file or a live or on-demand HLS stream in a widget, with a **Live** button to catch up. The Mac
+  fetches it, so links whose certificates iOS 9 can't verify still play.
+- **Paste from Mac**: copy a link on the Mac and paste it into a widget's settings, instead of typing it on the iPad.
+- **English and Spanish**: switch in **Edit › Settings › General › Language**.
 - **Looks at home on an iPad**: frosted glass, real app icons, light and dark appearance, night dimming and pixel shift for
   an always-on screen.
 - **Secure by default**: HTTPS with a certificate made on your Mac, a token on every request, per-feature permissions, and
@@ -53,7 +57,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Mac Controls** | Volume, mute, lock, screen off, sleep |
 | **Launcher** | Open apps and sites, shown with their real icons |
 | **Running Apps** | Every open app, with force quit |
-| **Video** | Plays an MP4 file or an HLS stream (`.m3u8`, live or on demand) from a link, fetched through the Mac (iOS 9 can't verify most of today's HTTPS certificates), sized to its widget (no full screen), with play, seek, mute and a Live button that returns to the live edge; silent by default, paused when the screen dims. No DASH, fMP4, HEVC or DRM-protected video, and when a link fails the widget says which; volume follows the iPad's buttons; iOS 9 needs a tap to start it |
+| **Video** | An MP4 file or an HLS stream (`.m3u8`, live or on demand) from a link, with play, seek, mute and a **Live** button |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
 ## 🚀 Quick start
@@ -99,7 +103,7 @@ Safari gives web pages no way to keep the screen awake, so this is set on the iP
 1. **Settings › General › Auto-Lock › Never** (on later iPadOS: **Settings › Display & Brightness**). Keep the iPad on a charger.
 2. Optional: **Settings › General › Accessibility › Guided Access** locks the iPad to Afterdeck. Triple-click the Home
    button to start and stop it.
-3. In Afterdeck, **Edit › Settings › General › Language** switches between English and Spanish. **Edit › Settings › Dimming** sets the night dimming hours, which follow the Mac's clock (an old iPad's may be off). The moon button dims straight away, and **Dim When Mac Is Idle** dims after a few minutes away from the Mac (never during a meeting). When dimmed, a tap wakes the screen for 5 minutes.
+3. In Afterdeck, **Edit › Settings › Dimming** sets the night dimming hours, which follow the Mac's clock (an old iPad's may be off). The moon button dims straight away, and **Dim When Mac Is Idle** dims after a few minutes away from the Mac (never during a meeting). When dimmed, a tap wakes the screen for 5 minutes.
 
 </details>
 
@@ -166,6 +170,22 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
 </details>
 
 <details>
+<summary><b>Video</b></summary>
+
+- Paste a link in the widget's settings (**Paste from Mac** fills it from the Mac's clipboard). The video fills the widget,
+  at any size; there is no full screen. It starts silent unless **Sound** is on, and pauses when the screen dims. iOS 9
+  waits for a tap to start it.
+- The iPad plays MP4 files (H.264) and HLS streams with MPEG-TS segments. It can't play DASH (`.mpd`), HLS with fMP4
+  segments (iOS 10+), HEVC (iOS 11+) or DRM-protected video. When a link fails, the widget says which of these it is.
+- The Mac fetches the video and passes it on, because iOS 9 can't verify the certificates of many sites today (Let's
+  Encrypt among them). A link on your local network, such as a NAS, works too.
+- On a live stream, **Live** is red at the live edge. After seeking back or pausing it turns grey and shows how far behind
+  you are; tap it to catch up.
+- Volume follows the iPad's buttons: iOS doesn't let a web page set it.
+
+</details>
+
+<details>
 <summary><b>Music players and location</b></summary>
 
 - Spotify and Apple Music are supported because both can be controlled with AppleScript. Players in a browser expose no such
@@ -217,7 +237,8 @@ Set `AFTERDECK_HOME` to use another config folder.
 - **Limited**: the iPad can only use the features switched on in `permissions`. It can't run commands or scripts: it opens
   apps by name, http(s) links, meeting links from your own calendar, WhatsApp chats by number, and only the Shortcuts you
   put in the **Afterdeck** folder. Force quit only accepts apps from the running-apps list.
-- **Contained**: site icons are only fetched from public addresses, never from the Mac or your local network; idle connections are closed after 20 seconds and each
+- **Contained**: site icons are only fetched from public addresses, never from the Mac or your local network. Video links
+  are fetched by the Mac too (only `http` and `https`; switch it off with the `video` permission); idle connections are closed after 20 seconds and each
   device can hold at most 12; `~/.afterdeck` is readable only by your macOS user; nothing is reachable from the internet
   unless you forward the port yourself.
 
@@ -247,7 +268,8 @@ A native app would also cost every user the Apple Developer Program or re-signin
 updates itself, and the Mac does the work anyway.
 
 **Does it need the internet?**
-Only for weather, location names, album art and site icons. Everything else stays between the iPad and the Mac.
+Only for weather, location names, album art, site icons and the videos you add. Everything else stays between the iPad
+and the Mac.
 
 **Can I add my own widget?**
 Yes. A widget is one small ES5 file; see [docs/widgets.md](docs/widgets.md).
@@ -276,7 +298,8 @@ npm run check    # both
 
 ```
 agent/        the Mac agent: server.py (routes, HTTPS, live events), actions.py, events.py, notifications.py, tls.py…
-web/          what the iPad loads: index.html, setup.html, css/, js/core.js (UI kit), js/app.js, js/widgets/
+web/          what the iPad loads: index.html, setup.html, css/, js/core.js (UI kit), js/app.js, js/widgets/,
+              js/i18n.js and js/i18n/es.js (translations)
 tests/        python3 -m unittest
 docs/         widget guide and the manual iPad test checklist
 ```
