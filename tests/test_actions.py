@@ -95,6 +95,33 @@ class MeetingLinkTest(unittest.TestCase):
         self.assertIsNone(events.MEETING_LINK.search('https://zoom.us.evil.com/j/1'))
 
 
+class MeetingKeyTest(unittest.TestCase):
+    def press(self, kind, running, tabs=''):
+        calls = []
+
+        def osascript(script, *args):
+            calls.append((script, args))
+            if 'bundle identifier' in script:
+                return ', '.join(running)
+            return tabs if 'count of windows' in script else ''
+
+        with mock.patch.object(actions, 'osascript', side_effect=osascript):
+            return actions.meeting_key(kind), calls[-1][1]
+
+    def test_new_teams_is_found_by_bundle_id(self):
+        self.assertEqual(self.press('camera', ['com.apple.finder', 'com.microsoft.teams2']), ('Teams', ('com.microsoft.teams2', 'o')))
+        self.assertEqual(self.press('mic', ['us.zoom.xos']), ('Zoom', ('us.zoom.xos', 'a')))
+
+    def test_google_meet_tab_wins_over_a_running_app(self):
+        tabs = '1\t1\thttps://mail.google.com/\n2\t3\thttps://meet.google.com/abc-defg-hij?authuser=0\n'
+        running = ['com.microsoft.teams2', 'com.google.Chrome']
+        self.assertEqual(self.press('mic', running, tabs), ('Google Meet', ('2', '3', 'd')))
+
+    def test_meet_home_page_is_not_a_meeting(self):
+        with self.assertRaises(actions.ActionError):
+            self.press('camera', ['com.google.Chrome'], '1\t1\thttps://meet.google.com/landing\n')
+
+
 class HubTest(unittest.TestCase):
     def test_new_listeners_get_the_last_state_and_only_changes_are_pushed(self):
         hub = Hub()
@@ -115,21 +142,34 @@ class NotificationsTest(unittest.TestCase):
         from agent.notifications import Notifications
 
         class Stats:
-            battery = {'percent': 10, 'state': 'discharging'}
+            level = {'percent': 10, 'state': 'discharging'}
 
-            def get(self):
-                return {'battery': self.battery}
+            def battery(self):
+                return self.level
 
         stats = Stats()
         centre = Notifications(Hub(), {'permissions': {'stats': True, 'calendar': False}}, stats)
         centre.check()
         centre.check()
         self.assertEqual([n['title'] for n in centre.snapshot()['items']], ['Mac battery low'])
-        stats.battery = {'percent': 80, 'state': 'charging'}
+        stats.level = {'percent': 80, 'state': 'charging'}
         centre.check()
-        stats.battery = {'percent': 9, 'state': 'discharging'}
+        stats.level = {'percent': 9, 'state': 'discharging'}
         centre.check()
         self.assertEqual(len(centre.snapshot()['items']), 2)
+
+    def test_meeting_alert_carries_the_event_to_join(self):
+        from agent.notifications import Notifications
+
+        start = time.time() + 120
+        meetings = {'events': [
+            {'id': 'a@1', 'title': 'Standup', 'start': start, 'from': '10:00', 'location': '', 'allDay': False, 'link': 'https://zoom.us/j/1'},
+            {'id': 'b@1', 'title': 'Lunch', 'start': start, 'from': '10:00', 'location': '', 'allDay': False, 'link': None}]}
+        centre = Notifications(Hub(), {'permissions': {'stats': False, 'calendar': True}}, None)
+        centre.focus_ready = True
+        with mock.patch.object(events, 'get_events', return_value=meetings):
+            centre.check()
+        self.assertEqual({n['title']: n['event'] for n in centre.snapshot()['items']}, {'Standup': 'a@1', 'Lunch': None})
 
 
 def _pr(number, state=None, draft=False):

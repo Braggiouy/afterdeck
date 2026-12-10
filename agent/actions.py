@@ -53,11 +53,13 @@ PLAYERS = {
 }
 
 MUSIC_ART = '''
+on run argv
 tell application "Music" to set d to raw data of artwork 1 of current track
-set f to open for access POSIX file "%s" with write permission
+set f to open for access POSIX file (item 1 of argv) with write permission
 set eof f to 0
 write d to f
 close access f
+end run
 '''
 
 PLAYER_COMMANDS = {'playpause': 'playpause', 'next': 'next track', 'previous': 'previous track'}
@@ -142,7 +144,7 @@ def music_art(cache_dir):
                 data = resp.read()
         else:
             path = os.path.join(cache_dir, 'music-art')
-            osascript(MUSIC_ART % path)
+            osascript(MUSIC_ART, path)
             with open(path, 'rb') as f:
                 data = f.read()
         _music.update(art_key=key, data=data, type=image_type(data) or 'image/jpeg')
@@ -174,26 +176,74 @@ def set_mic(muted):
     return get_volume()
 
 
-# Meeting apps have no shared camera API, so we press each app's own ⌘⇧ shortcut: (app, camera key).
-MEETING_APPS = [('Microsoft Teams', 'o'), ('zoom.us', 'v'), ('Webex', 'v')]
+# Meeting apps have no shared API, so we press each one's own shortcuts. Apps are matched by bundle id: the new Teams
+# runs as "MSTeams". (bundle id, name, mic key, camera key), each pressed with ⌘⇧.
+MEETING_APPS = [
+    ('com.microsoft.teams2', 'Teams', 'm', 'o'),
+    ('com.microsoft.teams', 'Teams', 'm', 'o'),
+    ('us.zoom.xos', 'Zoom', 'a', 'v'),
+    ('Cisco-Systems.Spark', 'Webex', 'm', 'v'),
+]
 
-MEETING_KEY = '''
+APP_KEY = '''
 on run argv
-  tell application (item 1 of argv) to activate
+  tell application id (item 1 of argv) to activate
   delay 0.3
   tell application "System Events" to keystroke (item 2 of argv) using {command down, shift down}
 end run
 '''
 
+# Google Meet in a Chromium browser (they share Chrome's AppleScript dictionary): ⌘D for the mic, ⌘E for the camera.
+MEET_BROWSERS = [('com.google.Chrome', 'Google Chrome'), ('com.brave.Browser', 'Brave Browser'),
+                 ('com.microsoft.edgemac', 'Microsoft Edge')]
+MEET_URL = re.compile(r'https://meet\.google\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}')
+MEET_KEYS = {'mic': 'd', 'camera': 'e'}
 
-def toggle_camera():
-    running = osascript('tell application "System Events" to get name of every process whose background only is false')
-    names = [n.strip() for n in running.split(',')]
-    for app, camera_key in MEETING_APPS:
-        if app in names:
-            osascript(MEETING_KEY, app, camera_key)
-            return app
-    raise ActionError('No Teams, Zoom or Webex app is running')
+# The browser name comes from MEET_BROWSERS, never from the iPad.
+MEET_TABS = '''
+tell application "%s"
+  set out to ""
+  repeat with w from 1 to count of windows
+    repeat with t from 1 to count of tabs of window w
+      set out to out & w & tab & t & tab & (URL of tab t of window w) & linefeed
+    end repeat
+  end repeat
+  return out
+end tell
+'''
+
+MEET_KEY = '''
+on run argv
+  tell application "%s"
+    set w to window ((item 1 of argv) as integer)
+    set active tab index of w to ((item 2 of argv) as integer)
+    set index of w to 1
+    activate
+  end tell
+  delay 0.3
+  tell application "System Events" to keystroke (item 3 of argv) using {command down}
+end run
+'''
+
+
+def meeting_key(kind):
+    """Press the 'mic' or 'camera' shortcut of the open meeting and return its app's name.
+
+    A Google Meet tab wins over the apps, because Teams often runs all day without a meeting."""
+    running = osascript('tell application "System Events" to get bundle identifier of every process whose background only is false')
+    running = set(b.strip() for b in running.split(','))
+    for bundle, browser in MEET_BROWSERS:
+        if bundle in running:
+            for line in osascript(MEET_TABS % browser).splitlines():
+                parts = line.split('\t', 2)
+                if len(parts) == 3 and MEET_URL.match(parts[2]):
+                    osascript(MEET_KEY % browser, parts[0], parts[1], MEET_KEYS[kind])
+                    return 'Google Meet'
+    for bundle, name, mic_key, camera_key in MEETING_APPS:
+        if bundle in running:
+            osascript(APP_KEY, bundle, mic_key if kind == 'mic' else camera_key)
+            return name
+    raise ActionError('No Teams, Zoom, Webex or Google Meet meeting is open')
 
 
 def set_volume(level=None, muted=None):

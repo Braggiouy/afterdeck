@@ -49,23 +49,26 @@ class Notifications:
         self.lock = threading.Lock()
 
     def snapshot(self):
-        return {'items': list(self.items), 'focus': self.focus, 'focusReady': self.focus_ready}
+        with self.lock:
+            items = list(self.items)
+        return {'items': items, 'focus': self.focus, 'focusReady': self.focus_ready}
 
     def _changed(self):
         snapshot = self.snapshot()
         self.hub.publish('notifications', snapshot)
         return snapshot
 
-    def add(self, title, body='', app='Afterdeck'):
+    def add(self, title, body='', app='Afterdeck', event=None):
         title = str(title or '').strip()[:200]
         if not title:
             raise ActionError('A notification needs a title')
         with self.lock:
             self.seq += 1
-            self.items.appendleft({'id': self.seq, 'title': title, 'body': str(body or '')[:1000], 'app': str(app or 'Afterdeck')[:60],
-                                   'time': datetime.now().strftime('%H:%M')})
+            nid = self.seq
+            self.items.appendleft({'id': nid, 'title': title, 'body': str(body or '')[:1000], 'app': str(app or 'Afterdeck')[:60],
+                                   'time': datetime.now().strftime('%H:%M'), 'event': event})
         self._changed()
-        return {'id': self.seq}
+        return {'id': nid}
 
     def dismiss(self, nid=None):
         with self.lock:
@@ -136,8 +139,10 @@ class Notifications:
                 key = (e['title'], e['start'])
                 if not e['allDay'] and 0 <= e['start'] - now <= MEETING_LEAD and key not in self.alerted:
                     self.alerted.add(key)
-                    self.add(e['title'], 'Starts at %s%s' % (e['from'], ' · ' + e['location'] if e['location'] else ''), 'Calendar')
-        battery = (self.stats.get() or {}).get('battery') if permissions.get('stats') else None
+                    # A meeting link makes the notification a Join button on the iPad.
+                    self.add(e['title'], 'Starts at %s%s' % (e['from'], ' · ' + e['location'] if e['location'] else ''), 'Calendar',
+                             e['id'] if e['link'] else None)
+        battery = self.stats.battery() if permissions.get('stats') else None
         if battery and battery['state'] == 'discharging' and battery['percent'] <= 15:
             if 'battery' not in self.alerted:
                 self.alerted.add('battery')

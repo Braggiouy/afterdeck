@@ -22,6 +22,10 @@
     ZONE_NAMES[z[0]] = z[1];
   });
 
+  function setText(el, text) {
+    if (el.textContent !== text) { el.textContent = text; }
+  }
+
   function analogFace(size) {
     var c = size / 2;
     var parts = [['circle', { cx: c, cy: c, r: c - 1, fill: 'rgba(0,0,0,0.28)', stroke: 'rgba(255,255,255,0.12)' }]];
@@ -161,8 +165,8 @@
           suffix = hour < 12 ? ' AM' : ' PM';
           hour = hour % 12 || 12;
         }
-        time.textContent = (s.hour24 ? LD.pad2(hour) : hour) + ':' + LD.pad2(p.m) + (s.seconds ? ':' + LD.pad2(p.s) : '') + suffix;
-        date.textContent = DAYS[p.day] + ', ' + MONTHS[p.month] + ' ' + p.date;
+        setText(time, (s.hour24 ? LD.pad2(hour) : hour) + ':' + LD.pad2(p.m) + (s.seconds ? ':' + LD.pad2(p.s) : '') + suffix);
+        setText(date, DAYS[p.day] + ', ' + MONTHS[p.month] + ' ' + p.date);
       }
 
       render();

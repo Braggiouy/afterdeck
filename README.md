@@ -42,11 +42,11 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Clock** | Digital or analog, any city or your current location |
 | **Weather** | Current conditions and a 3-day forecast from Open-Meteo (no API key) |
 | **Calendar** | Today's and upcoming events from every account in the Mac's Calendar |
-| **Next Meeting** | Countdown; **Join** two minutes before, which opens the meeting link found in the event |
+| **Next Meeting** | Countdown and **Join**, which opens the meeting link found in the event; it turns green two minutes before |
 | **System Stats** | CPU, memory, disk, battery and network |
 | **Now Playing** | Spotify or Apple Music with album art, progress, controls and volume |
-| **Meeting** | Microphone mute for every app at once, and the camera button of Teams, Zoom or Webex |
-| **Notifications** | Meeting and battery alerts, anything your scripts send, and a Focus switch |
+| **Meeting** | Microphone mute for every app at once, and the mute and camera buttons of Teams, Zoom, Webex or Google Meet |
+| **Notifications** | Meeting and battery alerts (tap a meeting's to join it), anything your scripts send, and a Focus switch |
 | **Reminders** | A simple list, or synced with a list in Apple Reminders |
 | **WhatsApp** | Open WhatsApp, or a favourite chat, on the Mac |
 | **Shortcuts** | Run the Shortcuts you put in a folder named **Afterdeck** |
@@ -113,7 +113,7 @@ The first time a feature needs one, macOS asks the app that runs the agent (Term
 | Calendar, Next Meeting | Calendars (full access) |
 | Reminders synced with Apple Reminders | Automation › Reminders |
 | Running Apps, force quit | Automation › System Events |
-| Lock screen, meeting camera button | Accessibility (they press ⌃⌘Q, or the meeting app's own camera shortcut) |
+| Lock screen, meeting mute and camera buttons | Accessibility (they press ⌃⌘Q, or the meeting's own shortcuts); for Google Meet also Automation › your browser |
 | iPad connections | Allow incoming connections if the firewall asks; on macOS 15+, also **Local Network** |
 
 </details>
@@ -142,8 +142,12 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
 - **Join** opens the meeting link found in the calendar event (Zoom, Teams, Google Meet or Webex), turns Focus on until the
   meeting's end time (if Focus is set up and wasn't already on) and pauses the music.
 - To join with your microphone or camera off, use the meeting app's own setting, such as Zoom's "Mute my microphone when joining".
-- The **mute** button sets the Mac's input volume to 0, which silences every app, and restores it when tapped again.
-- The **camera** button presses the camera shortcut of Teams, Zoom or Webex. Google Meet in a browser isn't supported.
+- The meeting reminder notification shows **Tap to join** when the event has a meeting link.
+- The **mute** button sets the Mac's input volume to 0, which silences every app, and restores it when tapped again. If a
+  meeting is open it also presses that meeting's own mute shortcut, so you show as muted there too. That shortcut toggles,
+  so if you also mute in the meeting app itself, the two can get out of step: tap it in the app to line them up again.
+- The **camera** button presses the camera shortcut of the open meeting: Teams, Zoom, Webex, or Google Meet in Chrome, Brave
+  or Edge (a Meet tab is preferred, since Teams often stays open all day). Meet in Safari or Firefox isn't supported.
 
 </details>
 

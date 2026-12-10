@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var EARLY = 2 * 60; // seconds before the start when Join becomes available
+  var EARLY = 2 * 60; // seconds before the start when Join turns green
 
   function duration(s) {
     var m = Math.max(1, Math.round(s / 60));
@@ -38,9 +38,7 @@
 
       function join() {
         if (!current || button.disabled) { return; }
-        ctx.api('POST', '/api/meeting/join', { id: current.id }, function (err, d) {
-          LD.toast(err || 'Opening on your Mac' + (d.focus ? ' \u00B7 Focus on' : '') + (d.paused ? ' \u00B7 Music paused' : ''));
-        });
+        LD.joinMeeting(current.id);
       }
 
       function show() {
@@ -68,9 +66,9 @@
           when.textContent = 'In ' + duration(current.start - now) + ' \u00B7 ' + current.from;
         }
         button.style.display = current.link ? '' : 'none';
-        button.disabled = !live;
+        button.disabled = current.day !== today; // joinable any time today, not a day early
         button.className = 'btn next-btn' + (live ? ' join' : '');
-        button.textContent = live ? 'Join' : 'Upcoming';
+        button.textContent = button.disabled ? 'Upcoming' : 'Join';
       }
 
       var ticker = setInterval(show, 15000);

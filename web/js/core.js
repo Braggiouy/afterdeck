@@ -100,7 +100,7 @@
       if (liveHandlers.hasOwnProperty(t) && liveHandlers[t].length) { topics.push(t); }
     }
     topics.sort();
-    if (topics.join(',') === liveTopics && liveSource) { return; }
+    if (topics.join(',') === liveTopics && liveSource && liveSource.readyState !== 2) { return; } // 2: closed, e.g. after a wrong token
     if (liveSource) { liveSource.close(); }
     liveSource = null;
     liveTopics = topics.join(',');
@@ -264,7 +264,7 @@
     img.onload = function () {
       tile.textContent = '';
       tile.className += q.app ? ' real-app' : ' real-site';
-      tile.style.backgroundImage = 'url(' + img.src + ')';
+      tile.style.backgroundImage = 'url("' + img.src + '")';
     };
     img.src = LD.iconUrl(q);
   };
@@ -484,6 +484,13 @@
   };
 
   /** iOS notification card: app icon, app name, time, title, body; onDismiss adds a close button. */
+  /** Opens a calendar event's meeting link on the Mac. */
+  LD.joinMeeting = function (eventId) {
+    LD.api('POST', '/api/meeting/join', { id: eventId }, function (err, d) {
+      LD.toast(err || 'Opening on your Mac' + (d.focus ? ' \u00B7 Focus on' : '') + (d.paused ? ' \u00B7 Music paused' : ''));
+    });
+  };
+
   LD.notificationCard = function (n, onDismiss) {
     var card = LD.el('div', 'notif row');
     var icon = LD.el('div', 'notif-icon row center');
@@ -496,6 +503,10 @@
     text.appendChild(meta);
     text.appendChild(LD.el('div', 'notif-title ellipsis', n.title));
     if (n.body) { text.appendChild(LD.el('div', 'notif-body', n.body)); }
+    if (n.event) {
+      text.appendChild(LD.el('div', 'notif-join', 'Tap to join'));
+      LD.onTap(card, function () { LD.joinMeeting(n.event); });
+    }
     card.appendChild(icon);
     card.appendChild(text);
     if (onDismiss) { card.appendChild(LD.button(LD.icon('xmark', 14), 'notif-close row center', onDismiss)); }

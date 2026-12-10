@@ -19,14 +19,19 @@
       var micCell = LD.el('div', 'meet-cell grow');
       var micButton = LD.button(LD.icon('mic', iconSize), 'meet-btn', function () {
         ctx.api('POST', '/api/mic', { muted: !micMuted }, function (err, d) {
-          if (err) { LD.toast(err); } else { show(d); }
+          if (err) {
+            LD.toast(err);
+            return;
+          }
+          show(d);
+          if (d.app) { LD.toast((d.micMuted ? 'Muted' : 'Unmuted') + ' in ' + d.app + ' too'); }
         });
       });
       var micLabel = LD.el('div', 'round-label', 'Microphone');
       var camCell = LD.el('div', 'meet-cell grow');
       var camButton = LD.button(LD.icon('video', iconSize), 'meet-btn', function () {
         ctx.api('POST', '/api/camera', {}, function (err, d) {
-          LD.toast(err || ('Camera toggled in ' + d.app.replace('zoom.us', 'Zoom')));
+          LD.toast(err || ('Camera toggled in ' + d.app));
         });
       });
 

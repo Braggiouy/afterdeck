@@ -13,6 +13,7 @@
   var layout = null;
   var permissions = {};
   var templates = [];
+  var about = {};
   var pageIndex = 0;
   var editing = false;
   var instances = [];
@@ -61,12 +62,13 @@
   function load() {
     LD.api('GET', '/api/bootstrap', null, function (err, data) {
       if (err) {
-        if (LD.status !== 'unauthorized') { setTimeout(load, 3000); }
+        if (LD.status === 'unauthorized') { showTokenPrompt(); } else { setTimeout(load, 3000); }
         return;
       }
       layout = data.layout;
       permissions = data.permissions;
       templates = data.templates;
+      about = { version: data.version, host: data.host };
       layout.settings = merge(DEFAULT_SETTINGS, layout.settings);
       pageIndex = clamp(pageIndex, 0, layout.pages.length - 1);
       LD.setWallpaper(layout.settings.wallpaper);
@@ -112,7 +114,7 @@
       promptOpen = false;
       LD.setToken(input.value.replace(/\s/g, ''));
       load();
-    } });
+    }, onCancel: function () { promptOpen = false; } });
   }
 
   // ---- Rendering ----
@@ -547,6 +549,7 @@
       }, false);
       var btns = LD.el('div', 'row page-btns');
       var up = LD.button(LD.icon('chevronUp', 16), 'btn small', function () {
+        if (i === 0) { return; } // disabled buttons still get touches in WebKit
         layout.pages.splice(i - 1, 0, layout.pages.splice(i, 1)[0]);
         pageIndex = i - 1;
         reopen();
@@ -624,6 +627,17 @@
     body.appendChild(form.el);
     body.appendChild(LD.el('div', 'group-footer', 'Same start and end turns night dimming off. Auto appearance is light by day and dark during the night hours. Pixel shift nudges the screen 2 px every 2 minutes to prevent burn-in.'));
 
+    body.appendChild(LD.el('div', 'group-label', 'About'));
+    body.appendChild(group([
+      cell('Version', LD.el('div', 'cell-value', about.version)),
+      cell('Mac', LD.el('div', 'cell-value ellipsis', about.host)),
+      cell('Author', LD.el('div', 'cell-value', 'Braggiouy')),
+      cell('License', LD.el('div', 'cell-value', 'MIT')),
+      cell('Source', LD.el('div', 'cell-value', 'github.com/Braggiouy/afterdeck')),
+      tapCell('Reload Afterdeck', function () { window.location.reload(); }, 'accent')
+    ]));
+    body.appendChild(LD.el('div', 'group-footer', 'Reload picks up a new version after the agent on the Mac is updated and restarted.'));
+
     LD.sheet('Display', body, {
       onDone: function () {
         layout.settings = merge(s, form.read());
@@ -649,7 +663,9 @@
       notifSeen = newest ? Math.max(newest.id, seen || 0) : (seen || 0);
       if (seen === null || !newest || newest.id <= seen) { return; }
       LD.clear(notifEl);
-      notifEl.appendChild(LD.notificationCard(newest));
+      var card = LD.notificationCard(newest);
+      LD.onTap(card, hideBanner); // the card's own tap (Join) stops the banner's
+      notifEl.appendChild(card);
       notifEl.className = '';
       clearTimeout(notifTimer);
       notifTimer = setTimeout(hideBanner, 6000);
@@ -687,7 +703,9 @@
 
   function pixelShift() {
     if (!layout) { return; }
-    shiftIndex = layout.settings.pixelShift ? (shiftIndex + 1) % SHIFTS.length : 0;
+    var next = layout.settings.pixelShift ? (shiftIndex + 1) % SHIFTS.length : 0;
+    if (next === shiftIndex) { return; }
+    shiftIndex = next;
     var s = SHIFTS[shiftIndex];
     appEl.style.webkitTransform = 'translate(' + s[0] + 'px,' + s[1] + 'px)';
     LD.repaintGlass();

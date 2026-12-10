@@ -176,8 +176,13 @@ def set_volume(app, query, body):
 
 
 def set_mic(app, query, body):
+    """Mute the Mac's input, which silences every app, and press the meeting's own mute so it shows there too."""
     result = actions.set_mic(bool(body.get('muted')))
     app.hub.poke('audio')
+    try:
+        result['app'] = actions.meeting_key('mic')
+    except (ActionError, CommandError):
+        result['app'] = None  # no meeting open: the system mute alone is enough
     return result
 
 
@@ -230,7 +235,7 @@ ROUTES = {
     ('GET', '/api/volume'): ('volume', lambda app, q, b: actions.get_volume()),
     ('POST', '/api/volume'): ('volume', set_volume),
     ('POST', '/api/mic'): ('meeting', set_mic),
-    ('POST', '/api/camera'): ('meeting', lambda app, q, b: {'app': actions.toggle_camera()}),
+    ('POST', '/api/camera'): ('meeting', lambda app, q, b: {'app': actions.meeting_key('camera')}),
     ('POST', '/api/meeting/join'): ('calendar', join_meeting),
     ('GET', '/api/reminders'): ('reminders', lambda app, q, b: reminders.get_list(q.get('list', ''))),
     ('POST', '/api/reminders'): ('reminders', lambda app, q, b: reminders.change(b)),
@@ -299,6 +304,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json(400, {'error': str(e)})
         except (CommandError, OSError) as e:
             return self._send_json(502, {'error': str(e)})
+        except Exception as e:  # answer instead of dropping the connection
+            return self._send_json(500, {'error': str(e)})
 
         if isinstance(result, Raw):
             self._send(200, result.ctype, result.data, cache='max-age=3600')

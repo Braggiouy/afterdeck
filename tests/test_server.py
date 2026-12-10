@@ -23,6 +23,9 @@ class FakeStats:
     def get(self):
         return {'cpu': 12.5}
 
+    def battery(self):
+        return None
+
 
 class ServerTests(unittest.TestCase):
     def setUp(self):
