@@ -174,7 +174,7 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
 
 - Paste a link in the widget's settings (**Paste from Mac** fills it from the Mac's clipboard). The video fills the widget,
   at any size; there is no full screen. It starts silent unless **Sound** is on, and pauses when the screen dims. iOS 9
-  waits for a tap to start it.
+  waits for a tap to start it. A spinner shows while the video starts, seeks or waits for more of the stream.
 - The iPad plays MP4 files (H.264) and HLS streams with MPEG-TS segments. It can't play DASH (`.mpd`), HLS with fMP4
   segments (iOS 10+), HEVC (iOS 11+) or DRM-protected video. When a link fails, the widget says which of these it is.
 - The Mac fetches the video and passes it on, because iOS 9 can't verify the certificates of many sites today (Let's
@@ -293,7 +293,7 @@ No frameworks, no build step, no dependencies:
 npm install      # ESLint only
 npm run lint     # ESLint with the Safari 9 rules
 npm test         # Python unit tests, plus checks for CSS and HTML that Safari 9 can't handle
-npm run check    # both
+npm run check    # both (GitHub Actions runs it on every pull request)
 ```
 
 ```
