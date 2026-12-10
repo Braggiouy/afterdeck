@@ -173,15 +173,17 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
 <summary><b>Video</b></summary>
 
 - Paste a link in the widget's settings (**Paste from Mac** fills it from the Mac's clipboard). The video fills the widget,
-  at any size; there is no full screen. It starts silent unless **Sound** is on, and pauses when the screen dims. iOS 9
-  waits for a tap to start it. A spinner shows while the video starts, seeks or waits for more of the stream.
+  at any size; there is no full screen. It pauses when the screen dims, and iOS 9 waits for a tap to start it. A spinner
+  shows while the video starts, seeks or waits for more of the stream.
 - The iPad plays MP4 files (H.264) and HLS streams with MPEG-TS segments. It can't play DASH (`.mpd`), HLS with fMP4
   segments (iOS 10+), HEVC (iOS 11+) or DRM-protected video. When a link fails, the widget says which of these it is.
 - The Mac fetches the video and passes it on, because iOS 9 can't verify the certificates of many sites today (Let's
   Encrypt among them). A link on your local network, such as a NAS, works too.
 - On a live stream, **Live** is red at the live edge. After seeking back or pausing it turns grey and shows how far behind
   you are; tap it to catch up.
-- Volume follows the iPad's buttons: iOS doesn't let a web page set it.
+- Sound follows the iPad's volume buttons and side switch: iOS doesn't let a web page set the volume, and iOS 9 doesn't
+  let it mute a video either. On iOS 10 and later the widget has a mute button, and a video starts silent unless
+  **Sound** is on in its settings.
 
 </details>
 
