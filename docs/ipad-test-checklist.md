@@ -40,7 +40,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] WhatsApp: Open brings WhatsApp forward on the Mac; a favourite chat opens that conversation
 - [ ] Shortcuts: tiles list the Shortcuts in the Afterdeck folder; tapping one runs it and shows a checkmark
 - [ ] Video: Apple's test stream (https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8)
-      plays after a tap and fills the widget at every size; a DASH (.mpd) link shows a clear message; dimming pauses it
+      plays after a tap and fills the widget at every size; a spinner shows until it plays and while seeking; a DASH (.mpd) link shows a clear message; dimming pauses it
 - [ ] Video controls: play/pause, seek, mute and the settings button work; they fade while playing and come back on a tap;
       there is no way into full screen. On a live stream (https://demo.unified-streaming.com/k8s/live/stable/live.isml/.m3u8)
       (its certificate is Let's Encrypt, which iOS 9 can't verify, so it only plays through the Mac)
