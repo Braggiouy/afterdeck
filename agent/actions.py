@@ -205,12 +205,14 @@ CHROMIUM_BROWSERS = [('com.google.Chrome', 'Google Chrome'), ('com.brave.Browser
 BROWSERS = CHROMIUM_BROWSERS + [('com.apple.Safari', 'Safari')]
 
 # The browser name comes from the lists above, never from the iPad.
+# Inside the browser's tell block "tab" means a browser tab, so the separator is made outside it.
 BROWSER_TABS = '''
+set sep to ASCII character 9
 tell application "%s"
   set out to ""
   repeat with w from 1 to count of windows
     repeat with t from 1 to count of tabs of window w
-      set out to out & w & tab & t & tab & (URL of tab t of window w) & linefeed
+      set out to out & w & sep & t & sep & (URL of tab t of window w) & linefeed
     end repeat
   end repeat
   return out
