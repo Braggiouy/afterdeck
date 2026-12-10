@@ -20,11 +20,11 @@
       var focus = LD.toggle(false, function (on) {
         if (!focusReady) {
           focus.set(false);
-          LD.alert('Set Up Focus?', 'Focus is switched with two Shortcuts on your Mac. Click "Add Shortcut" on both prompts that open there.', [
-            { label: 'Cancel', style: 'cancel' },
-            { label: 'Set Up', onTap: function () {
+          LD.alert(LD.t('Set Up Focus?'), LD.t('Focus is switched with two Shortcuts on your Mac. Click "Add Shortcut" on both prompts that open there.'), [
+            { label: LD.t('Cancel'), style: 'cancel' },
+            { label: LD.t('Set Up'), onTap: function () {
               ctx.api('POST', '/api/notifications', { action: 'setup-focus' }, function (err) {
-                LD.toast(err || 'Check your Mac');
+                LD.toast(err || LD.t('Check your Mac'));
               });
             } }
           ]);
@@ -39,15 +39,15 @@
           }
         });
       });
-      var clearButton = LD.button('Clear', 'btn plain', function () {
+      var clearButton = LD.button(LD.t('Clear'), 'btn plain', function () {
         ctx.api('POST', '/api/notifications', { action: 'dismiss' }, function (err, d) {
           if (err) { LD.toast(err); } else { show(d); }
         });
       });
 
-      head.appendChild(LD.el('div', 'widget-title', 'Notifications'));
+      head.appendChild(LD.el('div', 'widget-title', LD.t('Notifications')));
       head.appendChild(clearButton);
-      focusRow.appendChild(LD.el('div', null, 'Focus'));
+      focusRow.appendChild(LD.el('div', null, LD.t('Focus')));
       focusRow.appendChild(focus.el);
       root.appendChild(head);
       root.appendChild(focusRow);
@@ -62,8 +62,8 @@
         clearButton.style.visibility = d.items.length ? 'visible' : 'hidden';
         LD.clear(list);
         if (!d.items.length) {
-          list.appendChild(LD.el('div', 'widget-msg', 'No Notifications'));
-          list.appendChild(LD.el('div', 'widget-hint', 'Meeting reminders, low battery and alerts from your scripts show up here.'));
+          list.appendChild(LD.el('div', 'widget-msg', LD.t('No Notifications')));
+          list.appendChild(LD.el('div', 'widget-hint', LD.t('Meeting reminders, low battery and alerts from your scripts show up here.')));
           return;
         }
         LD.each(d.items, function (n) {

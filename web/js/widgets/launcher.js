@@ -37,7 +37,7 @@
         var target = /^https?:\/\//.test(item.target) ? { url: item.target } : { app: item.target };
         var button = LD.button(tile, 'app-icon', function () {
           ctx.api('POST', '/api/open', target, function (err) {
-            LD.toast(err || ('Opening ' + item.label));
+            LD.toast(err || LD.t('Opening {name}', { name: item.label }));
           });
         });
         tile.style.backgroundImage = LD.tint(item.label);

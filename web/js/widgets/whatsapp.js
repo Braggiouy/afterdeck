@@ -32,20 +32,20 @@
 
       function open(chat) {
         ctx.api('POST', '/api/whatsapp', chat ? { phone: chat.phone } : {}, function (err) {
-          LD.toast(err || (chat ? 'Opening ' + chat.name + ' on your Mac' : 'Opening WhatsApp on your Mac'));
+          LD.toast(err || (chat ? LD.t('Opening {name} on your Mac', { name: chat.name }) : LD.t('Opening WhatsApp on your Mac')));
         });
       }
 
       LD.realIcon(logo, { app: 'WhatsApp' });
       head.appendChild(logo);
       head.appendChild(LD.el('div', 'widget-title grow', 'WhatsApp'));
-      head.appendChild(LD.button('Open', 'btn small', function () { open(null); }));
+      head.appendChild(LD.button(LD.t('Open'), 'btn small', function () { open(null); }));
       root.appendChild(head);
       root.appendChild(list);
       ctx.el.appendChild(root);
 
       if (!chats.length) {
-        list.appendChild(LD.el('div', 'widget-hint', 'Add favourite chats in this widget\u2019s settings. They open on your Mac.'));
+        list.appendChild(LD.el('div', 'widget-hint', LD.t('Add favourite chats in this widget\u2019s settings. They open on your Mac.')));
       }
       LD.each(chats, function (chat) {
         var row = LD.button('', 'list-item row wa-chat', function () { open(chat); });

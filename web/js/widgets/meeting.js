@@ -20,19 +20,19 @@
       var micButton = LD.button(LD.icon('mic', iconSize), 'meet-btn', function () {
         LD.setMic(!micMuted, show);
       });
-      var micLabel = LD.el('div', 'round-label', 'Microphone');
+      var micLabel = LD.el('div', 'round-label', LD.t('Microphone'));
       var camCell = LD.el('div', 'meet-cell grow');
       var camButton = LD.button(LD.icon('video', iconSize), 'meet-btn', function () {
         ctx.api('POST', '/api/camera', {}, function (err, d) {
-          LD.toast(err || ('Camera toggled in ' + d.app));
+          LD.toast(err || LD.t('Camera toggled in {app}', { app: d.app }));
         });
       });
 
       var leaveCell = LD.el('div', 'meet-cell grow');
       var leaveButton = LD.button(LD.icon('phoneDown', iconSize), 'meet-btn leave', function () {
-        LD.confirm('Leave the Meeting?', 'Hangs up the meeting that\u2019s open on your Mac.', 'Leave', function () {
+        LD.confirm(LD.t('Leave the Meeting?'), LD.t('Hangs up the meeting that\u2019s open on your Mac.'), LD.t('Leave'), function () {
           ctx.api('POST', '/api/meeting/leave', {}, function (err, d) {
-            LD.toast(err || ('Left the meeting in ' + d.app));
+            LD.toast(err || LD.t('Left the meeting in {app}', { app: d.app }));
           });
         });
       });
@@ -40,13 +40,13 @@
       micCell.appendChild(micButton);
       micCell.appendChild(micLabel);
       camCell.appendChild(camButton);
-      camCell.appendChild(LD.el('div', 'round-label', 'Camera'));
+      camCell.appendChild(LD.el('div', 'round-label', LD.t('Camera')));
       row.appendChild(micCell);
       row.appendChild(camCell);
       leaveCell.appendChild(leaveButton);
-      leaveCell.appendChild(LD.el('div', 'round-label', 'Leave'));
+      leaveCell.appendChild(LD.el('div', 'round-label', LD.t('Leave')));
       row.appendChild(leaveCell);
-      if (!compact) { root.appendChild(LD.el('div', 'widget-title', 'Meeting')); }
+      if (!compact) { root.appendChild(LD.el('div', 'widget-title', LD.t('Meeting'))); }
       root.appendChild(row);
       ctx.el.appendChild(root);
 
@@ -56,7 +56,7 @@
         micButton.className = 'meet-btn' + (micMuted ? ' muted' : '');
         LD.clear(micButton);
         micButton.appendChild(LD.icon(micMuted ? 'micSlash' : 'mic', iconSize));
-        micLabel.textContent = micMuted ? 'Mic Off' : 'Mic On';
+        micLabel.textContent = LD.t(micMuted ? 'Mic Off' : 'Mic On');
       }
 
       ctx.subscribe('audio', show);

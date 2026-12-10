@@ -1,7 +1,6 @@
 (function () {
   'use strict';
 
-  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var CLOUD = 'M7 19h10.5a4.5 4.5 0 0 0 .7-8.95A6.5 6.5 0 0 0 5.6 9.6 4.75 4.75 0 0 0 7 19z';
   var SUN_RAYS = 'M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4';
   var MOON = 'M19.5 14.6A8.2 8.2 0 0 1 9.4 4.5a8.4 8.4 0 1 0 10.1 10.1z';
@@ -58,7 +57,7 @@
 
   function dayName(isoDate) {
     var p = isoDate.split('-');
-    return DAYS[new Date(+p[0], +p[1] - 1, +p[2]).getDay()];
+    return LD.dayName(new Date(+p[0], +p[1] - 1, +p[2]).getDay(), true);
   }
 
   LD.registerWidget({
@@ -82,7 +81,7 @@
       var top = LD.el('div', 'row');
       var left = LD.el('div', 'grow');
       var place = LD.el('div', 'wx-place ellipsis');
-      var placeName = LD.el('span', null, s.useLocation ? 'My Location' : s.city);
+      var placeName = LD.el('span', null, s.useLocation ? LD.t('My Location') : s.city);
       var temp = LD.el('div', 'wx-temp', '--');
       var icon = LD.el('div');
       var text = LD.el('div', 'wx-text ellipsis');
@@ -112,8 +111,8 @@
         temp.textContent = Math.round(c.temp) + '\u00B0';
         LD.clear(icon);
         icon.appendChild(glyph(c.code, c.day, 40));
-        text.textContent = c.text;
-        range.textContent = 'H:' + Math.round(d.daily[0].max) + '\u00B0  L:' + Math.round(d.daily[0].min) + '\u00B0';
+        text.textContent = LD.t(c.text); // one of the agent's fixed condition names
+        range.textContent = LD.t('H:{max}\u00B0  L:{min}\u00B0', { max: Math.round(d.daily[0].max), min: Math.round(d.daily[0].min) });
         LD.clear(days);
         LD.each(d.daily.slice(1, 4), function (day) {
           var col = LD.el('div', 'grow wx-day');

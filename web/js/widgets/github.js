@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var CHECKS = { success: 'Checks passed', failure: 'Checks failed', pending: 'Checks running' };
+  var CHECKS = { success: LD.N('Checks passed'), failure: LD.N('Checks failed'), pending: LD.N('Checks running') };
 
   LD.registerWidget({
     type: 'github',
@@ -25,14 +25,14 @@
         var item = LD.el('div', 'list-item row gh-pr');
         var dot = LD.el('div', 'gh-dot ' + (pr.draft ? 'draft' : pr.checks || 'none'));
         var text = LD.el('div', 'grow');
-        dot.title = pr.draft ? 'Draft' : CHECKS[pr.checks] || 'No checks';
+        dot.title = LD.t(pr.draft ? 'Draft' : CHECKS[pr.checks] || 'No checks');
         text.appendChild(LD.el('div', 'notif-meta ellipsis', pr.repo + ' #' + pr.number));
         text.appendChild(LD.el('div', 'gh-title ellipsis', pr.title));
         item.appendChild(dot);
         item.appendChild(text);
         LD.onTap(item, function () {
           ctx.api('POST', '/api/open', { url: pr.url }, function (err) {
-            LD.toast(err || 'Opening on the Mac');
+            LD.toast(err || LD.t('Opening on the Mac'));
           });
         });
         return item;
@@ -50,12 +50,12 @@
         shown = signature;
         LD.clear(list);
         if (!data.review.length && !data.mine.length) {
-          list.appendChild(LD.el('div', 'widget-msg', 'All Clear'));
-          list.appendChild(LD.el('div', 'widget-hint', 'No open pull requests and nothing waiting for your review.'));
+          list.appendChild(LD.el('div', 'widget-msg', LD.t('All Clear')));
+          list.appendChild(LD.el('div', 'widget-hint', LD.t('No open pull requests and nothing waiting for your review.')));
           return;
         }
-        section('Review Requests', data.review);
-        section('Your Pull Requests', data.mine);
+        section(LD.t('Review Requests'), data.review);
+        section(LD.t('Your Pull Requests'), data.mine);
       }
 
       function load(done) {

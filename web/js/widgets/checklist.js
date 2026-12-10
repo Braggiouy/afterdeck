@@ -26,10 +26,10 @@
       var items = [];
       var saving = false;
       var apple = ctx.settings.source === 'reminders';
-      var title = LD.el('div', 'rem-title ellipsis', apple ? 'Reminders' : ctx.settings.title);
+      var title = LD.el('div', 'rem-title ellipsis', apple ? LD.t('Reminders') : ctx.settings.title);
 
       input.type = 'text';
-      input.placeholder = 'New Reminder';
+      input.placeholder = LD.t('New Reminder');
       head.appendChild(title);
       head.appendChild(right);
       addRow.appendChild(LD.button(LD.icon('plus', 22), 'row center', add));
@@ -87,7 +87,7 @@
         var open = items.filter(function (item) { return !item.done; }).length;
         LD.clear(right);
         if (open < items.length) {
-          right.appendChild(LD.button('Clear', 'btn plain', function () {
+          right.appendChild(LD.button(LD.t('Clear'), 'btn plain', function () {
             items = items.filter(function (item) { return !item.done; });
             changed();
           }));

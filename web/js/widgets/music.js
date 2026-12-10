@@ -28,7 +28,7 @@
       var source = LD.el('div', 'row np-source');
       var sourceIcon = LD.el('div', 'np-source-icon');
       var sourceName = LD.el('span', 'ellipsis');
-      var title = LD.el('div', 'np-title ellipsis', 'Not Playing');
+      var title = LD.el('div', 'np-title ellipsis', LD.t('Not Playing'));
       var artist = LD.el('div', 'np-artist ellipsis');
       var album = LD.el('div', 'np-album ellipsis');
       var bar = LD.el('div', 'np-progress');
@@ -126,7 +126,7 @@
         LD.clear(playButton);
         playButton.appendChild(LD.icon(playing ? 'pause' : 'play', 34));
         if (!playing && d.state !== 'paused') {
-          title.textContent = 'Not Playing';
+          title.textContent = LD.t('Not Playing');
           artist.textContent = '';
           album.textContent = '';
           barFill.style.width = '0';

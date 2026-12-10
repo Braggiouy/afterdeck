@@ -73,6 +73,11 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Turn the iPad's Wi-Fi off and on: same recovery
 - [ ] Leave it running overnight: still updating in the morning, and memory isn't growing (Safari doesn't reload)
 
+## Language
+- [ ] Settings › General › Language › Español: the dock, sheets, every widget and its settings switch to Spanish without a reload;
+      dates read like "Jueves, 10 de diciembre"; switching back to English restores everything
+- [ ] Messages written by the Mac (errors, notification texts) stay in English
+
 ## Display
 - [ ] ☾ dims and undims; taps still work while dimmed
 - [ ] Night dimming starts and ends at the configured hours (test with a start hour = the current hour)

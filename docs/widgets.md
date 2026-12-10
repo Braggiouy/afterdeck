@@ -61,3 +61,8 @@ Rules:
 - If a widget needs new data from the Mac, add a route in `agent/server.py`. Guard it with a permission, and add
   that permission's default to `agent/config.py`.
 - Use `LD.icon` rather than Unicode symbols: iOS draws many of them as colour emoji.
+- Write text in English and wrap what's shown in `LD.t('Text')`, with `{name}` placeholders for values:
+  `LD.t('Opening {name}', { name: item.label })`. Never wrap user data (titles, names). The manifest's `name` and
+  settings `label`/`placeholder`/option labels are translated for you. Text defined in one place and shown in
+  another goes in `LD.N('Text')` where it's defined and `LD.t(value)` where it's shown. For dates use `LD.dayName`,
+  `LD.monthName` and `LD.longDate`. Add the Spanish to `web/js/i18n/es.js`; `npm run check` fails on any missing.

@@ -3,9 +3,9 @@
 
   // What each MediaError code means to someone pasting a link.
   var ERRORS = {
-    2: 'The network failed while loading it.',
-    3: 'This iPad can\'t decode it.',
-    4: 'This iPad can\'t play this link. It plays MP4 files and HLS streams (.m3u8), not DASH or protected video.'
+    2: LD.N('The network failed while loading it.'),
+    3: LD.N('This iPad can\'t decode it.'),
+    4: LD.N('This iPad can\'t play this link. It plays MP4 files and HLS streams (.m3u8), not DASH or protected video.')
   };
 
   // Safari's own player: it plays MP4 and HLS natively, and iOS 9 has nothing a player library could use for DASH.
@@ -26,8 +26,8 @@
       var url = (ctx.settings.url || '').trim();
       if (!/^https?:\/\//.test(url)) {
         var empty = LD.el('div', 'col fill');
-        empty.appendChild(LD.el('div', 'widget-title', 'Video'));
-        empty.appendChild(LD.el('div', 'widget-msg', 'Tap to add an MP4 or HLS (.m3u8) link.'));
+        empty.appendChild(LD.el('div', 'widget-title', LD.t('Video')));
+        empty.appendChild(LD.el('div', 'widget-msg', LD.t('Tap to add an MP4 or HLS (.m3u8) link.')));
         LD.onTap(empty, ctx.openSettings);
         ctx.el.appendChild(empty);
         return {};
@@ -41,7 +41,7 @@
       video.setAttribute('webkit-playsinline', '');
       video.addEventListener('error', function () {
         var code = video.error && video.error.code;
-        LD.message(ctx.el, 'Can\'t play this video. ' + (ERRORS[code] || ''));
+        LD.message(ctx.el, LD.t('Can\'t play this video.') + (ERRORS[code] ? ' ' + LD.t(ERRORS[code]) : ''));
         ctx.el.className = ctx.el.className.replace(/ media/g, '');
       }, false);
       video.src = url;

@@ -1,20 +1,17 @@
 (function () {
   'use strict';
 
-  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
-    'September', 'October', 'November', 'December'];
-
-  var ZONES = [['', 'This Mac'], ['Pacific/Honolulu', 'Honolulu'], ['America/Los_Angeles', 'Los Angeles'],
-    ['America/Denver', 'Denver'], ['America/Chicago', 'Chicago'], ['America/Mexico_City', 'Mexico City'],
-    ['America/New_York', 'New York'], ['America/Bogota', 'Bogot\u00E1'], ['America/Santiago', 'Santiago'],
+  // City names that differ in Spanish are marked for translation.
+  var ZONES = [['', LD.N('This Mac')], ['Pacific/Honolulu', 'Honolulu'], ['America/Los_Angeles', 'Los Angeles'],
+    ['America/Denver', 'Denver'], ['America/Chicago', 'Chicago'], ['America/Mexico_City', LD.N('Mexico City')],
+    ['America/New_York', LD.N('New York')], ['America/Bogota', 'Bogot\u00E1'], ['America/Santiago', 'Santiago'],
     ['America/Montevideo', 'Montevideo'], ['America/Argentina/Buenos_Aires', 'Buenos Aires'], ['America/Sao_Paulo', 'S\u00E3o Paulo'],
-    ['Atlantic/Reykjavik', 'Reykjav\u00EDk'], ['Europe/London', 'London'], ['Europe/Lisbon', 'Lisbon'], ['Europe/Madrid', 'Madrid'],
-    ['Europe/Paris', 'Paris'], ['Europe/Berlin', 'Berlin'], ['Europe/Oslo', 'Oslo'], ['Europe/Athens', 'Athens'],
-    ['Africa/Cairo', 'Cairo'], ['Africa/Johannesburg', 'Johannesburg'], ['Europe/Istanbul', 'Istanbul'], ['Europe/Moscow', 'Moscow'],
-    ['Asia/Dubai', 'Dubai'], ['Asia/Kolkata', 'Mumbai'], ['Asia/Bangkok', 'Bangkok'], ['Asia/Singapore', 'Singapore'],
-    ['Asia/Shanghai', 'Shanghai'], ['Asia/Hong_Kong', 'Hong Kong'], ['Asia/Seoul', 'Seoul'], ['Asia/Tokyo', 'Tokyo'],
-    ['Australia/Sydney', 'Sydney'], ['Pacific/Auckland', 'Auckland']];
+    ['Atlantic/Reykjavik', 'Reykjav\u00EDk'], ['Europe/London', LD.N('London')], ['Europe/Lisbon', LD.N('Lisbon')], ['Europe/Madrid', 'Madrid'],
+    ['Europe/Paris', LD.N('Paris')], ['Europe/Berlin', LD.N('Berlin')], ['Europe/Oslo', 'Oslo'], ['Europe/Athens', LD.N('Athens')],
+    ['Africa/Cairo', LD.N('Cairo')], ['Africa/Johannesburg', 'Johannesburg'], ['Europe/Istanbul', LD.N('Istanbul')], ['Europe/Moscow', LD.N('Moscow')],
+    ['Asia/Dubai', LD.N('Dubai')], ['Asia/Kolkata', LD.N('Mumbai')], ['Asia/Bangkok', 'Bangkok'], ['Asia/Singapore', LD.N('Singapore')],
+    ['Asia/Shanghai', LD.N('Shanghai')], ['Asia/Hong_Kong', 'Hong Kong'], ['Asia/Seoul', LD.N('Seoul')], ['Asia/Tokyo', LD.N('Tokyo')],
+    ['Australia/Sydney', LD.N('Sydney')], ['Pacific/Auckland', 'Auckland']];
   var ZONE_OPTIONS = [];
   var ZONE_NAMES = {};
   LD.each(ZONES, function (z) {
@@ -87,7 +84,7 @@
       var date = LD.el('div', 'clock-date');
       var hands = null;
       var showLabel = !!(s.label || s.timezone || s.useLocation);
-      var label = showLabel ? LD.el('div', 'clock-label', s.label || (s.useLocation ? '' : ZONE_NAMES[s.timezone] || '')) : null;
+      var label = showLabel ? LD.el('div', 'clock-label', s.label || (s.useLocation ? '' : LD.t(ZONE_NAMES[s.timezone] || ''))) : null;
 
       if (s.style === 'analog') {
         var face = analogFace(Math.floor(Math.min(w, h - (label ? 26 : 0))));
@@ -162,11 +159,11 @@
         var hour = p.h;
         var suffix = '';
         if (!s.hour24) {
-          suffix = hour < 12 ? ' AM' : ' PM';
+          suffix = ' ' + LD.t(hour < 12 ? 'AM' : 'PM');
           hour = hour % 12 || 12;
         }
         setText(time, (s.hour24 ? LD.pad2(hour) : hour) + ':' + LD.pad2(p.m) + (s.seconds ? ':' + LD.pad2(p.s) : '') + suffix);
-        setText(date, DAYS[p.day] + ', ' + MONTHS[p.month] + ' ' + p.date);
+        setText(date, LD.longDate(p.day, p.month, p.date));
       }
 
       render();
