@@ -310,7 +310,7 @@
     dockEl.appendChild(dockButton('chevronRight', function () { goTo(pageIndex + 1); }));
     dockEl.appendChild(LD.el('div', 'grow'));
     var pagesBtn = LD.button('Pages', 'btn', pagesSheet);
-    var settingsBtn = LD.button('Settings', 'btn', settingsSheet);
+    var settingsBtn = LD.button('Settings', 'btn', appSettingsSheet);
     var doneBtn = LD.button('Done', 'btn primary', function () { setEditing(false); });
     LD.each([pagesBtn, settingsBtn, doneBtn], function (b) {
       b.style.marginLeft = '8px';
@@ -640,7 +640,7 @@
   }
 
   // Tabs of parts; every tab's form is saved together on Done.
-  function settingsSheet() {
+  function appSettingsSheet() {
     var s = layout.settings;
     var body = LD.el('div');
     var forms = [];

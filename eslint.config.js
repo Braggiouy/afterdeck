@@ -53,6 +53,7 @@ module.exports = [
     },
     rules: {
       'no-undef': 'error',
+      'no-redeclare': 'error',
       'no-unused-vars': ['error', { caughtErrors: 'none' }], // ES5 catch needs a parameter
       strict: ['error', 'function'],
       'no-restricted-globals': ['error', ...SAFARI9_MISSING_GLOBALS],
