@@ -194,6 +194,14 @@
 
   LD.pad2 = function (n) { return n < 10 ? '0' + n : String(n); };
 
+  /** Playback position as "m:ss", or "h:mm:ss" past an hour. */
+  LD.formatTime = function (seconds) {
+    seconds = Math.max(0, Math.round(seconds));
+    var h = Math.floor(seconds / 3600);
+    var m = Math.floor(seconds / 60) % 60;
+    return (h ? h + ':' + LD.pad2(m) : m) + ':' + LD.pad2(seconds % 60);
+  };
+
   LD.formatBytes = function (n) {
     var units = ['B', 'KB', 'MB', 'GB', 'TB'];
     var i = 0;
@@ -254,8 +262,13 @@
   };
 
   /** URL of a real icon served by the agent: { app: 'Safari' } or { url: 'https://github.com' }. */
+  /** API address carrying the token, for what can't send the X-Token header: images and video. */
+  LD.tokenUrl = function (path, name, value) {
+    return path + '?t=' + encodeURIComponent(LD.token) + '&' + name + '=' + encodeURIComponent(value);
+  };
+
   LD.iconUrl = function (q) {
-    return '/api/icon?t=' + encodeURIComponent(LD.token) + (q.app ? '&app=' + encodeURIComponent(q.app) : '&url=' + encodeURIComponent(q.url));
+    return q.app ? LD.tokenUrl('/api/icon', 'app', q.app) : LD.tokenUrl('/api/icon', 'url', q.url);
   };
 
   /** Swaps a lettered tile for the real icon once it loads; the letter stays if there is none. */

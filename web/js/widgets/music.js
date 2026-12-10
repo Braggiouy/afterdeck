@@ -1,11 +1,6 @@
 (function () {
   'use strict';
 
-  function clock(seconds) {
-    seconds = Math.max(0, Math.round(seconds));
-    return Math.floor(seconds / 60) + ':' + LD.pad2(seconds % 60);
-  }
-
   LD.registerWidget({
     type: 'music',
     name: 'Now Playing',
@@ -115,8 +110,8 @@
       function showProgress(position) {
         position = Math.min(position, now.duration);
         barFill.style.width = (now.duration ? position / now.duration * 100 : 0) + '%';
-        elapsed.textContent = clock(position);
-        remaining.textContent = '-' + clock(now.duration - position);
+        elapsed.textContent = LD.formatTime(position);
+        remaining.textContent = '-' + LD.formatTime(now.duration - position);
       }
 
       function show(d) {

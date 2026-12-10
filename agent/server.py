@@ -5,16 +5,18 @@ import json
 import os
 import queue
 import re
+import shutil
 import socket
 import sys
 import threading
 import time
+import urllib.error
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, events, github, macos, reminders, tls, weather
+from . import __version__, actions, events, github, macos, reminders, tls, video, weather
 from .icons import IconCache
 from .live import Hub
 from .notifications import Notifications
@@ -252,6 +254,8 @@ ROUTES = {
         'shortcuts': actions.list_shortcuts(), 'folder': actions.SHORTCUTS_FOLDER}),
     ('POST', '/api/shortcuts/run'): ('shortcuts', lambda app, q, b: {'name': actions.run_shortcut(b.get('id'))}),
     ('GET', '/api/clipboard'): ('clipboard', lambda app, q, b: actions.clipboard_text()),
+    ('GET', '/api/video'): ('video', None),  # streamed, so Handler._video answers it
+    ('GET', '/api/video/problem'): ('video', lambda app, q, b: video.problem(q.get('url', ''))),
     ('POST', '/api/power'): ('power', power),
     ('POST', '/api/open'): ('open', open_target),
     ('GET', '/api/data'): ('notes', get_data),
@@ -300,6 +304,8 @@ class Handler(BaseHTTPRequestHandler):
         permission, handler = route
         if permission and not app.config['permissions'].get(permission):
             return self._send_json(403, {'error': 'Permission "%s" is off in config.json' % permission})
+        if handler is None:
+            return self._video(app, query.get('url', ''))
 
         try:
             body = self._read_body() if method == 'POST' else None
@@ -338,6 +344,39 @@ class Handler(BaseHTTPRequestHandler):
             pass
         finally:
             app.hub.unsubscribe(q)
+
+    def _video(self, app, link):
+        """A video link fetched by the Mac: HLS playlists come back pointing here, anything else streams through."""
+        try:
+            upstream = video.open_link(link, self.headers.get('Range'))
+        except urllib.error.HTTPError as e:
+            e.close()
+            return self._send_json(e.code, {'error': str(e)})
+        except ValueError as e:
+            return self._send_json(400, {'error': str(e)})
+        except OSError as e:
+            return self._send_json(502, {'error': str(e)})
+        with upstream:
+            if video.is_playlist(upstream):
+                def through_mac(url):
+                    return '/api/video?t=%s&url=%s' % (quote(app.config['token'], safe=''), quote(url, safe=''))
+                try:
+                    text = video.rewrite_playlist(video.read_playlist(upstream), upstream.geturl(), through_mac)
+                except (OSError, ValueError) as e:
+                    return self._send_json(502, {'error': str(e)})
+                return self._send(200, 'application/vnd.apple.mpegurl', text.encode())
+            self.send_response(upstream.status)
+            for name in video.PASSED_HEADERS:
+                if upstream.headers.get(name):
+                    self.send_header(name, upstream.headers[name])
+            if not upstream.headers.get('Content-Length'):
+                self.close_connection = True  # the end of the body is where the connection closes
+                self.send_header('Connection', 'close')
+            self.end_headers()
+            try:
+                shutil.copyfileobj(upstream, self.wfile, 64 * 1024)
+            except OSError:  # the iPad stopped reading, or the upstream stalled
+                self.close_connection = True
 
     def _read_body(self):
         length = int(self.headers.get('Content-Length') or 0)
