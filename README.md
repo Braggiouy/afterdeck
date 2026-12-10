@@ -179,6 +179,10 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
   segments (iOS 10+), HEVC (iOS 11+) or DRM-protected video. When a link fails, the widget says which of these it is.
 - The Mac fetches the video and passes it on, because iOS 9 can't verify the certificates of many sites today (Let's
   Encrypt among them). A link on your local network, such as a NAS, works too.
+- A stream only available in another country plays when the Mac is connected to a VPN there (Surfshark, NordVPN…):
+  the Mac fetches it, so the iPad needs nothing. The iPad itself stays on your normal connection; only what the Mac
+  fetches for it goes through the VPN. If the iPad then shows *Mac unreachable*, allow local network (LAN) access in
+  the VPN app, which a kill switch can block.
 - On a live stream, **Live** is red at the live edge. After seeking back or pausing it turns grey and shows how far behind
   you are; tap it to catch up.
 - Sound follows the iPad's volume buttons and side switch: iOS doesn't let a web page set the volume, and iOS 9 doesn't

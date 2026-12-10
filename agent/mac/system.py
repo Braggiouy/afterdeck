@@ -80,22 +80,30 @@ def open_whatsapp(digits=None):
 # Since macOS 14 the Wi-Fi name needs Location Services, so a network is identified by its router's hardware (MAC)
 # address instead, as macOS itself does. It needs no permission and works over Ethernet too.
 SERVICE = re.compile(r'PrimaryService : ([\w-]+)')
+SERVICE_KEY = re.compile(r'= (State:/Network/Service/[\w-]+/IPv4)')
 ROUTER_MAC = re.compile(r'ARPResolvedHardwareAddress : ([0-9a-f:]{11,17})', re.I)
 
 
-def _scutil(key):
+def _scutil(command):
     # The `arp` command shows nothing to Python without Local Network permission; the system configuration store does.
-    return run(['scutil'], input='show %s\n' % key)
+    return run(['scutil'], input=command + '\n')
 
 
 def router_address():
-    """The primary network's router MAC address, e.g. '12:34:56:78:9a:bc', or None when offline."""
+    """The primary network's router MAC address, e.g. '12:34:56:78:9a:bc', or None when offline. A VPN becomes the
+    primary network but has no router, so then it's the router of the Wi-Fi or Ethernet connection under it."""
     try:
-        service = SERVICE.search(_scutil('State:/Network/Global/IPv4'))
-        found = service and ROUTER_MAC.search(_scutil('State:/Network/Service/%s/IPv4' % service.group(1)))
+        primary = SERVICE.search(_scutil('show State:/Network/Global/IPv4'))
+        if not primary:
+            return None
+        services = SERVICE_KEY.findall(_scutil('list State:/Network/Service/[^/]+/IPv4'))
+        for key in ['State:/Network/Service/%s/IPv4' % primary.group(1)] + services:
+            found = ROUTER_MAC.search(_scutil('show ' + key))
+            if found:
+                return found.group(1).lower()
     except CommandError:
-        return None
-    return found.group(1).lower() if found else None
+        pass
+    return None
 
 
 def local_name():
