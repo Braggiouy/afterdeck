@@ -660,6 +660,24 @@
 
   LD.widgets = {};
   LD.widgetTypes = [];
+  var dimListeners = [];
+  LD.dimmed = false;
+
+  /** Calls fn(dimmed) whenever the screen dims or wakes. Returns an unsubscribe function. */
+  LD.onDim = function (fn) {
+    dimListeners.push(fn);
+    return function () {
+      var i = dimListeners.indexOf(fn);
+      if (i >= 0) { dimListeners.splice(i, 1); }
+    };
+  };
+
+  LD.setDimmed = function (dim) {
+    if (dim === LD.dimmed) { return; }
+    LD.dimmed = dim;
+    LD.each(dimListeners.slice(), function (fn) { fn(dim); });
+  };
+
   LD.registerWidget = function (manifest) {
     LD.widgets[manifest.type] = manifest;
     LD.widgetTypes.push(manifest.type);

@@ -310,6 +310,10 @@ input, textarea, select {
 /* WebKit drops the rounded clip while a child animates on its own layer (the blurred art fade); a mask keeps it. */
 .clip { -webkit-mask-image: -webkit-radial-gradient(white, black); }
 
+/* YouTube fills its box edge to edge; black shows while the player loads. */
+.widget-body.yt { padding: 0; background: #000 !important; }
+.yt-frame { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+
 .widget-title { margin-bottom: 10px; font-size: 15px; font-weight: 600; color: rgba(235, 235, 245, 0.6); }
 .widget-msg { padding: 6px 0; font-size: 15px; color: rgba(235, 235, 245, 0.6); }
 

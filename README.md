@@ -54,6 +54,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Launcher** | Open apps and sites, shown with their real icons |
 | **Running Apps** | Every open app, with force quit |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
+| **YouTube** | A video or playlist in YouTube's own player, any size up to a full page; silent and looping by default, paused when the screen dims. Played on the iPad itself; iOS 9 needs a tap to start it |
 
 ## 🚀 Quick start
 
