@@ -4,8 +4,9 @@ import time
 import unittest
 from unittest import mock
 
-from agent import actions, events, github, icons
-from agent.macos import CommandError
+from agent import actions, events, github, host, icons
+from agent.errors import CommandError
+from agent.mac import apps, meetings, music
 from agent.live import Hub
 
 
@@ -15,18 +16,18 @@ class MusicTest(unittest.TestCase):
             'Spotify': 'paused\tA\tB\tC\thttps://art\t50\t200000\t10,5',
             'Music': 'playing\tSong\tArtist\tAlbum\tABC123\t70\t180.5\t42.25',
         }
-        with mock.patch.object(actions, '_installed', return_value=True), \
-                mock.patch.object(actions, 'osascript', side_effect=lambda s: replies['Music' if '"Music"' in s else 'Spotify']):
-            status = actions.music_status()
+        with mock.patch.object(music, '_installed', return_value=True), \
+                mock.patch.object(music, 'osascript', side_effect=lambda s: replies['Music' if '"Music"' in s else 'Spotify']):
+            status = music.status()
         self.assertEqual(status['player'], 'Music')
         self.assertEqual(status['duration'], 180.5)
         self.assertEqual(status['position'], 42.25)
 
     def test_spotify_duration_is_milliseconds(self):
         replies = {'Spotify': 'playing\tA\tB\tC\thttps://art\t50\t200000\t10,5', 'Music': 'closed'}
-        with mock.patch.object(actions, '_installed', return_value=True), \
-                mock.patch.object(actions, 'osascript', side_effect=lambda s: replies['Music' if '"Music"' in s else 'Spotify']):
-            status = actions.music_status()
+        with mock.patch.object(music, '_installed', return_value=True), \
+                mock.patch.object(music, 'osascript', side_effect=lambda s: replies['Music' if '"Music"' in s else 'Spotify']):
+            status = music.status()
         self.assertEqual(status['player'], 'Spotify')
         self.assertEqual(status['duration'], 200.0)
         self.assertEqual(status['position'], 10.5)
@@ -40,7 +41,7 @@ class IconTest(unittest.TestCase):
     def test_app_names_cannot_be_paths(self):
         for name in ('../etc', '/Applications/Safari', '.hidden', ''):
             with self.assertRaises(actions.ActionError):
-                icons.find_app(name)
+                apps.find_app(name)
 
     def test_icons_are_only_fetched_from_public_addresses(self):
         for url in ('http://127.0.0.1:8765/', 'http://localhost:5000/x', 'http://[::1]/', 'http://[::ffff:127.0.0.1]/',
@@ -82,7 +83,7 @@ class EventsTest(unittest.TestCase):
         ]
         raw[0].update(location='', url='', notes='', key='K0')
         events._cache.clear()
-        with mock.patch.object(events, 'run', return_value=json.dumps(raw)):
+        with mock.patch.object(host.calendar, 'events', return_value=raw):
             data = events.get_events(1)
         self.assertEqual([e['title'] for e in data['events']], ['Soon'])
         self.assertRegex(data['events'][0]['from'], r'^\d\d:\d\d$')
@@ -107,8 +108,8 @@ class MeetingKeyTest(unittest.TestCase):
                 return ', '.join(running)
             return tabs if 'count of windows' in script else ''
 
-        with mock.patch.object(actions, 'osascript', side_effect=osascript):
-            return actions.meeting_key(kind), calls[-1][1]
+        with mock.patch.object(meetings, 'osascript', side_effect=osascript):
+            return meetings.press(kind), calls[-1][1]
 
     def test_new_teams_is_found_by_bundle_id(self):
         self.assertEqual(self.press('camera', ['com.apple.finder', 'com.microsoft.teams2']), ('Teams', ('com.microsoft.teams2', 'o', 'shift')))
@@ -132,16 +133,16 @@ class MeetingKeyTest(unittest.TestCase):
 
 class ClipboardTest(unittest.TestCase):
     def test_text_is_returned_and_anything_else_is_explained(self):
-        with mock.patch.object(actions, 'osascript', return_value='https://example.com/live.m3u8'):
+        with mock.patch.object(host.system, 'clipboard_text', return_value='https://example.com/live.m3u8'):
             self.assertEqual(actions.clipboard_text(), {'text': 'https://example.com/live.m3u8'})
         for reply in (CommandError("Can't make picture into type text"), '', 'x' * (actions.MAX_CLIPBOARD + 1)):
-            with mock.patch.object(actions, 'osascript', side_effect=[reply]), self.assertRaises(actions.ActionError):
+            with mock.patch.object(host.system, 'clipboard_text', side_effect=[reply]), self.assertRaises(actions.ActionError):
                 actions.clipboard_text()
 
 
 class IdleTest(unittest.TestCase):
     def test_idle_minutes_from_ioreg(self):
-        from agent.macos import parse_idle_minutes
+        from agent.mac.stats import parse_idle_minutes
         self.assertEqual(parse_idle_minutes('  | |   "HIDIdleTime" = 5365174125\n'), 0)
         self.assertEqual(parse_idle_minutes('"HIDIdleTime" = 600000000000'), 10)
         with self.assertRaises(ValueError):

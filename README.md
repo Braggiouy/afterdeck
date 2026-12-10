@@ -298,6 +298,7 @@ npm run check    # both
 
 ```
 agent/        the Mac agent: server.py (routes, HTTPS, live events), actions.py, events.py, notifications.py, tls.py…
+agent/mac/    everything that talks to macOS (AppleScript, JXA, pmset…), reached only through agent/host.py
 web/          what the iPad loads: index.html, setup.html, css/, js/core.js (UI kit), js/app.js, js/widgets/,
               js/i18n.js and js/i18n/es.js (translations)
 tests/        python3 -m unittest

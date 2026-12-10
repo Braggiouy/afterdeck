@@ -1,0 +1,142 @@
+"""The Mac itself: sound, clipboard, power, opening links and apps, its network and name, and starting at login."""
+import os
+import plistlib
+import re
+import subprocess
+import sys
+
+from ..errors import CommandError
+from ..process import run
+from .script import osascript
+
+# --- Sound -----------------------------------------------------------------
+
+def get_volume():
+    out = osascript('set v to get volume settings\n'
+                    'return (output volume of v as string) & tab & (output muted of v as string) & tab & (input volume of v as string)')
+    level, muted, mic = (out.split('\t') + ['', ''])[:3]
+    return {'level': int(level) if level.isdigit() else None, 'muted': muted == 'true',
+            'mic': int(mic) if mic.isdigit() else None, 'micMuted': mic == '0'}
+
+
+def set_volume(level=None, muted=None):
+    if level is not None:
+        osascript('set volume output volume %d' % level)
+    if muted is not None:
+        osascript('set volume output muted %s' % ('true' if muted else 'false'))
+
+
+_mic = {'level': 75}
+
+
+def set_mic(muted):
+    """Mutes every app's microphone by setting the input volume to 0, and restores the old level after."""
+    current = get_volume()['mic']
+    if muted:
+        if current:
+            _mic['level'] = current
+        osascript('set volume input volume 0')
+    else:
+        osascript('set volume input volume %d' % (_mic['level'] or 75))
+
+
+def clipboard_text():
+    """The clipboard as text; CommandError when it holds no text (an image or a file, say)."""
+    return osascript('get the clipboard as text')
+
+
+# --- Power -----------------------------------------------------------------
+
+def lock_screen():
+    # Needs Accessibility permission for the app running the agent (e.g. Terminal).
+    osascript('tell application "System Events" to keystroke "q" using {control down, command down}')
+
+
+def display_sleep():
+    run(['pmset', 'displaysleepnow'])
+
+
+def system_sleep():
+    run(['pmset', 'sleepnow'])
+
+
+# --- Opening links and apps (already checked by the caller) ----------------
+
+def open_url(url):
+    run(['open', url])
+
+
+def open_app(name):
+    run(['open', '-a', name])
+
+
+def open_whatsapp(digits=None):
+    """Bring WhatsApp forward, or open the chat with a phone number given as digits with its country code."""
+    run(['open', 'whatsapp://send?phone=' + digits] if digits else ['open', '-b', 'net.whatsapp.WhatsApp'])
+
+
+# --- Network and name ------------------------------------------------------
+
+# Since macOS 14 the Wi-Fi name needs Location Services, so a network is identified by its router's hardware (MAC)
+# address instead, as macOS itself does. It needs no permission and works over Ethernet too.
+SERVICE = re.compile(r'PrimaryService : ([\w-]+)')
+ROUTER_MAC = re.compile(r'ARPResolvedHardwareAddress : ([0-9a-f:]{11,17})', re.I)
+
+
+def _scutil(key):
+    # The `arp` command shows nothing to Python without Local Network permission; the system configuration store does.
+    return run(['scutil'], input='show %s\n' % key)
+
+
+def router_address():
+    """The primary network's router MAC address, e.g. '12:34:56:78:9a:bc', or None when offline."""
+    try:
+        service = SERVICE.search(_scutil('State:/Network/Global/IPv4'))
+        found = service and ROUTER_MAC.search(_scutil('State:/Network/Service/%s/IPv4' % service.group(1)))
+    except CommandError:
+        return None
+    return found.group(1).lower() if found else None
+
+
+def local_name():
+    """The Mac's .local name: keeps working when the router hands out a new IP."""
+    try:
+        return run(['scutil', '--get', 'LocalHostName']).strip() + '.local'
+    except CommandError:
+        return None
+
+
+# --- Starting at login -----------------------------------------------------
+
+LABEL = 'com.afterdeck.agent'
+PLIST = os.path.expanduser('~/Library/LaunchAgents/%s.plist' % LABEL)
+
+
+def install(home, root):
+    """Start the agent at login (and restart it if it stops) with a launchd LaunchAgent."""
+    log = os.path.join(home, 'agent.log')
+    plist = {
+        'Label': LABEL,
+        'ProgramArguments': [sys.executable, '-m', 'agent'],
+        'WorkingDirectory': root,
+        'EnvironmentVariables': {'AFTERDECK_HOME': home},
+        'RunAtLoad': True,
+        'KeepAlive': True,
+        'StandardOutPath': log,
+        'StandardErrorPath': log,
+    }
+    os.makedirs(os.path.dirname(PLIST), exist_ok=True)
+    with open(PLIST, 'wb') as f:
+        plistlib.dump(plist, f)
+    domain = 'gui/%d' % os.getuid()
+    subprocess.run(['launchctl', 'bootout', domain, PLIST], capture_output=True)
+    subprocess.run(['launchctl', 'bootstrap', domain, PLIST], check=True)
+    print('Installed: the agent now starts at login. Log: %s' % log)
+    print('macOS will ask again for permissions, this time for %s.' % sys.executable)
+
+
+def uninstall():
+    subprocess.run(['launchctl', 'bootout', 'gui/%d' % os.getuid(), PLIST], capture_output=True)
+    if os.path.exists(PLIST):
+        os.remove(PLIST)
+    print('Uninstalled the login agent.')

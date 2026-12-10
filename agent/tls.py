@@ -9,7 +9,7 @@ import shutil
 import ssl
 import tempfile
 
-from .macos import run
+from .process import run
 
 CA_FILE = 'afterdeck-ca.pem'
 CERT_FILE = 'server.pem'

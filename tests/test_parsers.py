@@ -1,6 +1,6 @@
 import unittest
 
-from agent import macos
+from agent.mac import stats
 
 TOP = """Processes: 512 total
 CPU usage: 3.10% user, 5.20% sys, 91.70% idle
@@ -32,22 +32,20 @@ en1        1500  <Link#7>                           10     0       1000       20
 
 class ParserTests(unittest.TestCase):
     def test_top_uses_last_sample(self):
-        self.assertEqual(macos.parse_top_cpu(TOP), 20.0)
-        self.assertIsNone(macos.parse_top_cpu('nothing'))
+        self.assertEqual(stats.parse_top_cpu(TOP), 20.0)
+        self.assertIsNone(stats.parse_top_cpu('nothing'))
 
     def test_vm_stat_counts_active_wired_and_compressed(self):
         total = 16 * 1024 ** 3
-        mem = macos.parse_vm_stat(VM_STAT, total)
-        self.assertEqual(mem['used'], 350000 * 16384)
-        self.assertEqual(mem['percent'], round(350000 * 16384 * 100.0 / total, 1))
+        self.assertEqual(stats.parse_vm_stat(VM_STAT), 350000 * 16384)
 
     def test_pmset(self):
-        self.assertEqual(macos.parse_pmset(PMSET_BATTERY),
+        self.assertEqual(stats.parse_pmset(PMSET_BATTERY),
                          {'percent': 85, 'state': 'discharging', 'remaining': '3:20'})
-        self.assertIsNone(macos.parse_pmset(PMSET_DESKTOP))
+        self.assertIsNone(stats.parse_pmset(PMSET_DESKTOP))
 
     def test_netstat_sums_physical_interfaces_once(self):
-        self.assertEqual(macos.parse_netstat(NETSTAT), (9001000, 1002000))
+        self.assertEqual(stats.parse_netstat(NETSTAT), (9001000, 1002000))
 
 
 
