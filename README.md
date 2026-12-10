@@ -3,6 +3,7 @@
 [![iPad](https://img.shields.io/badge/iPad-iOS%209.3.5%2B-000000?style=flat-square&logo=apple)](#-which-ipads)
 [![Mac agent](https://img.shields.io/badge/Mac%20agent-Python%203%20stdlib-3776AB?style=flat-square&logo=python&logoColor=white)](#-quick-start)
 [![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen?style=flat-square)](#-built-with)
+[![Checks](https://img.shields.io/github/actions/workflow/status/Braggiouy/afterdeck/ci.yml?branch=main&style=flat-square&label=checks)](https://github.com/Braggiouy/afterdeck/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support%20the%20project-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/braggio)
@@ -30,7 +31,8 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
   switching Focus on until the meeting ends and pausing your music. Plus a big mute button for every app at once.
 - **Control the Mac**: volume, lock, sleep, open apps and sites, force quit, run your Shortcuts (HomeKit scenes included).
 - **Video**: play an MP4 file or a live or on-demand HLS stream in a widget, with a **Live** button to catch up. The Mac
-  fetches it, so links whose certificates iOS 9 can't verify still play.
+  fetches it, so links whose certificates iOS 9 can't verify still play, and with a VPN on the Mac so do streams only
+  available in another country.
 - **Paste from Mac**: copy a link on the Mac and paste it into a widget's settings, instead of typing it on the iPad.
 - **English and Spanish**: switch in **Edit › Settings › General › Language**.
 - **Looks at home on an iPad**: frosted glass, real app icons, light and dark appearance, night dimming and pixel shift for
@@ -57,7 +59,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Mac Controls** | Volume, mute, lock, screen off, sleep |
 | **Launcher** | Open apps and sites, shown with their real icons |
 | **Running Apps** | Every open app, with force quit |
-| **Video** | An MP4 file or an HLS stream (`.m3u8`, live or on demand) from a link, with play, seek, mute and a **Live** button |
+| **Video** | An MP4 file or an HLS stream (`.m3u8`, live or on demand) from a link, with play, seek, a **Live** button and a loading spinner |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
 ## 🚀 Quick start
@@ -256,7 +258,8 @@ python3 -m agent --trust Home
 ```
 
 The agent then listens only on trusted networks, recognised by the router's hardware address. Elsewhere it closes its port
-within 10 seconds, and opens it again when you're back.
+within 10 seconds, and opens it again when you're back. A VPN on the Mac doesn't change this: the network under it is
+still recognised.
 
 If the Mac's name changes, delete `~/.afterdeck/tls`, restart the agent and install the new certificate (remove the old one
 under **Settings › General › Profiles**). To report a vulnerability, see the [Security Policy](SECURITY.md).
