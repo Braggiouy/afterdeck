@@ -92,6 +92,28 @@
   var liveSource = null;
   var liveTopics = '';
   var liveTimer = null;
+  var liveHeard = 0; // when the stream last said anything, pings included
+  var versionListeners = [];
+  // The agent pings every 15 s. Safari on iOS 9 sometimes leaves a stream hanging after Wi-Fi drops or the iPad sleeps,
+  // without an error and without reconnecting, so a stream that says nothing for this long is replaced.
+  var LIVE_SILENCE_MS = 45000;
+
+  function heard() { liveHeard = Date.now(); }
+
+  function restartLive() {
+    if (liveSource) { liveSource.close(); }
+    liveSource = null;
+    liveTopics = '';
+    connectLive();
+  }
+
+  setInterval(function () {
+    if (!liveSource || LD.status === 'unauthorized') { return; }
+    if (liveSource.readyState === 2 || Date.now() - liveHeard > LIVE_SILENCE_MS) { restartLive(); }
+  }, 10000);
+
+  /** Calls fn(version) with the agent's version each time the live stream (re)connects. */
+  LD.onAgentVersion = function (fn) { versionListeners.push(fn); };
 
   function connectLive() {
     liveTimer = null;
@@ -106,10 +128,21 @@
     liveTopics = topics.join(',');
     if (!topics.length) { return; }
     liveSource = new EventSource('/api/events?t=' + encodeURIComponent(LD.token) + '&topics=' + liveTopics);
-    liveSource.onopen = function () { setStatus('online'); };
-    liveSource.onerror = function () { setStatus('offline'); }; // EventSource reconnects by itself
+    heard();
+    liveSource.onopen = function () {
+      heard();
+      setStatus('online');
+    };
+    liveSource.onerror = function () { setStatus('offline'); }; // EventSource reconnects by itself; the watchdog covers when it doesn't
+    liveSource.addEventListener('ping', heard, false);
+    liveSource.addEventListener('hello', function (e) {
+      heard();
+      var version = JSON.parse(e.data).version;
+      LD.each(versionListeners, function (fn) { fn(version); });
+    }, false);
     LD.each(topics, function (topic) {
       liveSource.addEventListener(topic, function (e) {
+        heard();
         liveLast[topic] = JSON.parse(e.data);
         LD.each((liveHandlers[topic] || []).slice(), function (fn) { fn(liveLast[topic]); });
       }, false);
@@ -517,6 +550,12 @@
     });
   };
 
+  // The agent's own alerts arrive as English text plus placeholders (n.i18n), so they show in the iPad's language.
+  function localized(n, field) {
+    var source = n.i18n && n.i18n[field];
+    return source ? LD.t(source[0], source[1]) : n[field];
+  }
+
   LD.notificationCard = function (n, onDismiss) {
     var card = LD.el('div', 'notif row');
     var icon = LD.el('div', 'notif-icon row center');
@@ -524,11 +563,11 @@
     var meta = LD.el('div', 'row between notif-meta');
     icon.appendChild(LD.icon('bell', 18));
     LD.realIcon(icon, { app: n.app });
-    meta.appendChild(LD.el('span', 'ellipsis', n.app.toUpperCase()));
+    meta.appendChild(LD.el('span', 'ellipsis', LD.t(n.app).toUpperCase()));
     meta.appendChild(LD.el('span', null, n.time));
     text.appendChild(meta);
-    text.appendChild(LD.el('div', 'notif-title ellipsis', n.title));
-    if (n.body) { text.appendChild(LD.el('div', 'notif-body', n.body)); }
+    text.appendChild(LD.el('div', 'notif-title ellipsis', localized(n, 'title')));
+    if (n.body) { text.appendChild(LD.el('div', 'notif-body', localized(n, 'body'))); }
     if (n.event) {
       text.appendChild(LD.el('div', 'notif-join', LD.t('Tap to join')));
       LD.onTap(card, function () { LD.joinMeeting(n.event); });

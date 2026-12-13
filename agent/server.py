@@ -27,6 +27,7 @@ MAX_DATA_KEYS = 200  # saved widget lists, so data.json can't grow without bound
 MAX_DATA_BYTES = 4 * 1024 * 1024  # all of them together: each save may be up to MAX_BODY
 REQUEST_TIMEOUT = 20  # seconds a connection may sit without sending, so idle sockets cannot pile up
 MAX_CONNECTIONS = 64
+PING_SECONDS = 15  # the iPad reconnects when it hears nothing for a few of these
 MAX_PER_CLIENT = 12  # Safari opens at most 6 per host; the rest is headroom for a second device
 DATA_ID = re.compile(r'^[\w-]{1,64}$')
 CONTENT_TYPES = {
@@ -53,7 +54,7 @@ class App:
         self.paused = False  # set while the Mac is on an untrusted network
         self.icons = IconCache(store.base_dir)
         self.hub = Hub()
-        self.notifications = Notifications(self.hub, config, stats)
+        self.notifications = Notifications(self.hub, config, stats, store)
         self.hub.add('music', host.music.status, lambda d: 2 if d.get('state') == 'playing' else 5)
         self.hub.add('audio', host.system.get_volume, 2)
         self.hub.add('stats', stats.get, 2)
@@ -335,13 +336,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         q = app.hub.subscribe(topics)
         try:
-            self.wfile.write(b'retry: 3000\n\n')
+            # The version lets the iPad reload itself when the agent was updated and restarted.
+            self.wfile.write(('retry: 3000\n\nevent: hello\ndata: %s\n\n' % json.dumps({'version': __version__})).encode())
             while not app.paused:
                 try:
-                    topic, text = q.get(timeout=15)
+                    topic, text = q.get(timeout=PING_SECONDS)
                     message = 'event: %s\ndata: %s\n\n' % (topic, text)
                 except queue.Empty:
-                    message = ': ping\n\n'  # finds dead connections, and keeps idle ones open
+                    # An event, not a comment: EventSource hides comments, and the iPad's watchdog needs to see it.
+                    message = 'event: ping\ndata: {}\n\n'
                 self.wfile.write(message.encode())
         except OSError:
             pass

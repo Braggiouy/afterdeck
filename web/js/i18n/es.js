@@ -28,6 +28,10 @@ LD.addStrings('es', {
   'Paste from Mac': 'Pegar desde el Mac',
   'No room left on this page': 'No queda espacio en esta página',
   'Off on Mac': 'Desactivado en el Mac',
+  'Desk': 'Escritorio',
+  'Work': 'Trabajo',
+  'Control': 'Control',
+  '{name} Template': 'Plantilla {name}',
   'Widgets': 'Widgets',
   'Add Widget': 'Añadir widget',
 
@@ -74,8 +78,8 @@ LD.addStrings('es', {
   'License': 'Licencia',
   'Source Code': 'Código fuente',
   'Reload Afterdeck': 'Recargar Afterdeck',
-  'Reload picks up a new version after the agent on the Mac is updated and restarted.':
-    'Recargar carga la versión nueva después de actualizar y reiniciar el agente en el Mac.',
+  'Afterdeck reloads by itself when the agent on the Mac is updated and restarted, and once a night while dimmed.':
+    'Afterdeck se recarga solo cuando el agente del Mac se actualiza y se reinicia, y una vez por la noche mientras está atenuado.',
 
   // Meetings and notifications (core)
   'Muted in {app} too': 'Silenciado también en {app}',
@@ -84,6 +88,10 @@ LD.addStrings('es', {
   'Focus on': 'Concentración activada',
   'Music paused': 'Música en pausa',
   'Tap to join': 'Toca para unirte',
+  'Mac battery low': 'Batería del Mac baja',
+  '{percent}% remaining': 'Queda un {percent}%',
+  'Starts at {time}': 'Empieza a las {time}',
+  'Starts at {time} · {location}': 'Empieza a las {time} · {location}',
 
   // Dates and times
   'Sunday': 'Domingo', 'Monday': 'Lunes', 'Tuesday': 'Martes', 'Wednesday': 'Miércoles',

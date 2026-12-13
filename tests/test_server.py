@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from unittest import mock
 
-from agent import __main__ as main, actions, events, host, network, server, tls
+from agent import __main__ as main, __version__, actions, events, host, network, server, tls
 from agent.config import Store, load_config
 from agent.server import App, make_server
 
@@ -159,7 +159,7 @@ class ServerTests(unittest.TestCase):
         with urllib.request.urlopen(req, timeout=5) as resp:
             self.assertEqual(resp.headers['Content-Type'], 'text/event-stream')
             topic = None
-            while len(seen) < 2:
+            while not {'notifications', 'stats'} <= set(seen):
                 line = resp.readline().decode()
                 if line.startswith('event: '):
                     topic = line[7:].strip()
@@ -167,6 +167,7 @@ class ServerTests(unittest.TestCase):
                     seen[topic] = json.loads(line[6:])
         self.assertEqual(seen['notifications']['items'][0]['title'], 'Hello')
         self.assertEqual(seen['stats']['cpu'], 12.5)
+        self.assertEqual(seen['hello'], {'version': __version__})
 
     def test_reminder_ids_are_validated(self):
         status, body = self.request('POST', '/api/reminders', {'action': 'delete', 'id': '" & do shell script "x'})

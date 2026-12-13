@@ -106,6 +106,8 @@ Safari gives web pages no way to keep the screen awake, so this is set on the iP
 2. Optional: **Settings › General › Accessibility › Guided Access** locks the iPad to Afterdeck. Triple-click the Home
    button to start and stop it.
 3. In Afterdeck, **Edit › Settings › Dimming** sets the night dimming hours, which follow the Mac's clock (an old iPad's may be off). The moon button dims straight away, and **Dim When Mac Is Idle** dims after a few minutes away from the Mac (never during a meeting). When dimmed, a tap wakes the screen for 5 minutes.
+4. Afterdeck looks after itself: it reloads when the agent is updated and restarted, once a night while dimmed (old Safari
+   slowly leaks memory on a page that never closes), and reconnects its live updates if they go quiet after Wi-Fi drops.
 
 </details>
 
@@ -128,7 +130,8 @@ The first time a feature needs one, macOS asks the app that runs the agent (Term
 <details>
 <summary><b>Notifications and Focus</b></summary>
 
-Afterdeck shows its own notifications: 5 minutes before each meeting, when the Mac's battery drops to 15%, and anything you send:
+Afterdeck shows its own notifications, in the iPad's language, and keeps them when the agent restarts: 5 minutes before
+each meeting, when the Mac's battery drops to 15%, and anything you send:
 
 ```sh
 python3 -m agent --notify "Build finished" --body "All tests passed"
@@ -147,7 +150,8 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
 <summary><b>Meetings</b></summary>
 
 - **Join** opens the meeting link found in the calendar event (Zoom, Teams, Google Meet or Webex), turns Focus on until the
-  meeting's end time (if Focus is set up and wasn't already on) and pauses the music.
+  meeting's end time (if Focus is set up and wasn't already on; it still turns off if the agent restarts in between, and
+  flipping the Focus switch yourself cancels it) and pauses the music.
 - To join with your microphone or camera off, use the meeting app's own setting, such as Zoom's "Mute my microphone when joining".
 - The meeting reminder notification shows **Tap to join** when the event has a meeting link.
 - The **mute** button sets the Mac's input volume to 0, which silences every app, and restores it when tapped again. If a

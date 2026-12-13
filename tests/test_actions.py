@@ -290,6 +290,72 @@ class WeatherCacheTest(unittest.TestCase):
         self.assertNotIn('town 0', weather._places)
 
 
+    def _store(self):
+        import tempfile
+        from agent.config import Store
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        return Store(tmp.name)
+
+    def test_notifications_survive_a_restart(self):
+        from agent.notifications import Notifications
+
+        store = self._store()
+        config = {'permissions': {'stats': False, 'calendar': False}}
+        Notifications(Hub(), config, None, store).add('Build finished')
+        again = Notifications(Hub(), config, None, store)
+        self.assertEqual([n['title'] for n in again.snapshot()['items']], ['Build finished'])
+        self.assertEqual(again.add('Next')['id'], 2)  # ids keep counting, so the iPad doesn't think it saw it
+
+    def test_battery_alert_is_translatable(self):
+        from agent.notifications import Notifications
+
+        class Stats:
+            def battery(self):
+                return {'percent': 12, 'state': 'discharging'}
+
+        centre = Notifications(Hub(), {'permissions': {'stats': True, 'calendar': False}}, Stats())
+        centre.check()
+        item = centre.snapshot()['items'][0]
+        self.assertEqual(item['body'], '12% remaining')
+        self.assertEqual(item['i18n']['body'], ['{percent}% remaining', {'percent': 12}])
+
+    def test_focus_from_join_is_turned_off_after_a_restart(self):
+        from agent.notifications import Notifications
+
+        store = self._store()
+        config = {'permissions': {'stats': False, 'calendar': False}}
+        with mock.patch.object(host.shortcuts, 'set_focus') as set_focus:
+            centre = Notifications(Hub(), config, None, store)
+            centre.focus_ready = True
+            self.assertTrue(centre.focus_until(time.time() + 3600))
+            centre.focus_timer.cancel()  # the agent stops before the meeting ends
+            self.assertIsNotNone(store.read('notifications.json')['focusEnd'])
+            state = store.read('notifications.json')
+            state['focusEnd'] = time.time() - 1  # ...and starts again after it
+            store.write('notifications.json', state)
+            restarted = Notifications(Hub(), config, None, store)
+            deadline = time.time() + 2
+            while ((restarted.focus or store.read('notifications.json')['focusEnd'] is not None)
+                   and time.time() < deadline):  # the overdue "off" runs on the timer's thread
+                time.sleep(0.01)
+        self.assertEqual(set_focus.call_args_list, [mock.call(True), mock.call(False)])
+        self.assertFalse(restarted.focus)
+        self.assertIsNone(store.read('notifications.json')['focusEnd'])
+
+    def test_flipping_focus_by_hand_cancels_the_pending_off(self):
+        from agent.notifications import Notifications
+
+        with mock.patch.object(host.shortcuts, 'set_focus'):
+            centre = Notifications(Hub(), {'permissions': {}}, None, self._store())
+            centre.focus_ready = True
+            centre.focus_until(time.time() + 3600)
+            centre.set_focus(True)
+        self.assertIsNone(centre.focus_timer)
+        self.assertIsNone(centre.focus_end)
+
+
+
 def _pr(number, state=None, draft=False):
     rollup = {'state': state} if state else None
     return {'number': number, 'title': 'PR %d' % number, 'url': 'https://github.com/o/r/pull/%d' % number,
