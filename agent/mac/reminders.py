@@ -12,8 +12,15 @@ on run argv
     else
       set l to list (item 1 of argv)
     end if
-    set ids to id of (reminders of l whose completed is false)
-    set names to name of (reminders of l whose completed is false)
+    -- Ids and names come from two queries, so a reminder added, ticked or deleted in between would pair them
+    -- wrongly: read the ids again, and start over while they differ.
+    repeat 3 times
+      set ids to id of (reminders of l whose completed is false)
+      set names to name of (reminders of l whose completed is false)
+      if (id of (reminders of l whose completed is false)) is ids and (count of names) is (count of ids) then exit repeat
+      set ids to missing value
+    end repeat
+    if ids is missing value then error "The reminders list kept changing while it was read"
     set out to name of l
     repeat with i from 1 to count of ids
       set out to out & (character id 30) & (item i of ids) & (character id 31) & (item i of names)

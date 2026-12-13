@@ -61,6 +61,12 @@ class RemindersParseTest(unittest.TestCase):
             {'id': 'x-apple-reminder://B2', 'text': 'Call\tMum'},
         ]})
 
+    def test_ids_are_read_again_so_they_pair_with_the_names(self):
+        from agent.mac import reminders
+        script = reminders.LIST_SCRIPT
+        self.assertEqual(script.count('id of (reminders of l whose completed is false)'), 2)
+        self.assertLess(script.index('set names to'), script.rindex('id of (reminders of l whose completed is false)'))
+
     def test_an_empty_list_has_no_items(self):
         from agent.mac import reminders
         self.assertEqual(reminders.parse_list('Groceries'), {'list': 'Groceries', 'items': []})
