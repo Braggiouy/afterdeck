@@ -36,7 +36,6 @@ class ParserTests(unittest.TestCase):
         self.assertIsNone(stats.parse_top_cpu('nothing'))
 
     def test_vm_stat_counts_active_wired_and_compressed(self):
-        total = 16 * 1024 ** 3
         self.assertEqual(stats.parse_vm_stat(VM_STAT), 350000 * 16384)
 
     def test_pmset(self):

@@ -89,6 +89,8 @@ class Notifications:
             except (ActionError, CommandError, ValueError):
                 upcoming = []
             now = time.time()
+            # Forget meetings that started over a day ago, so the set doesn't grow for as long as the agent runs.
+            self.alerted = {k for k in self.alerted if k == 'battery' or k[1] > now - 86400}
             for e in upcoming:
                 key = (e['title'], e['start'])
                 if not e['allDay'] and 0 <= e['start'] - now <= MEETING_LEAD and key not in self.alerted:
