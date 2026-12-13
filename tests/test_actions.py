@@ -6,7 +6,7 @@ from unittest import mock
 
 from agent import actions, events, github, host, icons
 from agent.errors import CommandError
-from agent.mac import apps, meetings, music
+from agent.mac import apps, meetings, music, system
 from agent.live import Hub
 
 
@@ -138,6 +138,30 @@ class ClipboardTest(unittest.TestCase):
         for reply in (CommandError("Can't make picture into type text"), '', 'x' * (actions.MAX_CLIPBOARD + 1)):
             with mock.patch.object(host.system, 'clipboard_text', side_effect=[reply]), self.assertRaises(actions.ActionError):
                 actions.clipboard_text()
+
+
+class RouterAddressTest(unittest.TestCase):
+    WIFI = 'State:/Network/Service/WIFI/IPv4'
+    VPN = 'State:/Network/Service/VPN/IPv4'
+
+    def lookup(self, primary):
+        store = {
+            'show State:/Network/Global/IPv4': '<dictionary> {\n  PrimaryService : %s\n}' % primary if primary else '',
+            'list State:/Network/Service/[^/]+/IPv4': '  subKey [0] = %s\n  subKey [1] = %s' % (self.VPN, self.WIFI),
+            'show ' + self.WIFI: '<dictionary> {\n  ARPResolvedHardwareAddress : 12:34:56:78:9A:BC\n}',
+            'show ' + self.VPN: '<dictionary> {\n  InterfaceName : utun4\n}',
+        }
+        with mock.patch.object(system, '_scutil', side_effect=store.get):
+            return system.router_address()
+
+    def test_primary_network(self):
+        self.assertEqual(self.lookup('WIFI'), '12:34:56:78:9a:bc')
+
+    def test_behind_a_vpn_uses_the_network_under_it(self):
+        self.assertEqual(self.lookup('VPN'), '12:34:56:78:9a:bc')
+
+    def test_offline(self):
+        self.assertIsNone(self.lookup(None))
 
 
 class IdleTest(unittest.TestCase):

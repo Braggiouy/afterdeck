@@ -52,9 +52,15 @@ def problem(url):
     try:
         with open_link(url) as response:
             if not is_playlist(response):
+                kind = response.headers.get('Content-Type', '')
                 head = response.read(1024).lstrip()
-                dash = 'dash' in response.headers.get('Content-Type', '') or head.startswith((b'<?xml', b'<MPD'))
-                return {'problem': 'dash' if dash else None}
+                if 'html' in kind or head[:15].lower().startswith((b'<!doctype html', b'<html')):
+                    return {'problem': 'page'}
+                if 'dash' in kind or head.startswith((b'<?xml', b'<MPD')):
+                    # ContentProtection usually sits in an AdaptationSet, past the first kilobyte
+                    protected = b'<ContentProtection' in head + response.read(MAX_PLAYLIST)
+                    return {'problem': 'dash_drm' if protected else 'dash'}
+                return {'problem': None}
             text = read_playlist(response)
             base = response.geturl()
     except urllib.error.HTTPError as e:

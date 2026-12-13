@@ -20,6 +20,7 @@ It registers a manifest with `LD.registerWidget`:
       { key: 'label', label: 'Label', type: 'text', 'default': 'Uptime' }
       // types: text, number, textarea, checkbox, select (with options: [{ value, label }])
       // paste: true on a text field adds a "Paste from Mac" row that fills it from the Mac's clipboard
+      // footer: 'Text' on any field adds a grey note under it, like the notes in iOS Settings
     ],
     create: function (ctx) {
       // ctx.el: the widget's box (already in the page, so it has a size)
@@ -63,6 +64,6 @@ Rules:
 - Use `LD.icon` rather than Unicode symbols: iOS draws many of them as colour emoji.
 - Write text in English and wrap what's shown in `LD.t('Text')`, with `{name}` placeholders for values:
   `LD.t('Opening {name}', { name: item.label })`. Never wrap user data (titles, names). The manifest's `name` and
-  settings `label`/`placeholder`/option labels are translated for you. Text defined in one place and shown in
+  settings `label`/`placeholder`/`footer`/option labels are translated for you. Text defined in one place and shown in
   another goes in `LD.N('Text')` where it's defined and `LD.t(value)` where it's shown. For dates use `LD.dayName`,
   `LD.monthName` and `LD.longDate`. Add the Spanish to `web/js/i18n/es.js`; `npm run check` fails on any missing.
