@@ -16,7 +16,7 @@ on run argv
     set names to name of (reminders of l whose completed is false)
     set out to name of l
     repeat with i from 1 to count of ids
-      set out to out & linefeed & (item i of ids) & tab & (item i of names)
+      set out to out & (character id 30) & (item i of ids) & (character id 31) & (item i of names)
     end repeat
     return out
   end tell
@@ -42,14 +42,23 @@ DELETE_SCRIPT = 'on run argv\n  tell application "Reminders" to delete reminder 
 REMINDER_ID = re.compile(r'^x-apple-reminder://[\w-]+$')
 
 
-def get_list(name=''):
-    lines = osascript(LIST_SCRIPT, name, timeout=20).split('\n')
+# The list comes back with the ASCII record and unit separators between reminders and their fields, because a
+# reminder's name can hold a line break or a tab, which split one reminder into a broken second one.
+RECORD, UNIT = '\x1e', '\x1f'
+
+
+def parse_list(out):
+    records = out.split(RECORD)
     items = []
-    for line in lines[1:]:
-        rid, _, title = line.partition('\t')
+    for record in records[1:]:
+        rid, _, title = record.partition(UNIT)
         if rid:
             items.append({'id': rid, 'text': title})
-    return {'list': lines[0], 'items': items}
+    return {'list': records[0], 'items': items}
+
+
+def get_list(name=''):
+    return parse_list(osascript(LIST_SCRIPT, name, timeout=20))
 
 
 def _checked_id(rid):

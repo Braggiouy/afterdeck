@@ -51,3 +51,17 @@ class ParserTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RemindersParseTest(unittest.TestCase):
+    def test_line_breaks_and_tabs_stay_inside_one_reminder(self):
+        from agent.mac import reminders
+        out = 'Groceries\x1ex-apple-reminder://A1\x1fMilk\nand eggs\x1ex-apple-reminder://B2\x1fCall\tMum'
+        self.assertEqual(reminders.parse_list(out), {'list': 'Groceries', 'items': [
+            {'id': 'x-apple-reminder://A1', 'text': 'Milk\nand eggs'},
+            {'id': 'x-apple-reminder://B2', 'text': 'Call\tMum'},
+        ]})
+
+    def test_an_empty_list_has_no_items(self):
+        from agent.mac import reminders
+        self.assertEqual(reminders.parse_list('Groceries'), {'list': 'Groceries', 'items': []})
