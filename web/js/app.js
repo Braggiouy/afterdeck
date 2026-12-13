@@ -777,13 +777,14 @@
   function watchNotifications() {
     if (notifOff) { notifOff(); }
     notifOff = null;
-    if (!permissions.notifications || layout.settings.banners === false) { return; }
+    // Subscribed even with banners off: the agent raises meeting, battery and goal alerts only while someone listens.
+    if (!permissions.notifications) { return; }
     notifOff = LD.subscribe('notifications', function (d) {
       if (d.error) { return; }
       var newest = d.items[0];
       var seen = notifSeen;
       notifSeen = newest ? Math.max(newest.id, seen || 0) : (seen || 0);
-      if (seen === null || !newest || newest.id <= seen) { return; }
+      if (layout.settings.banners === false || seen === null || !newest || newest.id <= seen) { return; }
       LD.clear(notifEl);
       var card = LD.notificationCard(newest);
       LD.onTap(card, hideBanner); // the card's own tap (Join) stops the banner's
