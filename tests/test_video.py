@@ -3,12 +3,14 @@ import os
 import re
 import tempfile
 import threading
+import socket
 import unittest
 import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from unittest import mock
 
-from agent import video
+from agent import fetch, video
 from agent.config import Store, load_config
 from agent.server import App, make_server
 from tests.test_server import ROOT, FakeStats
@@ -39,6 +41,12 @@ SITE = {
 
 class Site(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == '/to-the-mac':
+            self.send_response(302)
+            self.send_header('Location', 'http://127.0.0.1:%d/clip.mp4' % self.server.server_address[1])
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
         if self.path not in SITE:
             self.send_error(404)
             return
@@ -80,6 +88,11 @@ class VideoTests(unittest.TestCase):
         cls.site.server_close()
 
     def setUp(self):
+        # The stand-in site runs on 127.0.0.1, which video links can't otherwise reach (see MacItselfTests).
+        if not getattr(self, 'mac_itself', False):
+            patcher = mock.patch.object(video, 'reachable', return_value=True)
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.config = load_config(Store(self.tmp.name))
         with open(os.path.join(ROOT, 'agent', 'templates.json')) as f:
@@ -149,6 +162,44 @@ class VideoTests(unittest.TestCase):
         for path, expected in cases.items():
             self.assertEqual(video.problem(self.origin + path), expected, path)
         self.assertEqual(video.problem('http://127.0.0.1:1/nothing'), {'problem': 'unreachable'})
+
+
+class MacItselfTests(unittest.TestCase):
+    """Video links reach the local network (a NAS), but not services that listen only on the Mac."""
+    mac_itself = True
+    # The same stand-in site and agent as VideoTests, without letting links reach 127.0.0.1.
+    setUpClass = VideoTests.__dict__['setUpClass']
+    tearDownClass = VideoTests.__dict__['tearDownClass']
+    setUp, tearDown, through_mac, fetch = VideoTests.setUp, VideoTests.tearDown, VideoTests.through_mac, VideoTests.fetch
+
+    def test_addresses_of_the_mac_itself_are_refused(self):
+        refused = ('127.0.0.1', '127.8.9.1', '::1', '::ffff:127.0.0.1', '0.0.0.0', '0.1.2.3', '::', '224.0.0.251')
+        allowed = ('192.168.1.20', '10.0.0.5', '172.16.0.9', 'fe80::1', '169.254.10.20', '93.184.216.34', '2606:4700::1')
+        for address in refused:
+            self.assertFalse(video.reachable(fetch._ip((address,))), address)
+        for address in allowed:
+            self.assertTrue(video.reachable(fetch._ip((address,))), address)
+
+    def test_a_link_to_the_mac_is_refused(self):
+        for url in (self.origin + '/clip.mp4', 'http://localhost:%d/clip.mp4' % self.site.server_address[1]):
+            with self.assertRaises(urllib.error.HTTPError, msg=url) as caught:
+                self.through_mac(url)
+            caught.exception.close()
+            self.assertEqual(caught.exception.code, 400)
+        self.assertEqual(video.problem(self.origin + '/clip.mp4'), {'problem': 'mac'})
+
+    def test_a_redirect_to_the_mac_is_refused(self):
+        # The first connection, to the site, is let in; the one its redirect leads to is the Mac's.
+        with mock.patch.object(video, 'reachable', side_effect=[True, False]):
+            with self.assertRaises(fetch.Refused):
+                video.open_link(self.origin + '/to-the-mac')
+
+    def test_the_address_is_checked_when_connecting(self):
+        # A name that pointed somewhere else when the link was saved now resolves to the Mac (DNS rebinding).
+        rebound = [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('127.0.0.1', 80))]
+        with mock.patch.object(fetch.socket, 'getaddrinfo', return_value=rebound):
+            with self.assertRaises(fetch.Refused):
+                video.open_link('http://video.example/clip.mp4')
 
 
 if __name__ == '__main__':

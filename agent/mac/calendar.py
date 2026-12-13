@@ -1,5 +1,6 @@
 """Calendar events from the Mac's Calendar accounts (iCloud, Google, Exchange...) via EventKit."""
 import json
+import platform
 
 from ..errors import ActionError, CommandError
 from .script import jxa
@@ -33,20 +34,37 @@ function run(argv) {
 }
 '''
 
-# Asks macOS for access once; the dialog appears on the Mac.
+# Asks macOS for access once; the dialog appears on the Mac. macOS 14 renamed the request, and macOS 12 and 13
+# only have the old one, so without it they never show the dialog.
 REQUEST_SCRIPT = '''
 ObjC.import('EventKit');
 ObjC.import('AppKit');
 function run() {
   var store = $.EKEventStore.alloc.init;
   var done = false;
-  store.requestFullAccessToEventsWithCompletion(function () { done = true; });
+  var finished = function () { done = true; };
+  if (store.respondsToSelector('requestFullAccessToEventsWithCompletion:')) {
+    store.requestFullAccessToEventsWithCompletion(finished);
+  } else {
+    store.requestAccessToEntityTypeCompletion($.EKEntityTypeEvent, finished);
+  }
   var until = $.NSDate.dateWithTimeIntervalSinceNow(60);
   while (!done && $.NSDate.date.compare(until) < 0) {
     $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.2));
   }
 }
 '''
+
+
+def privacy_pane():
+    """Where to allow calendar access: macOS 13 renamed System Preferences, and its privacy section with it."""
+    try:
+        major = int(platform.mac_ver()[0].split('.')[0])
+    except ValueError:
+        major = 0
+    if major and major < 13:
+        return 'System Preferences > Security & Privacy > Privacy > Calendars'
+    return 'System Settings > Privacy & Security > Calendars'
 
 
 def events(days):
@@ -58,5 +76,5 @@ def events(days):
             jxa(REQUEST_SCRIPT, timeout=70)
         except CommandError:
             pass
-        raise ActionError('Allow calendar access on the Mac: System Settings > Privacy & Security > Calendars')
+        raise ActionError('Allow calendar access on the Mac: %s' % privacy_pane())
     return json.loads(out)

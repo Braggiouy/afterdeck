@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, events, github, host, tls, video, weather
+from . import __version__, actions, events, football, github, host, tls, video, weather
 from .icons import IconCache
 from .live import Hub
 from .notifications import Notifications
@@ -24,8 +24,10 @@ from .errors import ActionError, CommandError
 
 MAX_BODY = 1024 * 1024
 MAX_DATA_KEYS = 200  # saved widget lists, so data.json can't grow without bound
+MAX_DATA_BYTES = 4 * 1024 * 1024  # all of them together: each save may be up to MAX_BODY
 REQUEST_TIMEOUT = 20  # seconds a connection may sit without sending, so idle sockets cannot pile up
 MAX_CONNECTIONS = 64
+PING_SECONDS = 15  # the iPad reconnects when it hears nothing for a few of these
 MAX_PER_CLIENT = 12  # Safari opens at most 6 per host; the rest is headroom for a second device
 DATA_ID = re.compile(r'^[\w-]{1,64}$')
 CONTENT_TYPES = {
@@ -52,12 +54,24 @@ class App:
         self.paused = False  # set while the Mac is on an untrusted network
         self.icons = IconCache(store.base_dir)
         self.hub = Hub()
-        self.notifications = Notifications(self.hub, config, stats)
+        self.notifications = Notifications(self.hub, config, stats, store)
         self.hub.add('music', host.music.status, lambda d: 2 if d.get('state') == 'playing' else 5)
         self.hub.add('audio', host.system.get_volume, 2)
         self.hub.add('stats', stats.get, 2)
         self.hub.add('notifications', self.notifications.check, 30)
         self.hub.add('idle', lambda: {'minutes': host.stats.idle_minutes()}, 15)
+        self.football = football.Watcher()
+        self.notifications.watchers.append(self.watch_football)
+
+    def watch_football(self):
+        """Goal alerts for the teams followed in Football widgets."""
+        if not (self.config['permissions'].get('football') and self.config['permissions'].get('notifications')):
+            return
+
+        def notify(title, body):
+            self.notifications.add(football.fill(*title), football.fill(*body), 'Football', None, {'title': title, 'body': body})
+
+        self.football.check(self.store.read('layout.json'), notify)
 
     def layout(self):
         layout = self.store.read('layout.json')
@@ -68,14 +82,16 @@ class App:
 
 
 def default_layout(templates):
+    """The first layout: a page for each template, except the extras offered only under Add Page."""
     pages = []
     count = 0
-    for i, template in enumerate(templates, 1):
+    for i, template in enumerate((t for t in templates if not t.get('extra')), 1):
         widgets = []
         for w in template['widgets']:
             count += 1
             widgets.append(dict(w, id='w%d' % count, settings=dict(w.get('settings', {}))))
-        pages.append({'id': 'p%d' % i, 'name': template['name'], 'widgets': widgets})
+        # 'template' lets the iPad show the page's name in its own language until it is renamed.
+        pages.append({'id': 'p%d' % i, 'name': template['name'], 'template': template['name'], 'widgets': widgets})
     return {'version': 1, 'settings': {}, 'pages': pages}
 
 
@@ -146,6 +162,8 @@ def set_data(app, query, body):
         if wid not in data and len(data) >= MAX_DATA_KEYS:
             raise ActionError('Too many saved lists')
         data[wid] = body.get('value')
+        if len(json.dumps(data)) > MAX_DATA_BYTES:
+            raise ActionError('Saved lists are full: remove some items')
         app.store.write('data.json', data)
     return {'ok': True}
 
@@ -214,6 +232,11 @@ def join_meeting(app, query, body):
     return result
 
 
+def football_logo(app, query, body):
+    data = football.logo(app.store.base_dir, query.get('url'))
+    return Raw(data, actions.image_type(data) or 'image/png')
+
+
 def icon(app, query, body):
     return Raw(*app.icons.get(app=query.get('app'), url=query.get('url')))
 
@@ -257,6 +280,11 @@ ROUTES = {
     ('GET', '/api/clipboard'): ('clipboard', lambda app, q, b: actions.clipboard_text()),
     ('GET', '/api/video'): ('video', None),  # streamed, so Handler._video answers it
     ('GET', '/api/video/problem'): ('video', lambda app, q, b: video.problem(q.get('url', ''))),
+    ('GET', '/api/football/scores'): ('football', lambda app, q, b: football.scores(q.get('league'), q.get('team'))),
+    ('GET', '/api/football/table'): ('football', lambda app, q, b: football.table(q.get('league'), q.get('team'))),
+    ('GET', '/api/football/team'): ('football', lambda app, q, b: football.team(q.get('league'), q.get('team'))),
+    ('GET', '/api/football/match'): ('football', lambda app, q, b: football.match_detail(q.get('league'), q.get('id'))),
+    ('GET', '/api/football/logo'): ('football', football_logo),
     ('POST', '/api/power'): ('power', power),
     ('POST', '/api/open'): ('open', open_target),
     ('GET', '/api/data'): ('notes', get_data),
@@ -333,13 +361,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         q = app.hub.subscribe(topics)
         try:
-            self.wfile.write(b'retry: 3000\n\n')
+            # The version lets the iPad reload itself when the agent was updated and restarted.
+            self.wfile.write(('retry: 3000\n\nevent: hello\ndata: %s\n\n' % json.dumps({'version': __version__})).encode())
             while not app.paused:
                 try:
-                    topic, text = q.get(timeout=15)
+                    topic, text = q.get(timeout=PING_SECONDS)
                     message = 'event: %s\ndata: %s\n\n' % (topic, text)
                 except queue.Empty:
-                    message = ': ping\n\n'  # finds dead connections, and keeps idle ones open
+                    # An event, not a comment: EventSource hides comments, and the iPad's watchdog needs to see it.
+                    message = 'event: ping\ndata: {}\n\n'
                 self.wfile.write(message.encode())
         except OSError:
             pass

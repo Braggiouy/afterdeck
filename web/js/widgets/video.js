@@ -14,6 +14,7 @@
   var PROBLEMS = {
     http: LD.N('Its server answered with error {status}.'),
     unreachable: LD.N('Your Mac couldn\'t reach this link.'),
+    mac: LD.N('It points at your Mac itself, which the widget doesn\'t play from. A link on your network, such as a NAS, works.'),
     dash: LD.N('It\'s a DASH (.mpd) link: this iPad plays MP4 files and HLS streams (.m3u8).'),
     dash_drm: LD.N('It\'s a protected (DRM) DASH stream, which no web page on this iPad can play.'),
     page: LD.N('It\'s a web page, not a video: use a link to an .mp4 file or an .m3u8 stream.'),

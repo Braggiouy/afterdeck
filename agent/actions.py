@@ -66,7 +66,7 @@ def clipboard_text():
 # --- Apps and URLs ---------------------------------------------------------
 
 def open_url(url):
-    if not isinstance(url, str) or not re.match(r'^https?://\S+$', url):
+    if not isinstance(url, str) or not re.fullmatch(r'https?://\S+', url):  # $ would let a trailing newline through
         raise ActionError('Only http(s) URLs can be opened')
     host.system.open_url(url)
 

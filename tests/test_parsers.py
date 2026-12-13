@@ -36,7 +36,6 @@ class ParserTests(unittest.TestCase):
         self.assertIsNone(stats.parse_top_cpu('nothing'))
 
     def test_vm_stat_counts_active_wired_and_compressed(self):
-        total = 16 * 1024 ** 3
         self.assertEqual(stats.parse_vm_stat(VM_STAT), 350000 * 16384)
 
     def test_pmset(self):
@@ -51,3 +50,23 @@ class ParserTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RemindersParseTest(unittest.TestCase):
+    def test_line_breaks_and_tabs_stay_inside_one_reminder(self):
+        from agent.mac import reminders
+        out = 'Groceries\x1ex-apple-reminder://A1\x1fMilk\nand eggs\x1ex-apple-reminder://B2\x1fCall\tMum'
+        self.assertEqual(reminders.parse_list(out), {'list': 'Groceries', 'items': [
+            {'id': 'x-apple-reminder://A1', 'text': 'Milk\nand eggs'},
+            {'id': 'x-apple-reminder://B2', 'text': 'Call\tMum'},
+        ]})
+
+    def test_ids_are_read_again_so_they_pair_with_the_names(self):
+        from agent.mac import reminders
+        script = reminders.LIST_SCRIPT
+        self.assertEqual(script.count('id of (reminders of l whose completed is false)'), 2)
+        self.assertLess(script.index('set names to'), script.rindex('id of (reminders of l whose completed is false)'))
+
+    def test_an_empty_list_has_no_items(self):
+        from agent.mac import reminders
+        self.assertEqual(reminders.parse_list('Groceries'), {'list': 'Groceries', 'items': []})

@@ -5,10 +5,21 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from . import fetch
+
 TIMEOUT = 20
 MAX_PLAYLIST = 2 * 1024 * 1024
 PASSED_HEADERS = ('Content-Type', 'Content-Length', 'Content-Range', 'Accept-Ranges')
 URI_ATTRIBUTE = re.compile(r'URI="([^"]+)"')
+
+
+def reachable(ip):
+    """Anywhere but the Mac itself. Links on the local network, such as a NAS, play, but a link can't reach services that
+    listen only on the Mac (127.0.0.1, 0.0.0.0, ::1), where the iPad itself could never get."""
+    return not (ip.is_loopback or ip.is_unspecified or ip.is_multicast or (ip.version == 4 and ip.packed[0] == 0))
+
+
+_opener = fetch.opener(lambda ip: reachable(ip), 'Links to the Mac itself don\'t play')
 
 
 def open_link(url, byte_range=None):
@@ -18,7 +29,7 @@ def open_link(url, byte_range=None):
     headers = {'User-Agent': 'Mozilla/5.0 Afterdeck'}
     if byte_range:
         headers['Range'] = byte_range
-    return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=TIMEOUT)
+    return _opener.open(urllib.request.Request(url, headers=headers), timeout=TIMEOUT)
 
 
 def is_playlist(response):
@@ -66,6 +77,8 @@ def problem(url):
     except urllib.error.HTTPError as e:
         e.close()
         return {'problem': 'http', 'status': e.code}
+    except fetch.Refused:
+        return {'problem': 'mac'}
     except (OSError, ValueError):
         return {'problem': 'unreachable'}
     if re.search(r'CODECS="[^"]*\b(?:hvc1|hev1|dvh1|dvhe)', text):
@@ -75,6 +88,8 @@ def problem(url):
         try:
             with open_link(urllib.parse.urljoin(base, variant.strip())) as response:
                 text = read_playlist(response)
+        except fetch.Refused:
+            return {'problem': 'mac'}
         except (OSError, ValueError):
             return {'problem': None}
     if re.search(r'#EXT-X-KEY:.*METHOD=SAMPLE-AES', text):

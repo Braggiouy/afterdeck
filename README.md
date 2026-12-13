@@ -26,7 +26,8 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 ## ✨ Features
 
 - **Pages you design on the iPad**: add, move, resize and configure widgets in a home-screen-style edit mode. Starts with
-  three pages: **Desk**, **Work** and **Control**.
+  four pages: **Desk**, **Work**, **Control** and **Football**, and **Edit › Pages › Add Page** also offers **Dev** and
+  **Media**. Page names follow the iPad's language until you rename them.
 - **Live**: music, volume, microphone, stats and notifications update the moment they change on the Mac.
 - **Meetings**: a countdown to your next meeting that turns into **Join**, opening Zoom, Teams, Meet or Webex on the Mac,
   switching Focus on until the meeting ends and pausing your music. Plus a big mute button for every app at once.
@@ -61,6 +62,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Launcher** | Open apps and sites, shown with their real icons |
 | **Running Apps** | Every open app, with force quit |
 | **Video** | An MP4 file or an HLS stream (`.m3u8`, live or on demand) from a link, with play, seek, a **Live** button and a loading spinner |
+| **Football** | Live scores, fixtures and results for a competition, your team's next match and form, and the table. Tap a match for goals, cards, statistics and lineups. Goal alerts for your team |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
 ## 🚀 Quick start
@@ -132,6 +134,8 @@ Safari gives web pages no way to keep the screen awake, so this is set on the iP
 2. Optional: **Settings › General › Accessibility › Guided Access** locks the iPad to Afterdeck. Triple-click the Home
    button to start and stop it.
 3. In Afterdeck, **Edit › Settings › Dimming** sets the night dimming hours, which follow the Mac's clock (an old iPad's may be off). The moon button dims straight away, and **Dim When Mac Is Idle** dims after a few minutes away from the Mac (never during a meeting). When dimmed, a tap wakes the screen for 5 minutes.
+4. Afterdeck looks after itself: it reloads when the agent is updated and restarted, once a night while dimmed (old Safari
+   slowly leaks memory on a page that never closes), and reconnects its live updates if they go quiet after Wi-Fi drops.
 
 </details>
 
@@ -154,7 +158,8 @@ The first time a feature needs one, macOS asks the app that runs the agent (Term
 <details>
 <summary><b>Notifications and Focus</b></summary>
 
-Afterdeck shows its own notifications: 5 minutes before each meeting, when the Mac's battery drops to 15%, and anything you send:
+Afterdeck shows its own notifications, in the iPad's language, and keeps them when the agent restarts: 5 minutes before
+each meeting, when the Mac's battery drops to 15%, and anything you send:
 
 ```sh
 python3 -m agent --notify "Build finished" --body "All tests passed"
@@ -173,7 +178,8 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
 <summary><b>Meetings</b></summary>
 
 - **Join** opens the meeting link found in the calendar event (Zoom, Teams, Google Meet or Webex), turns Focus on until the
-  meeting's end time (if Focus is set up and wasn't already on) and pauses the music.
+  meeting's end time (if Focus is set up and wasn't already on; it still turns off if the agent restarts in between, and
+  flipping the Focus switch yourself cancels it) and pauses the music.
 - To join with your microphone or camera off, use the meeting app's own setting, such as Zoom's "Mute my microphone when joining".
 - The meeting reminder notification shows **Tap to join** when the event has a meeting link.
 - The **mute** button sets the Mac's input volume to 0, which silences every app, and restores it when tapped again. If a
@@ -207,7 +213,8 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
   segments (iOS 10+), HEVC (iOS 11+), DRM-protected video or a web page such as YouTube. When a link fails, the widget
   says which of these it is. The note under the link in the widget's settings sums this up.
 - The Mac fetches the video and passes it on, because iOS 9 can't verify the certificates of many sites today (Let's
-  Encrypt among them). A link on your local network, such as a NAS, works too.
+  Encrypt among them). A link on your local network, such as a NAS, works too, but not one to the Mac itself
+  (`localhost` or `127.0.0.1`).
 - A stream only available in another country plays when the Mac is connected to a VPN there (Surfshark, NordVPN…):
   the Mac fetches it, so the iPad needs nothing. The iPad itself stays on your normal connection; only what the Mac
   fetches for it goes through the VPN. If the iPad then shows *Mac unreachable*, allow local network (LAN) access in
@@ -217,6 +224,22 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
 - Sound follows the iPad's volume buttons and side switch: iOS doesn't let a web page set the volume, and iOS 9 doesn't
   let it mute a video either. On iOS 10 and later the widget has a mute button, and a video starts silent unless
   **Sound** is on in its settings.
+
+</details>
+
+<details>
+<summary><b>Football</b></summary>
+
+- In the widget's settings, pick what it **Shows** (*Matches*, *My Team* or the *Table*), the **Competition**, and your
+  **Team** by name as ESPN writes it (part of it is enough: `Atletico`, `Real Madrid`, `Barcelona`).
+- *Matches* lists the competition's games from yesterday to a week ahead, opened at what's on now. *My Team* shows the
+  match on now or next, the team's place in the table and its last five results. A widget one row tall shows just that one
+  match. Tap any match for its goals, cards, statistics and lineups; while it's on, they update every 30 seconds.
+- **Goal Alerts** sends a notification when your team's match kicks off, when either side scores and at full time. It
+  works while the iPad shows Afterdeck, on any page.
+- The data comes from ESPN's public site API, the one espn.com itself uses: no account or key, live, and 20 competitions
+  in the list (LaLiga, the Premier League, the Champions League, Liga Uruguaya and more). It is not an official API, so
+  ESPN could change it. The Mac fetches it and the club crests, and caches them, so the iPad never contacts ESPN.
 
 </details>
 
@@ -243,7 +266,7 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
     "stats": true, "weather": true, "music": true, "calendar": true, "processes": true, "processes.kill": true,
     "volume": true, "power": true, "open": true, "notes": true, "meeting": true,
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true,
-    "video": true
+    "video": true, "football": true
   },
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]
 }
@@ -273,7 +296,8 @@ Set `AFTERDECK_HOME` to use another config folder.
   apps by name, http(s) links, meeting links from your own calendar, WhatsApp chats by number, and only the Shortcuts you
   put in the **Afterdeck** folder. Force quit only accepts apps from the running-apps list.
 - **Contained**: site icons are only fetched from public addresses, never from the Mac or your local network. Video links
-  are fetched by the Mac too (only `http` and `https`; switch it off with the `video` permission); idle connections are closed after 20 seconds and each
+  are fetched by the Mac too (only `http` and `https`, never the Mac itself, checked on every redirect; switch it off with
+  the `video` permission); idle connections are closed after 20 seconds and each
   device can hold at most 12; `~/.afterdeck` is readable only by your macOS user; nothing is reachable from the internet
   unless you forward the port yourself.
 
@@ -304,7 +328,7 @@ A native app would also cost every user the Apple Developer Program or re-signin
 updates itself, and the Mac does the work anyway.
 
 **Does it need the internet?**
-Only for weather, location names, album art, site icons and the videos you add. Everything else stays between the iPad
+Only for weather, location names, album art, site icons, football and the videos you add. Everything else stays between the iPad
 and the Mac.
 
 **Can I add my own widget?**

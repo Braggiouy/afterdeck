@@ -4,7 +4,7 @@ import time
 import unittest
 from unittest import mock
 
-from agent import actions, events, github, host, icons
+from agent import actions, events, fetch, github, host, icons, weather
 from agent.errors import CommandError
 from agent.mac import apps, meetings, music, system
 from agent.live import Hub
@@ -52,7 +52,7 @@ class IconTest(unittest.TestCase):
     def test_icon_address_is_checked_when_connecting(self):
         # A name that resolved to a public address before now resolves to the Mac (DNS rebinding).
         rebound = [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('127.0.0.1', 80))]
-        with mock.patch.object(icons.socket, 'getaddrinfo', return_value=rebound):
+        with mock.patch.object(fetch.socket, 'getaddrinfo', return_value=rebound):
             with self.assertRaises(ValueError):
                 icons._get('http://example.com/favicon.ico', 10)
 
@@ -89,6 +89,31 @@ class EventsTest(unittest.TestCase):
         self.assertRegex(data['events'][0]['from'], r'^\d\d:\d\d$')
         self.assertEqual(data['events'][0]['link'], 'https://teams.microsoft.com/l/meetup-join/19%3a1')
         self.assertIn('now', events.get_events(1))  # also when served from the cache
+
+    def test_a_meeting_still_running_from_yesterday_belongs_to_today(self):
+        now = time.time()
+        raw = [{'title': 'Late call', 'start': now - 2 * 86400, 'end': now + 1800, 'allDay': False,
+                'location': '', 'url': '', 'notes': 'https://zoom.us/j/1', 'key': 'K2'}]
+        events._cache.clear()
+        with mock.patch.object(host.calendar, 'events', return_value=raw):
+            data = events.get_events(1)
+        self.assertEqual(data['events'][0]['day'], data['today'])  # so the iPad offers Join, under Today
+
+    def test_calendar_access_is_requested_on_macos_12_and_13_too(self):
+        from agent.mac import calendar
+        self.assertIn('requestFullAccessToEventsWithCompletion', calendar.REQUEST_SCRIPT)  # macOS 14 and later
+        self.assertIn('requestAccessToEntityTypeCompletion', calendar.REQUEST_SCRIPT)  # macOS 12 and 13
+
+
+class CalendarPrivacyPaneTest(unittest.TestCase):
+    def test_each_macos_names_its_own_settings_app(self):
+        from agent.mac import calendar
+        for version, pane in (('12.7.4', 'System Preferences > Security & Privacy > Privacy > Calendars'),
+                              ('13.0', 'System Settings > Privacy & Security > Calendars'),
+                              ('15.2', 'System Settings > Privacy & Security > Calendars'),
+                              ('', 'System Settings > Privacy & Security > Calendars')):
+            with mock.patch.object(calendar.platform, 'mac_ver', return_value=(version, ('', '', ''), '')):
+                self.assertEqual(calendar.privacy_pane(), pane)
 
 
 class MeetingLinkTest(unittest.TestCase):
@@ -221,6 +246,114 @@ class NotificationsTest(unittest.TestCase):
         with mock.patch.object(events, 'get_events', return_value=meetings):
             centre.check()
         self.assertEqual({n['title']: n['event'] for n in centre.snapshot()['items']}, {'Standup': 'a@1', 'Lunch': None})
+
+    def test_meetings_from_over_a_day_ago_are_forgotten(self):
+        from agent.notifications import Notifications
+
+        centre = Notifications(Hub(), {'permissions': {'stats': False, 'calendar': True}}, None)
+        centre.focus_ready = True
+        centre.alerted = {('Old', time.time() - 2 * 86400), ('Recent', time.time() - 3600), 'battery'}
+        with mock.patch.object(events, 'get_events', return_value={'events': []}):
+            centre.check()
+        self.assertEqual({k if k == 'battery' else k[0] for k in centre.alerted}, {'Recent', 'battery'})
+
+
+class OpenUrlTest(unittest.TestCase):
+    def test_only_a_whole_http_url_opens(self):
+        with mock.patch.object(host.system, 'open_url') as opened:
+            actions.open_url('https://example.com/a')
+            for bad in ('https://example.com\n', 'file:///etc/passwd', 'https://a b', 'javascript:alert(1)'):
+                with self.assertRaises(actions.ActionError):
+                    actions.open_url(bad)
+        opened.assert_called_once_with('https://example.com/a')
+
+
+class WeatherCacheTest(unittest.TestCase):
+    def setUp(self):
+        weather._places.clear()
+        weather._cache.clear()
+
+    def test_impossible_coordinates_are_refused_before_any_request(self):
+        with mock.patch.object(weather, '_get') as get:
+            for lat, lon in (('nan', '1'), ('inf', '1'), ('91', '0'), ('0', '-181')):
+                with self.assertRaises(ValueError):
+                    weather.locate(lat, lon)
+        get.assert_not_called()
+
+    def test_caches_keep_only_the_newest_places(self):
+        reply = {'results': [{'name': 'X', 'latitude': 1, 'longitude': 2}]}
+        with mock.patch.object(weather, '_get', return_value=reply):
+            for i in range(weather.MAX_CACHED + 10):
+                weather.geocode('town %d' % i)
+        self.assertEqual(len(weather._places), weather.MAX_CACHED)
+        self.assertIn('town %d' % (weather.MAX_CACHED + 9), weather._places)
+        self.assertNotIn('town 0', weather._places)
+
+
+    def _store(self):
+        import tempfile
+        from agent.config import Store
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        return Store(tmp.name)
+
+    def test_notifications_survive_a_restart(self):
+        from agent.notifications import Notifications
+
+        store = self._store()
+        config = {'permissions': {'stats': False, 'calendar': False}}
+        Notifications(Hub(), config, None, store).add('Build finished')
+        again = Notifications(Hub(), config, None, store)
+        self.assertEqual([n['title'] for n in again.snapshot()['items']], ['Build finished'])
+        self.assertEqual(again.add('Next')['id'], 2)  # ids keep counting, so the iPad doesn't think it saw it
+
+    def test_battery_alert_is_translatable(self):
+        from agent.notifications import Notifications
+
+        class Stats:
+            def battery(self):
+                return {'percent': 12, 'state': 'discharging'}
+
+        centre = Notifications(Hub(), {'permissions': {'stats': True, 'calendar': False}}, Stats())
+        centre.check()
+        item = centre.snapshot()['items'][0]
+        self.assertEqual(item['body'], '12% remaining')
+        self.assertEqual(item['i18n']['body'], ['{percent}% remaining', {'percent': 12}])
+
+    def test_focus_from_join_is_turned_off_after_a_restart(self):
+        from agent.notifications import Notifications
+
+        store = self._store()
+        config = {'permissions': {'stats': False, 'calendar': False}}
+        with mock.patch.object(host.shortcuts, 'set_focus') as set_focus:
+            centre = Notifications(Hub(), config, None, store)
+            centre.focus_ready = True
+            self.assertTrue(centre.focus_until(time.time() + 3600))
+            centre.focus_timer.cancel()  # the agent stops before the meeting ends
+            self.assertIsNotNone(store.read('notifications.json')['focusEnd'])
+            state = store.read('notifications.json')
+            state['focusEnd'] = time.time() - 1  # ...and starts again after it
+            store.write('notifications.json', state)
+            restarted = Notifications(Hub(), config, None, store)
+            deadline = time.time() + 2
+            while ((restarted.focus or store.read('notifications.json')['focusEnd'] is not None)
+                   and time.time() < deadline):  # the overdue "off" runs on the timer's thread
+                time.sleep(0.01)
+        self.assertEqual(set_focus.call_args_list, [mock.call(True), mock.call(False)])
+        self.assertFalse(restarted.focus)
+        self.assertIsNone(store.read('notifications.json')['focusEnd'])
+
+    def test_flipping_focus_by_hand_cancels_the_pending_off(self):
+        from agent.notifications import Notifications
+
+        with mock.patch.object(host.shortcuts, 'set_focus'):
+            centre = Notifications(Hub(), {'permissions': {}}, None, self._store())
+            centre.focus_ready = True
+            centre.focus_until(time.time() + 3600)
+            centre.set_focus(True)
+        self.assertIsNone(centre.focus_timer)
+        self.assertIsNone(centre.focus_end)
+
 
 
 def _pr(number, state=None, draft=False):

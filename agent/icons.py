@@ -1,68 +1,21 @@
 """Real icons as PNG: apps rendered by the operating system itself, websites from their own touch icon or favicon."""
 import hashlib
-import http.client
-import ipaddress
 import os
 import re
-import socket
 import threading
 import urllib.parse
 import urllib.request
 
-from . import host
+from . import fetch, host
 from .actions import image_type
 from .errors import ActionError, CommandError
 
 ICON_LINK = re.compile(r'<link[^>]+>', re.I)
 
 
-def _connect(host, port, timeout):
-    """Connect only to public addresses, checked after DNS so a name can't be rebound to the Mac or the LAN in between.
-
-    Icons come from addresses a site chooses, so this keeps services that listen only on the Mac or the local network
-    (routers, printers, development servers) out of reach.
-    """
-    error = OSError('Unknown host')
-    for family, kind, proto, _, address in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM):
-        ip = ipaddress.ip_address(address[0].split('%')[0])
-        if not (getattr(ip, 'ipv4_mapped', None) or ip).is_global:
-            raise ValueError('Icons are only fetched from public sites')
-        sock = socket.socket(family, kind, proto)
-        sock.settimeout(timeout)
-        try:
-            sock.connect(address)
-            return sock
-        except OSError as e:
-            sock.close()
-            error = e
-    raise error
-
-
-class _HTTPConnection(http.client.HTTPConnection):
-    def connect(self):
-        self.sock = _connect(self.host, self.port, self.timeout)
-
-
-class _HTTPSConnection(http.client.HTTPSConnection):
-    def connect(self):
-        self.sock = self._context.wrap_socket(_connect(self.host, self.port, self.timeout), server_hostname=self.host)
-
-
-class _HTTPHandler(urllib.request.HTTPHandler):
-    def http_open(self, req):
-        return self.do_open(_HTTPConnection, req)
-
-
-class _HTTPSHandler(urllib.request.HTTPSHandler):
-    def https_open(self, req):
-        return self.do_open(_HTTPSConnection, req, context=self._context)
-
-
-# Only http(s), redirects included: no file:// or ftp:// handlers.
-_opener = urllib.request.OpenerDirector()
-for _handler in (_HTTPHandler(), _HTTPSHandler(), urllib.request.HTTPRedirectHandler(), urllib.request.UnknownHandler(),
-                 urllib.request.HTTPDefaultErrorHandler(), urllib.request.HTTPErrorProcessor()):
-    _opener.add_handler(_handler)
+# Icons come from addresses a site chooses, so only public addresses are reached: services that listen only on the Mac
+# or the local network (routers, printers, development servers) stay out of reach.
+_opener = fetch.opener(lambda ip: ip.is_global, 'Icons are only fetched from public sites')
 
 
 def _get(url, limit):

@@ -32,6 +32,23 @@
   var saving = false;
   var saveAgain = false;
   var promptOpen = false;
+  var bootedAt = Date.now();
+  var reloadWanted = false;
+  // Old Safari slowly leaks memory on a page that never closes, so an always-on iPad reloads once a night while dimmed.
+  var NIGHTLY_RELOAD_HOUR = 4;
+  var NIGHTLY_RELOAD_AFTER = 20 * 3600 * 1000;
+
+  // The agent's own alerts, which the iPad translates (see LD.notificationCard). Listed so tests/test_i18n.py checks them.
+  LD.N('Mac battery low');
+  LD.N('{percent}% remaining');
+  LD.N('Starts at {time}');
+  LD.N('Starts at {time} \u00B7 {location}');
+  // Template names come from the agent's templates.json.
+  LD.N('Desk');
+  LD.N('Work');
+  LD.N('Control');
+  LD.N('Dev');
+  LD.N('Media');
 
   var appEl = document.getElementById('app');
   var gridEl = document.getElementById('grid');
@@ -58,6 +75,11 @@
   }
 
   function currentPage() { return layout.pages[pageIndex]; }
+
+  // A page made from a template shows the template's name in the iPad's language, until it is renamed.
+  function pageName(page) {
+    return page.template && page.name === page.template ? LD.t(page.name) : page.name;
+  }
 
   function isAllowed(def) {
     return (def.permissions || []).every(function (p) { return permissions[p]; });
@@ -246,7 +268,7 @@
     if (editing) {
       renderEditDock();
     } else {
-      var options = layout.pages.map(function (p, i) { return { value: i, label: p.name }; });
+      var options = layout.pages.map(function (p, i) { return { value: i, label: pageName(p) }; });
       var pages = LD.segmented(options, pageIndex, goTo);
       dockEl.appendChild(pages.el);
       dockEl.appendChild(LD.el('div', 'grow'));
@@ -339,7 +361,7 @@
   function renderEditDock() {
     dockEl.appendChild(dockButton('plus', addWidgetSheet));
     dockEl.appendChild(dockButton('chevronLeft', function () { goTo(pageIndex - 1); }));
-    dockEl.appendChild(LD.el('div', 'dock-title ellipsis', currentPage().name));
+    dockEl.appendChild(LD.el('div', 'dock-title ellipsis', pageName(currentPage())));
     dockEl.appendChild(dockButton('chevronRight', function () { goTo(pageIndex + 1); }));
     dockEl.appendChild(LD.el('div', 'grow'));
     var pagesBtn = LD.button(LD.t('Pages'), 'btn', pagesSheet);
@@ -604,6 +626,7 @@
     return {
       id: uid('p'),
       name: t.name,
+      template: t.name,
       widgets: t.widgets.map(function (w) {
         return { id: uid('w'), type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, settings: merge({}, w.settings || {}) };
       })
@@ -638,8 +661,9 @@
       var btns = LD.el('div', 'row page-btns');
       var rename = LD.button(LD.icon('pencil', 16), 'btn small', function () {
         close();
-        textSheet(LD.t('Rename Page'), { label: LD.t('Page name'), value: page.name, onDone: function (text) {
-          page.name = text.trim() || page.name;
+        textSheet(LD.t('Rename Page'), { label: LD.t('Page name'), value: pageName(page), onDone: function (text) {
+          var name = text.trim();
+          if (name && name !== pageName(page)) { page.name = name; }
           reopen();
         }, onCancel: pagesSheet });
       });
@@ -648,7 +672,7 @@
           LD.toast(LD.t('You need at least one page'));
           return;
         }
-        LD.confirm(LD.t('Delete "{name}"?', { name: page.name }), LD.t('Its widgets will be removed.'), LD.t('Delete'), function () {
+        LD.confirm(LD.t('Delete "{name}"?', { name: pageName(page) }), LD.t('Its widgets will be removed.'), LD.t('Delete'), function () {
           layout.pages.splice(i, 1);
           pageIndex = clamp(pageIndex, 0, layout.pages.length - 1);
           reopen();
@@ -657,7 +681,7 @@
       LD.each([rename, moveButton('chevronUp', i, i - 1), moveButton('chevronDown', i, i + 1), del], function (b) {
         btns.appendChild(b);
       });
-      return cell(page.name, btns, 'between');
+      return cell(pageName(page), btns, 'between');
     });
     body.appendChild(LD.el('div', 'group-label', LD.t('Pages')));
     body.appendChild(group(rows));
@@ -668,7 +692,7 @@
       reopen();
     }, 'accent')];
     LD.each(templates, function (t) {
-      adds.push(tapCell(t.name + ' Template', function () {
+      adds.push(tapCell(LD.t('{name} Template', { name: LD.t(t.name) }), function () {
         layout.pages.push(fromTemplate(t));
         pageIndex = layout.pages.length - 1;
         reopen();
@@ -744,7 +768,7 @@
       cell(LD.t('Source Code'), LD.el('div', 'cell-value', 'github.com/Braggiouy/afterdeck')),
           tapCell(LD.t('Reload Afterdeck'), function () { window.location.reload(); }, 'accent')
         ]),
-        LD.el('div', 'group-footer', LD.t('Reload picks up a new version after the agent on the Mac is updated and restarted.'))
+        LD.el('div', 'group-footer', LD.t('Afterdeck reloads by itself when the agent on the Mac is updated and restarted, and once a night while dimmed.'))
       ] }
     ];
 
@@ -844,9 +868,14 @@
     macClock = { skew: clock.now - Date.now(), offset: clock.offset };
   }
 
+  // The hour on the Mac's clock: the iPad's own clock and time zone may be off.
+  function macHour() {
+    return macClock ? new Date(Date.now() + macClock.skew + macClock.offset * 1000).getUTCHours() : new Date().getHours();
+  }
+
   function isNight() {
     var s = layout.settings;
-    var h = macClock ? new Date(Date.now() + macClock.skew + macClock.offset * 1000).getUTCHours() : new Date().getHours();
+    var h = macHour();
     if (s.nightStart === s.nightEnd) { return false; }
     return s.nightStart < s.nightEnd ? (h >= s.nightStart && h < s.nightEnd) : (h >= s.nightStart || h < s.nightEnd);
   }
@@ -902,6 +931,33 @@
     LD.repaintGlass();
   }
 
+  // ---- Reloading ----
+
+  // Reload when nothing would be lost: not while editing, a sheet is open, or someone is typing.
+  function busy() {
+    var tag = document.activeElement && document.activeElement.tagName;
+    return editing || promptOpen || /\bmodal-open\b/.test(document.body.className) || tag === 'INPUT' || tag === 'TEXTAREA';
+  }
+
+  function reloadWhenIdle() {
+    reloadWanted = true;
+    if (busy()) {
+      setTimeout(reloadWhenIdle, 15000);
+      return;
+    }
+    window.location.reload();
+  }
+
+  // After the agent is updated and restarted, the stream reconnects with a new version: load the new dashboard too.
+  LD.onAgentVersion(function (version) {
+    if (about.version && version !== about.version && !reloadWanted) { reloadWhenIdle(); }
+  });
+
+  function nightlyReload() {
+    if (!layout || reloadWanted || Date.now() - bootedAt < NIGHTLY_RELOAD_AFTER) { return; }
+    if (macHour() === NIGHTLY_RELOAD_HOUR && LD.dimmed && Date.now() >= wakeUntil) { reloadWhenIdle(); }
+  }
+
   // ---- Boot ----
 
   LD.onTap(notifEl, hideBanner);
@@ -913,7 +969,10 @@
   });
   attachSwipe();
   window.addEventListener('resize', onResize, false);
-  setInterval(applyDim, 30000);
+  setInterval(function () {
+    applyDim();
+    nightlyReload();
+  }, 30000);
   setInterval(function () { if (layout) { watchMeeting(); } }, 60000);
   // Hourly, so a change of time zone or daylight saving on the Mac reaches the night schedule.
   setInterval(function () {

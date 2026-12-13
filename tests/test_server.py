@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from unittest import mock
 
-from agent import __main__ as main, actions, events, host, network, server, tls
+from agent import __main__ as main, __version__, actions, events, host, network, server, tls
 from agent.config import Store, load_config
 from agent.server import App, make_server
 
@@ -97,7 +97,10 @@ class ServerTests(unittest.TestCase):
         status, body = self.request('GET', '/api/bootstrap')
         data = json.loads(body)
         self.assertEqual(status, 200)
-        self.assertEqual([p['name'] for p in data['layout']['pages']], ['Desk', 'Work', 'Control'])
+        self.assertEqual([p['name'] for p in data['layout']['pages']], ['Desk', 'Work', 'Control', 'Football'])
+        self.assertEqual([p['template'] for p in data['layout']['pages']], ['Desk', 'Work', 'Control', 'Football'])
+        # Extra templates are offered under Add Page, not created at first.
+        self.assertEqual([t['name'] for t in data['templates'] if t.get('extra')], ['Dev', 'Media'])
         self.assertTrue(os.path.exists(os.path.join(self.tmp.name, 'layout.json')))
         # The Mac's clock, for night dimming: the iPad's own clock may be wrong.
         self.assertAlmostEqual(data['clock']['now'] / 1000, time.time(), delta=5)
@@ -109,6 +112,19 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(data['platform'], 'windows')
         self.assertFalse(data['permissions']['shortcuts'])
         self.assertTrue(data['permissions']['music'])
+
+    def test_templates_fit_the_grid_and_use_known_widgets(self):
+        with open(os.path.join(ROOT, 'agent', 'templates.json')) as f:
+            templates = json.load(f)
+        known = {os.path.splitext(n)[0] for n in os.listdir(os.path.join(ROOT, 'web', 'js', 'widgets'))}
+        for t in templates:
+            cells = set()
+            for w in t['widgets']:
+                self.assertIn(w['type'], known, t['name'])
+                self.assertTrue(w['x'] + w['w'] <= 6 and w['y'] + w['h'] <= 4, '%s: %s is off the grid' % (t['name'], w['type']))
+                mine = {(x, y) for x in range(w['x'], w['x'] + w['w']) for y in range(w['y'], w['y'] + w['h'])}
+                self.assertFalse(cells & mine, '%s: %s overlaps another widget' % (t['name'], w['type']))
+                cells |= mine
 
     def test_layout_round_trip_and_validation(self):
         layout = {'version': 1, 'settings': {}, 'pages': [
@@ -126,6 +142,18 @@ class ServerTests(unittest.TestCase):
         _, body = self.request('GET', '/api/data?id=w9')
         self.assertEqual(json.loads(body), {'value': ['a', 'b']})
         self.assertEqual(self.request('GET', '/api/data?id=../../etc')[0], 400)
+
+    def test_saved_lists_have_a_total_size_limit(self):
+        big = 'x' * (900 * 1024)  # under the 1 MB request limit
+        with mock.patch.object(server, 'MAX_DATA_BYTES', 2 * 1024 * 1024):
+            for wid in ('a', 'b'):
+                self.assertEqual(self.request('POST', '/api/data?id=' + wid, {'value': big})[0], 200)
+            status, body = self.request('POST', '/api/data?id=c', {'value': big})
+            self.assertEqual(status, 400)
+            self.assertIn('full', json.loads(body)['error'])
+            self.assertEqual(self.request('POST', '/api/data?id=a', {'value': 'small'})[0], 200)  # shrinking still saves
+        _, body = self.request('GET', '/api/data?id=c')
+        self.assertIsNone(json.loads(body)['value'])
 
     def test_disabled_permission_is_forbidden(self):
         self.config['permissions']['stats'] = False
@@ -154,7 +182,7 @@ class ServerTests(unittest.TestCase):
         with urllib.request.urlopen(req, timeout=5) as resp:
             self.assertEqual(resp.headers['Content-Type'], 'text/event-stream')
             topic = None
-            while len(seen) < 2:
+            while not {'notifications', 'stats'} <= set(seen):
                 line = resp.readline().decode()
                 if line.startswith('event: '):
                     topic = line[7:].strip()
@@ -162,6 +190,7 @@ class ServerTests(unittest.TestCase):
                     seen[topic] = json.loads(line[6:])
         self.assertEqual(seen['notifications']['items'][0]['title'], 'Hello')
         self.assertEqual(seen['stats']['cpu'], 12.5)
+        self.assertEqual(seen['hello'], {'version': __version__})
 
     def test_reminder_ids_are_validated(self):
         status, body = self.request('POST', '/api/reminders', {'action': 'delete', 'id': '" & do shell script "x'})
