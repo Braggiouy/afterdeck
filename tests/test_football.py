@@ -96,14 +96,14 @@ class FootballTest(unittest.TestCase):
         football.scoreboard('esp.1')
         football.scoreboard('esp.1')
         self.assertEqual(self.download_mock.call_count, 1)
-        expires = [v[0] for k, v in football._cache.items() if '/scoreboard' in k][0]
+        expires = [v[0] for k, v in football._cache._items.items() if '/scoreboard' in k][0]
         self.assertLessEqual(expires - time.time(), football.LIVE_SECONDS + 1)
 
     def test_a_failed_refresh_keeps_the_last_scores(self):
         self.board(event('1', self.now - 60, 'in', competitor('home', '86', 'A', 'A', '1'), competitor('away', '83', 'B', 'B', '0')))
         football.scoreboard('esp.1')
-        for key in football._cache:
-            football._cache[key] = (0, football._cache[key][1])  # expired
+        for key, (_, value) in list(football._cache._items.items()):
+            football._cache._items[key] = (0, value)  # expired
         self.download_mock.side_effect = OSError('offline')
         self.assertEqual(football.scoreboard('esp.1')['matches'][0]['home']['score'], 1)
 
@@ -204,13 +204,12 @@ class FootballTest(unittest.TestCase):
         for bad in ('http://a.espncdn.com/i/x.png', 'https://evil.com/i/x.png', 'https://a.espncdn.com.evil.com/x.png', 'file:///etc/passwd'):
             with self.assertRaises(ActionError):
                 football.logo(tmp.name, bad)
-        response = mock.MagicMock()
-        response.__enter__.return_value.read.return_value = b'\x89PNG...'
-        with mock.patch('urllib.request.urlopen', return_value=response) as urlopen:
+        with mock.patch.object(football.fetch, 'get_bytes', return_value=b'\x89PNG...') as get_bytes:
             self.assertEqual(football.logo(tmp.name, 'https://a.espncdn.com/i/teamlogos/soccer/500/86.png'), b'\x89PNG...')
             self.assertEqual(football.logo(tmp.name, 'https://a.espncdn.com/i/teamlogos/soccer/500/86.png'), b'\x89PNG...')
-        self.assertEqual(urlopen.call_count, 1)
-        self.assertIn('/combiner/i?img=%2Fi%2Fteamlogos', urlopen.call_args[0][0].full_url)
+        self.assertEqual(get_bytes.call_count, 1)
+        self.assertIn('/combiner/i?img=%2Fi%2Fteamlogos', get_bytes.call_args[0][0])
+        self.assertIs(get_bytes.call_args[1]['via'], football.fetch.PUBLIC)  # public addresses only, like site icons
 
     def test_goal_alerts_for_followed_teams(self):
         layout = {'pages': [{'widgets': [

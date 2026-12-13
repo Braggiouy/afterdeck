@@ -17,9 +17,10 @@ from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from . import __version__, actions, events, football, github, host, tls, video, weather
+from . import icons
 from .icons import IconCache
 from .live import Hub
-from .notifications import Notifications
+from .notifications import Notifications, fill
 from .errors import ActionError, CommandError
 
 MAX_BODY = 1024 * 1024
@@ -69,7 +70,7 @@ class App:
             return
 
         def notify(title, body):
-            self.notifications.add(football.fill(*title), football.fill(*body), 'Football', None, {'title': title, 'body': body})
+            self.notifications.add(fill(*title), fill(*body), 'Football', None, {'title': title, 'body': body})
 
         self.football.check(self.store.read('layout.json'), notify)
 
@@ -233,7 +234,7 @@ def join_meeting(app, query, body):
 
 def football_logo(app, query, body):
     data = football.logo(app.store.base_dir, query.get('url'))
-    return Raw(data, actions.image_type(data) or 'image/png')
+    return Raw(data, icons.image_type(data) or 'image/png')
 
 
 def icon(app, query, body):

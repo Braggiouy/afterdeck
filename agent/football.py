@@ -3,18 +3,17 @@
 The API is the one espn.com's own pages use. It is undocumented, so every field is read defensively: a missing one
 leaves a blank on the iPad rather than an error.
 """
-import hashlib
-import json
 import os
 import re
-import threading
 import time
 import unicodedata
 import urllib.parse
-import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
+from . import clock, fetch
+from .cache import Cache, DiskCache
 from .errors import ActionError
+from .notifications import fill
 
 SITE = 'https://site.api.espn.com/apis/site/v2/sports/soccer/'
 STANDINGS = 'https://site.api.espn.com/apis/v2/sports/soccer/'
@@ -45,38 +44,18 @@ STATUS_CODES = {
 MATCH_STATS = ['possessionPct', 'totalShots', 'shotsOnTarget', 'wonCorners', 'foulsCommitted', 'offsides',
                'yellowCards', 'redCards', 'saves']
 
-_cache = {}
-_lock = threading.Lock()
+_cache = Cache(IDLE_SECONDS, max_items=200)
 
 
 # --- Fetching ---------------------------------------------------------------
 
 def _download(url):
-    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (Macintosh) Afterdeck', 'Accept': 'application/json'})
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        return json.load(resp)
+    return fetch.get_json(url)
 
 
 def _get(url, ttl):
     """JSON from ESPN, cached for ttl seconds (or ttl(data)). A failed refresh falls back to the last copy."""
-    now = time.time()
-    with _lock:
-        hit = _cache.get(url)
-    if hit and hit[0] > now:
-        return hit[1]
-    try:
-        data = _download(url)
-    except (OSError, ValueError):
-        if hit:
-            return hit[1]
-        raise
-    seconds = ttl(data) if callable(ttl) else ttl
-    with _lock:
-        _cache[url] = (now + seconds, data)
-        if len(_cache) > 200:  # many leagues and matches over weeks: drop what has expired
-            for key in [k for k, v in _cache.items() if v[0] < now]:
-                del _cache[key]
-    return data
+    return _cache.get(url, lambda: _download(url), ttl=ttl, keep_stale=True)
 
 
 def league_slug(value):
@@ -173,16 +152,14 @@ def match(event, league):
             side['score'] = None
         sides[competitor.get('homeAway') or ('home' if not sides else 'away')] = side
     start = _epoch(comp.get('date') or event.get('date'))
-    local = datetime.fromtimestamp(start) if start else None
     venue = (comp.get('venue') or event.get('venue') or {}).get('fullName') or ''
     details = [x for x in (_detail(d) for d in comp.get('details') or []) if x and x['kind'] != 'other']
     return {
         'id': str(event.get('id') or comp.get('id') or ''),
         'league': league,
         'start': start,
-        # The Mac's wall clock: the iPad's own clock and time zone may be off.
-        'day': local.strftime('%Y-%m-%d') if local else '',
-        'time': local.strftime('%H:%M') if local else '',
+        'day': clock.day(start) if start else '',
+        'time': clock.hhmm(start) if start else '',
         'state': state,  # pre | in | post
         'code': STATUS_CODES.get(kind.get('name')),
         'clock': status.get('displayClock') if state == 'in' else '',
@@ -249,7 +226,7 @@ def scores(leagues, team=None):
         out['leagues'].append(board['league'])
         out['matches'].extend(board['matches'])
     out['matches'].sort(key=lambda m: (m['start'] or 0, m['league']))
-    out.update(follow=_follow(slugs[0], team), now=time.time(), today=datetime.now().strftime('%Y-%m-%d'))
+    out.update(follow=_follow(slugs[0], team), now=time.time(), today=clock.day())
     return out
 
 
@@ -410,7 +387,7 @@ def team(league, query):
         'match': current,
         'recent': recent,
         'now': time.time(),
-        'today': datetime.now().strftime('%Y-%m-%d'),
+        'today': clock.day(),
     }
 
 
@@ -483,7 +460,7 @@ def match_detail(league, event_id):
     events = [e for e in (_key_event(k) for k in data.get('keyEvents') or []) if e]
     lineups = [_lineup(r) for r in data.get('rosters') or [] if r.get('roster')]
     return {'match': m, 'stats': stats, 'events': events or m['events'], 'lineups': lineups,
-            'now': time.time(), 'today': datetime.now().strftime('%Y-%m-%d')}
+            'now': time.time(), 'today': clock.day()}
 
 
 # --- Logos ------------------------------------------------------------------
@@ -497,22 +474,14 @@ def logo(base_dir, url):
     if path:  # ESPN's resizer: an 80 px PNG instead of a 500 px one
         url = 'https://%s/combiner/i?%s' % (LOGO_HOST, urllib.parse.urlencode(
             {'img': path, 'w': LOGO_SIZE, 'h': LOGO_SIZE, 'scale': 'crop', 'cquality': 80, 'location': 'origin'}))
-    folder = os.path.join(base_dir, 'football-logos')
-    cached = os.path.join(folder, hashlib.sha1(url.encode()).hexdigest() + '.img')
-    try:
-        with open(cached, 'rb') as f:
-            return f.read()
-    except FileNotFoundError:
-        pass
-    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (Macintosh) Afterdeck'})
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        data = resp.read(MAX_LOGO + 1)
-    if len(data) > MAX_LOGO:
-        raise ActionError('Logo too large')
-    os.makedirs(folder, exist_ok=True)
-    with open(cached, 'wb') as f:
-        f.write(data)
-    return data
+
+    def download():
+        data = fetch.get_bytes(url, MAX_LOGO + 1, via=fetch.PUBLIC)
+        if len(data) > MAX_LOGO:
+            raise ActionError('Logo too large')
+        return data
+
+    return DiskCache(os.path.join(base_dir, 'football-logos')).get(url, download)
 
 
 # --- Goal alerts ------------------------------------------------------------
@@ -594,9 +563,3 @@ class Watcher:
         # Finished matches are not seen again after a few days; forget them.
         if len(self.known) > 300:
             self.known = dict(list(self.known.items())[-100:])
-
-
-def fill(text, values):
-    for key, value in values.items():
-        text = text.replace('{%s}' % key, str(value))
-    return text

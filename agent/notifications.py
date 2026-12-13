@@ -6,9 +6,8 @@ The list and a pending "Focus off" time are saved in the store, so restarting th
 import collections
 import threading
 import time
-from datetime import datetime
 
-from . import events, host
+from . import clock, events, host
 from .errors import ActionError, CommandError
 
 MEETING_LEAD = 5 * 60
@@ -78,7 +77,7 @@ class Notifications:
             self.seq += 1
             nid = self.seq
             item = {'id': nid, 'title': title, 'body': str(body or '')[:1000], 'app': str(app or 'Afterdeck')[:60],
-                    'time': datetime.now().strftime('%H:%M'), 'event': event}
+                    'time': clock.hhmm(), 'event': event}
             if i18n:
                 item['i18n'] = i18n
             self.items.appendleft(item)

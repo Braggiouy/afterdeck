@@ -3,6 +3,7 @@ WhatsApp, Shortcuts and the clipboard."""
 import re
 
 from . import host
+from .icons import image_type
 from .errors import ActionError, CommandError
 
 
@@ -18,16 +19,6 @@ def clamp_int(value, lo=0, hi=100):
 
 def music_command(command, value=None, player=None):
     host.music.command(command, clamp_int(value) if command == 'volume' else None, player)
-
-
-IMAGE_TYPES = {b'\x89PNG': 'image/png', b'\xff\xd8': 'image/jpeg', b'GIF8': 'image/gif', b'\x00\x00\x01\x00': 'image/x-icon'}
-
-
-def image_type(data):
-    for magic, ctype in IMAGE_TYPES.items():
-        if data.startswith(magic):
-            return ctype
-    return None
 
 
 def music_art(cache_dir):

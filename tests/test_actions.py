@@ -1,4 +1,5 @@
 import json
+import os
 import socket
 import time
 import unittest
@@ -67,10 +68,47 @@ class IconTest(unittest.TestCase):
                 actions.open_app(name)
 
     def test_image_sniffing(self):
-        self.assertEqual(actions.image_type(b'\x89PNG\r\n'), 'image/png')
-        self.assertEqual(actions.image_type(b'\x00\x00\x01\x00'), 'image/x-icon')
-        self.assertIsNone(actions.image_type(b'<html>'))
+        self.assertEqual(icons.image_type(b'\x89PNG\r\n'), 'image/png')
+        self.assertEqual(icons.image_type(b'\x00\x00\x01\x00'), 'image/x-icon')
+        self.assertIsNone(icons.image_type(b'<html>'))
 
+
+
+class CacheTest(unittest.TestCase):
+    def test_values_expire_and_a_failed_reload_can_keep_the_last_one(self):
+        from agent.cache import Cache
+        cache = Cache(60)
+        self.assertEqual(cache.get('k', lambda: 1), 1)
+        self.assertEqual(cache.get('k', lambda: 2), 1)  # still fresh
+        cache._items['k'] = (0, 1)  # expired
+
+        def offline():
+            raise OSError('offline')
+
+        self.assertEqual(cache.get('k', offline, keep_stale=True), 1)
+        with self.assertRaises(OSError):
+            cache.get('k', offline)
+
+    def test_the_oldest_value_goes_when_full(self):
+        from agent.cache import Cache
+        cache = Cache(60, max_items=2)
+        for key in 'abc':
+            cache.get(key, lambda: key)
+        self.assertEqual((len(cache), 'a' in cache, 'c' in cache), (2, False, True))
+
+    def test_a_disk_cache_makes_each_file_once_and_never_leaves_half_a_file(self):
+        import tempfile
+        from agent.cache import DiskCache
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        disk = DiskCache(tmp.name)
+        made = []
+        with mock.patch('os.replace', wraps=os.replace) as replace:
+            self.assertEqual(disk.get('k', lambda: made.append(1) or b'data'), b'data')
+            self.assertEqual(disk.get('k', lambda: made.append(1) or b'other'), b'data')
+        self.assertEqual(made, [1])
+        replace.assert_called_once()  # written to a temporary file, then moved into place
+        self.assertEqual(os.listdir(tmp.name), [os.path.basename(disk.path('k'))])
 
 class EventsTest(unittest.TestCase):
     def test_ended_events_are_dropped_and_times_are_local(self):
