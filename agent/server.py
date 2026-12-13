@@ -24,6 +24,7 @@ from .errors import ActionError, CommandError
 
 MAX_BODY = 1024 * 1024
 MAX_DATA_KEYS = 200  # saved widget lists, so data.json can't grow without bound
+MAX_DATA_BYTES = 4 * 1024 * 1024  # all of them together: each save may be up to MAX_BODY
 REQUEST_TIMEOUT = 20  # seconds a connection may sit without sending, so idle sockets cannot pile up
 MAX_CONNECTIONS = 64
 MAX_PER_CLIENT = 12  # Safari opens at most 6 per host; the rest is headroom for a second device
@@ -145,6 +146,8 @@ def set_data(app, query, body):
         if wid not in data and len(data) >= MAX_DATA_KEYS:
             raise ActionError('Too many saved lists')
         data[wid] = body.get('value')
+        if len(json.dumps(data)) > MAX_DATA_BYTES:
+            raise ActionError('Saved lists are full: remove some items')
         app.store.write('data.json', data)
     return {'ok': True}
 
