@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "lint": "eslint web/js",
-    "test": "python3 -m unittest discover -s tests",
+    "test": "python3 -m unittest discover -s tests && node --test tests/js/*.test.js",
     "check": "npm run lint && npm test",
     "start": "python3 -m agent"
   },

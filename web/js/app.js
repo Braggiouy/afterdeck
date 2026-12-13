@@ -100,7 +100,8 @@
       templates = data.templates;
       about = { version: data.version, host: data.host };
       setMacClock(data.clock);
-      layout.settings = merge(DEFAULT_SETTINGS, layout.settings);
+      layout.settings = merge(DEFAULT_SETTINGS, merge({ hour24: hour24From(layout) }, layout.settings));
+      LD.hour24 = layout.settings.hour24;
       pageIndex = clamp(pageIndex, 0, layout.pages.length - 1);
       LD.setWallpaper(layout.settings.wallpaper);
       LD.setLanguage(layout.settings.language);
@@ -114,6 +115,15 @@
         LD.alert(LD.t('Open Full Screen'), LD.t('Tap Share, then \u201CAdd to Home Screen\u201D. Open Afterdeck from that icon and Safari\u2019s bars go away.'));
       }
     });
+  }
+
+  // 24-hour time was a setting of the Clock and Calendar widgets: a layout from before keeps 12-hour time if one had it.
+  function hour24From(old) {
+    var twelve = false;
+    LD.each(old.pages, function (page) {
+      LD.each(page.widgets, function (w) { if (w.settings && w.settings.hour24 === false) { twelve = true; } });
+    });
+    return !twelve;
   }
 
   function saveLayout() {
@@ -724,6 +734,7 @@
       { label: 'General', parts: [
         form([
           { key: 'language', label: 'Language', type: 'select', options: LD.LANGUAGES },
+          { key: 'hour24', label: '24-Hour Time', type: 'checkbox' },
           { key: 'banners', label: 'Notification Banners', type: 'checkbox' }
         ]),
         LD.el('div', 'group-label', LD.t('About')),
@@ -739,29 +750,22 @@
       ] }
     ];
 
-    var panes = tabs.map(function (tab) {
+    body.appendChild(LD.tabs(tabs.map(function (tab) {
       var pane = LD.el('div');
       LD.each(tab.parts, function (part) { pane.appendChild(part); });
-      body.appendChild(pane);
-      return pane;
-    });
-    function show(index) {
-      LD.each(panes, function (pane, i) { pane.className = i === index ? '' : 'hidden'; });
-    }
-    var picker = LD.segmented(tabs.map(function (tab, i) { return { value: i, label: LD.t(tab.label) }; }), 0, show);
-    picker.el.className += ' sheet-tabs';
-    body.insertBefore(picker.el, body.firstChild);
-    show(0);
+      return { label: LD.t(tab.label), el: pane };
+    }), 0));
 
     LD.sheet(LD.t('Settings'), body, {
       onDone: function () {
         var values = merge(s, { wallpaper: chosen });
         LD.each(forms, function (f) { values = merge(values, f.read()); });
-        var relabel = values.language !== s.language;
+        var relabel = values.language !== s.language || values.hour24 !== s.hour24;
         layout.settings = values;
         saveLayout();
         if (relabel) {
           LD.setLanguage(values.language);
+          LD.hour24 = values.hour24;
           render();
         }
         applyDim();

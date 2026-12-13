@@ -577,7 +577,7 @@
     icon.appendChild(LD.icon('bell', 18));
     LD.realIcon(icon, { app: n.app });
     meta.appendChild(LD.el('span', 'ellipsis', LD.t(n.app).toUpperCase()));
-    meta.appendChild(LD.el('span', null, n.time));
+    meta.appendChild(LD.el('span', null, LD.clockTime(n.time)));
     text.appendChild(meta);
     text.appendChild(LD.el('div', 'notif-title ellipsis', localized(n, 'title')));
     if (n.body) { text.appendChild(LD.el('div', 'notif-body', localized(n, 'body'))); }
@@ -589,6 +589,37 @@
     card.appendChild(text);
     if (onDismiss) { card.appendChild(LD.button(LD.icon('xmark', 14), 'notif-close row center', onDismiss)); }
     return card;
+  };
+
+  /** A check that is true when data differs from the last data it saw, so a list is rebuilt only on change and keeps
+   *  its scroll position while polling. check.reset() makes the next data count as new (after an error message). */
+  LD.changed = function () {
+    var last = null;
+    function check(data) {
+      var text = JSON.stringify(data);
+      if (text === last) { return false; }
+      last = text;
+      return true;
+    }
+    check.reset = function () { last = null; };
+    return check;
+  };
+
+  /** Tabs for a sheet: a segmented control over panes [{ label, el }], showing pane index; onChange(i) on a tap. */
+  LD.tabs = function (panes, index, onChange) {
+    var el = LD.el('div');
+    function show(i) {
+      LD.each(panes, function (p, j) { p.el.className = j === i ? '' : 'hidden'; });
+    }
+    var picker = LD.segmented(panes.map(function (p, i) { return { value: i, label: p.label }; }), index, function (i) {
+      show(i);
+      if (onChange) { onChange(i); }
+    });
+    picker.el.className += ' sheet-tabs';
+    el.appendChild(picker.el);
+    LD.each(panes, function (p) { el.appendChild(p.el); });
+    show(index);
+    return el;
   };
 
   /** Segmented control; options [{ value, label }]. */
