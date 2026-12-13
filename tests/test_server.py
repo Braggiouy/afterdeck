@@ -120,6 +120,18 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(json.loads(body), {'value': ['a', 'b']})
         self.assertEqual(self.request('GET', '/api/data?id=../../etc')[0], 400)
 
+    def test_saved_lists_have_a_total_size_limit(self):
+        big = 'x' * (900 * 1024)  # under the 1 MB request limit
+        with mock.patch.object(server, 'MAX_DATA_BYTES', 2 * 1024 * 1024):
+            for wid in ('a', 'b'):
+                self.assertEqual(self.request('POST', '/api/data?id=' + wid, {'value': big})[0], 200)
+            status, body = self.request('POST', '/api/data?id=c', {'value': big})
+            self.assertEqual(status, 400)
+            self.assertIn('full', json.loads(body)['error'])
+            self.assertEqual(self.request('POST', '/api/data?id=a', {'value': 'small'})[0], 200)  # shrinking still saves
+        _, body = self.request('GET', '/api/data?id=c')
+        self.assertIsNone(json.loads(body)['value'])
+
     def test_disabled_permission_is_forbidden(self):
         self.config['permissions']['stats'] = False
         self.assertEqual(self.request('GET', '/api/stats')[0], 403)
