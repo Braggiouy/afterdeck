@@ -3,7 +3,7 @@
     "name": "Desk",
     "widgets": [
       {"type": "clock", "x": 0, "y": 0, "w": 2, "h": 2, "settings": {}},
-      {"type": "weather", "x": 2, "y": 0, "w": 2, "h": 2, "settings": {}},
+      {"type": "weather", "x": 2, "y": 0, "w": 2, "h": 2, "settings": {"useLocation": true}},
       {"type": "stats", "x": 4, "y": 0, "w": 2, "h": 3, "settings": {}},
       {"type": "nextmeeting", "x": 4, "y": 3, "w": 2, "h": 1, "settings": {}},
       {"type": "music", "x": 0, "y": 2, "w": 4, "h": 2, "settings": {}}
@@ -13,10 +13,11 @@
     "name": "Work",
     "widgets": [
       {"type": "calendar", "x": 0, "y": 0, "w": 2, "h": 3, "settings": {}},
-      {"type": "whatsapp", "x": 0, "y": 3, "w": 2, "h": 1, "settings": {}},
+      {"type": "nextmeeting", "x": 0, "y": 3, "w": 2, "h": 1, "settings": {}},
       {"type": "meeting", "x": 2, "y": 0, "w": 2, "h": 1, "settings": {}},
       {"type": "notifications", "x": 2, "y": 1, "w": 2, "h": 3, "settings": {}},
-      {"type": "checklist", "x": 4, "y": 0, "w": 2, "h": 4, "settings": {"source": "reminders"}}
+      {"type": "checklist", "x": 4, "y": 0, "w": 2, "h": 3, "settings": {"source": "reminders"}},
+      {"type": "whatsapp", "x": 4, "y": 3, "w": 2, "h": 1, "settings": {}}
     ]
   },
   {
@@ -26,6 +27,36 @@
       {"type": "shortcuts", "x": 2, "y": 0, "w": 2, "h": 2, "settings": {}},
       {"type": "launcher", "x": 0, "y": 2, "w": 4, "h": 2, "settings": {}},
       {"type": "processes", "x": 4, "y": 0, "w": 2, "h": 4, "settings": {}}
+    ]
+  },
+  {
+    "name": "Football",
+    "widgets": [
+      {"type": "football", "x": 0, "y": 0, "w": 2, "h": 4, "settings": {"view": "matches", "league": "esp.1"}},
+      {"type": "football", "x": 2, "y": 0, "w": 2, "h": 4, "settings": {"view": "team", "league": "esp.1"}},
+      {"type": "football", "x": 4, "y": 0, "w": 2, "h": 4, "settings": {"view": "table", "league": "esp.1"}}
+    ]
+  },
+  {
+    "name": "Dev",
+    "extra": true,
+    "widgets": [
+      {"type": "github", "x": 0, "y": 0, "w": 2, "h": 4, "settings": {}},
+      {"type": "stats", "x": 2, "y": 0, "w": 2, "h": 2, "settings": {}},
+      {"type": "shortcuts", "x": 2, "y": 2, "w": 2, "h": 2, "settings": {}},
+      {"type": "launcher", "x": 4, "y": 0, "w": 2, "h": 2, "settings": {
+        "items": "Terminal | Terminal\nVS Code | Visual Studio Code\nXcode | Xcode\nGitHub | https://github.com"}},
+      {"type": "processes", "x": 4, "y": 2, "w": 2, "h": 2, "settings": {}}
+    ]
+  },
+  {
+    "name": "Media",
+    "extra": true,
+    "widgets": [
+      {"type": "video", "x": 0, "y": 0, "w": 4, "h": 3, "settings": {}},
+      {"type": "music", "x": 0, "y": 3, "w": 4, "h": 1, "settings": {}},
+      {"type": "clock", "x": 4, "y": 0, "w": 2, "h": 2, "settings": {"style": "analog"}},
+      {"type": "weather", "x": 4, "y": 2, "w": 2, "h": 2, "settings": {"useLocation": true}}
     ]
   }
 ]

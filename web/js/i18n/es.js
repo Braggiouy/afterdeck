@@ -31,6 +31,8 @@ LD.addStrings('es', {
   'Desk': 'Escritorio',
   'Work': 'Trabajo',
   'Control': 'Control',
+  'Dev': 'Desarrollo',
+  'Media': 'Multimedia',
   '{name} Template': 'Plantilla {name}',
   'Widgets': 'Widgets',
   'Add Widget': 'Añadir widget',

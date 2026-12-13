@@ -25,7 +25,8 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 ## ✨ Features
 
 - **Pages you design on the iPad**: add, move, resize and configure widgets in a home-screen-style edit mode. Starts with
-  three pages: **Desk**, **Work** and **Control**.
+  four pages: **Desk**, **Work**, **Control** and **Football**, and **Edit › Pages › Add Page** also offers **Dev** and
+  **Media**. Page names follow the iPad's language until you rename them.
 - **Live**: music, volume, microphone, stats and notifications update the moment they change on the Mac.
 - **Meetings**: a countdown to your next meeting that turns into **Join**, opening Zoom, Teams, Meet or Webex on the Mac,
   switching Focus on until the meeting ends and pausing your music. Plus a big mute button for every app at once.

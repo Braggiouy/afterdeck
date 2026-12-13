@@ -97,11 +97,27 @@ class ServerTests(unittest.TestCase):
         status, body = self.request('GET', '/api/bootstrap')
         data = json.loads(body)
         self.assertEqual(status, 200)
-        self.assertEqual([p['name'] for p in data['layout']['pages']], ['Desk', 'Work', 'Control'])
+        self.assertEqual([p['name'] for p in data['layout']['pages']], ['Desk', 'Work', 'Control', 'Football'])
+        self.assertEqual([p['template'] for p in data['layout']['pages']], ['Desk', 'Work', 'Control', 'Football'])
+        # Extra templates are offered under Add Page, not created at first.
+        self.assertEqual([t['name'] for t in data['templates'] if t.get('extra')], ['Dev', 'Media'])
         self.assertTrue(os.path.exists(os.path.join(self.tmp.name, 'layout.json')))
         # The Mac's clock, for night dimming: the iPad's own clock may be wrong.
         self.assertAlmostEqual(data['clock']['now'] / 1000, time.time(), delta=5)
         self.assertIn('offset', data['clock'])
+
+    def test_templates_fit_the_grid_and_use_known_widgets(self):
+        with open(os.path.join(ROOT, 'agent', 'templates.json')) as f:
+            templates = json.load(f)
+        known = {os.path.splitext(n)[0] for n in os.listdir(os.path.join(ROOT, 'web', 'js', 'widgets'))}
+        for t in templates:
+            cells = set()
+            for w in t['widgets']:
+                self.assertIn(w['type'], known, t['name'])
+                self.assertTrue(w['x'] + w['w'] <= 6 and w['y'] + w['h'] <= 4, '%s: %s is off the grid' % (t['name'], w['type']))
+                mine = {(x, y) for x in range(w['x'], w['x'] + w['w']) for y in range(w['y'], w['y'] + w['h'])}
+                self.assertFalse(cells & mine, '%s: %s overlaps another widget' % (t['name'], w['type']))
+                cells |= mine
 
     def test_layout_round_trip_and_validation(self):
         layout = {'version': 1, 'settings': {}, 'pages': [
