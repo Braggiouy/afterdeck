@@ -286,6 +286,8 @@ LD.addStrings('es', {
   'Live': 'En directo',
   'Its server answered with error {status}.': 'Su servidor respondió con el error {status}.',
   'Your Mac couldn\'t reach this link.': 'Tu Mac no pudo acceder a este enlace.',
+  'It points at your Mac itself, which the widget doesn\'t play from. A link on your network, such as a NAS, works.':
+    'Apunta a tu propio Mac, desde el que el widget no reproduce. Un enlace de tu red, como un NAS, sí funciona.',
   'It\'s a DASH (.mpd) link: this iPad plays MP4 files and HLS streams (.m3u8).':
     'Es un enlace DASH (.mpd): este iPad reproduce archivos MP4 y streams HLS (.m3u8).',
   'This stream uses fMP4 segments, which need iOS 10 or later.': 'Este stream usa segmentos fMP4, que necesitan iOS 10 o posterior.',
