@@ -82,14 +82,16 @@ class App:
 
 
 def default_layout(templates):
+    """The first layout: a page for each template, except the extras offered only under Add Page."""
     pages = []
     count = 0
-    for i, template in enumerate(templates, 1):
+    for i, template in enumerate((t for t in templates if not t.get('extra')), 1):
         widgets = []
         for w in template['widgets']:
             count += 1
             widgets.append(dict(w, id='w%d' % count, settings=dict(w.get('settings', {}))))
-        pages.append({'id': 'p%d' % i, 'name': template['name'], 'widgets': widgets})
+        # 'template' lets the iPad show the page's name in its own language until it is renamed.
+        pages.append({'id': 'p%d' % i, 'name': template['name'], 'template': template['name'], 'widgets': widgets})
     return {'version': 1, 'settings': {}, 'pages': pages}
 
 

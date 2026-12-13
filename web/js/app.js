@@ -47,6 +47,8 @@
   LD.N('Desk');
   LD.N('Work');
   LD.N('Control');
+  LD.N('Dev');
+  LD.N('Media');
 
   var appEl = document.getElementById('app');
   var gridEl = document.getElementById('grid');
@@ -73,6 +75,11 @@
   }
 
   function currentPage() { return layout.pages[pageIndex]; }
+
+  // A page made from a template shows the template's name in the iPad's language, until it is renamed.
+  function pageName(page) {
+    return page.template && page.name === page.template ? LD.t(page.name) : page.name;
+  }
 
   function isAllowed(def) {
     return (def.permissions || []).every(function (p) { return permissions[p]; });
@@ -259,7 +266,7 @@
     if (editing) {
       renderEditDock();
     } else {
-      var options = layout.pages.map(function (p, i) { return { value: i, label: p.name }; });
+      var options = layout.pages.map(function (p, i) { return { value: i, label: pageName(p) }; });
       var pages = LD.segmented(options, pageIndex, goTo);
       dockEl.appendChild(pages.el);
       dockEl.appendChild(LD.el('div', 'grow'));
@@ -322,7 +329,7 @@
   function renderEditDock() {
     dockEl.appendChild(dockButton('plus', addWidgetSheet));
     dockEl.appendChild(dockButton('chevronLeft', function () { goTo(pageIndex - 1); }));
-    dockEl.appendChild(LD.el('div', 'dock-title ellipsis', currentPage().name));
+    dockEl.appendChild(LD.el('div', 'dock-title ellipsis', pageName(currentPage())));
     dockEl.appendChild(dockButton('chevronRight', function () { goTo(pageIndex + 1); }));
     dockEl.appendChild(LD.el('div', 'grow'));
     var pagesBtn = LD.button(LD.t('Pages'), 'btn', pagesSheet);
@@ -585,7 +592,8 @@
   function fromTemplate(t) {
     return {
       id: uid('p'),
-      name: LD.t(t.name),
+      name: t.name,
+      template: t.name,
       widgets: t.widgets.map(function (w) {
         return { id: uid('w'), type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, settings: merge({}, w.settings || {}) };
       })
@@ -620,8 +628,9 @@
       var btns = LD.el('div', 'row page-btns');
       var rename = LD.button(LD.icon('pencil', 16), 'btn small', function () {
         close();
-        textSheet(LD.t('Rename Page'), { label: LD.t('Page name'), value: page.name, onDone: function (text) {
-          page.name = text.trim() || page.name;
+        textSheet(LD.t('Rename Page'), { label: LD.t('Page name'), value: pageName(page), onDone: function (text) {
+          var name = text.trim();
+          if (name && name !== pageName(page)) { page.name = name; }
           reopen();
         }, onCancel: pagesSheet });
       });
@@ -630,7 +639,7 @@
           LD.toast(LD.t('You need at least one page'));
           return;
         }
-        LD.confirm(LD.t('Delete "{name}"?', { name: page.name }), LD.t('Its widgets will be removed.'), LD.t('Delete'), function () {
+        LD.confirm(LD.t('Delete "{name}"?', { name: pageName(page) }), LD.t('Its widgets will be removed.'), LD.t('Delete'), function () {
           layout.pages.splice(i, 1);
           pageIndex = clamp(pageIndex, 0, layout.pages.length - 1);
           reopen();
@@ -639,7 +648,7 @@
       LD.each([rename, moveButton('chevronUp', i, i - 1), moveButton('chevronDown', i, i + 1), del], function (b) {
         btns.appendChild(b);
       });
-      return cell(page.name, btns, 'between');
+      return cell(pageName(page), btns, 'between');
     });
     body.appendChild(LD.el('div', 'group-label', LD.t('Pages')));
     body.appendChild(group(rows));
