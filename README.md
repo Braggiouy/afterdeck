@@ -2,7 +2,9 @@
 
 [![iPad](https://img.shields.io/badge/iPad-iOS%209.3.5%2B-000000?style=flat-square&logo=apple)](#-which-ipads)
 [![Mac agent](https://img.shields.io/badge/Mac%20agent-Python%203%20stdlib-3776AB?style=flat-square&logo=python&logoColor=white)](#-quick-start)
+[![Windows agent](https://img.shields.io/badge/Windows%20agent-preview-0078D4?style=flat-square&logo=windows&logoColor=white)](#-on-a-windows-pc-preview)
 [![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen?style=flat-square)](#-built-with)
+[![Checks](https://img.shields.io/github/actions/workflow/status/Braggiouy/afterdeck/ci.yml?branch=main&style=flat-square&label=checks)](https://github.com/Braggiouy/afterdeck/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support%20the%20project-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/braggio)
@@ -10,7 +12,7 @@
 **Turn any iPad, even one stuck on iOS 9, into an Apple-style desk dashboard and control deck for your Mac.**
 
 Afterdeck is a free, open-source web app for the iPad plus a small agent for the Mac. The agent uses only the Python standard
-library, so there is nothing to `pip install`, nothing to build and nothing to install on the iPad. Everything stays on your own network.
+library, so there is nothing to `pip install`, nothing to build and nothing to install on the iPad. Everything stays on your own network. A Windows PC works too, in preview: see [On a Windows PC](#-on-a-windows-pc-preview).
 
 <p align="center">
   <img src=".github/assets/desk.jpg" width="85%" alt="The Desk page: clock, weather, Mac stats, Now Playing and a countdown to the next meeting" />
@@ -30,7 +32,8 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
   switching Focus on until the meeting ends and pausing your music. Plus a big mute button for every app at once.
 - **Control the Mac**: volume, lock, sleep, open apps and sites, force quit, run your Shortcuts (HomeKit scenes included).
 - **Video**: play an MP4 file or a live or on-demand HLS stream in a widget, with a **Live** button to catch up. The Mac
-  fetches it, so links whose certificates iOS 9 can't verify still play.
+  fetches it, so links whose certificates iOS 9 can't verify still play, and with a VPN on the Mac so do streams only
+  available in another country.
 - **Paste from Mac**: copy a link on the Mac and paste it into a widget's settings, instead of typing it on the iPad.
 - **English and Spanish**: switch in **Edit › Settings › General › Language**.
 - **Looks at home on an iPad**: frosted glass, real app icons, light and dark appearance, night dimming and pixel shift for
@@ -57,7 +60,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Mac Controls** | Volume, mute, lock, screen off, sleep |
 | **Launcher** | Open apps and sites, shown with their real icons |
 | **Running Apps** | Every open app, with force quit |
-| **Video** | An MP4 file or an HLS stream (`.m3u8`, live or on demand) from a link, with play, seek, mute and a **Live** button |
+| **Video** | An MP4 file or an HLS stream (`.m3u8`, live or on demand) from a link, with play, seek, a **Live** button and a loading spinner |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
 ## 🚀 Quick start
@@ -92,6 +95,31 @@ python3 -m agent --uninstall   # undo
 ```
 
 macOS asks for its permissions again, this time for Python.
+
+### 🪟 On a Windows PC (preview)
+
+The agent also runs on Windows 10 and 11, and the iPad then takes on a Windows 11 look and says "PC" where it says
+"Mac". It has tests for its own logic but hasn't yet been checked on many real PCs, so reports are very welcome.
+
+1. Install [Python 3](https://www.python.org/downloads/windows/) (tick **Add python.exe to PATH**) and
+   [Git for Windows](https://git-scm.com/download/win), which brings the OpenSSL the agent needs for HTTPS.
+2. In a terminal: `git clone https://github.com/Braggiouy/afterdeck.git`, then `cd afterdeck` and `python -m agent`.
+   Allow Python on private networks when Windows Defender Firewall asks.
+3. Carry on from step 2 above with the address the agent prints. `python -m agent --install` starts it at sign-in,
+   with no console window.
+
+What's different on a PC:
+
+- **The look** follows Windows 11: the dock becomes a taskbar along the bottom, with the pages in the middle and the
+  PC's time and date on the right. Settings opens as a Windows dialog with **Done** and **Cancel** at the bottom and a
+  card for each setting, switches and sliders look like Windows' own, notifications and messages slide in at the
+  bottom right, and edit mode outlines each widget instead of making it wobble. Light and dark appearance both apply.
+- **Now Playing** shows whatever is in Windows' media controls (Spotify, Media Player, a browser tab), and its volume is the PC's.
+- **Calendar** and **Next Meeting** read classic Outlook's calendar. The new Outlook for Windows has no way in yet.
+- **Meeting** buttons work with Teams (new and classic), Zoom and Webex. Google Meet can't be found in a browser on Windows.
+- **Shortcuts**, **Reminders** synced with Apple Reminders, and the **Focus** switch need a Mac, so they show greyed out.
+
+Before a release, go through [docs/windows-test-checklist.md](docs/windows-test-checklist.md) on a real PC.
 
 ## 📖 Guides
 
@@ -173,15 +201,22 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
 <summary><b>Video</b></summary>
 
 - Paste a link in the widget's settings (**Paste from Mac** fills it from the Mac's clipboard). The video fills the widget,
-  at any size; there is no full screen. It starts silent unless **Sound** is on, and pauses when the screen dims. iOS 9
-  waits for a tap to start it.
+  at any size; there is no full screen. It pauses when the screen dims, and iOS 9 waits for a tap to start it. A spinner
+  shows while the video starts, seeks or waits for more of the stream.
 - The iPad plays MP4 files (H.264) and HLS streams with MPEG-TS segments. It can't play DASH (`.mpd`), HLS with fMP4
-  segments (iOS 10+), HEVC (iOS 11+) or DRM-protected video. When a link fails, the widget says which of these it is.
+  segments (iOS 10+), HEVC (iOS 11+), DRM-protected video or a web page such as YouTube. When a link fails, the widget
+  says which of these it is. The note under the link in the widget's settings sums this up.
 - The Mac fetches the video and passes it on, because iOS 9 can't verify the certificates of many sites today (Let's
   Encrypt among them). A link on your local network, such as a NAS, works too.
+- A stream only available in another country plays when the Mac is connected to a VPN there (Surfshark, NordVPN…):
+  the Mac fetches it, so the iPad needs nothing. The iPad itself stays on your normal connection; only what the Mac
+  fetches for it goes through the VPN. If the iPad then shows *Mac unreachable*, allow local network (LAN) access in
+  the VPN app, which a kill switch can block.
 - On a live stream, **Live** is red at the live edge. After seeking back or pausing it turns grey and shows how far behind
   you are; tap it to catch up.
-- Volume follows the iPad's buttons: iOS doesn't let a web page set it.
+- Sound follows the iPad's volume buttons and side switch: iOS doesn't let a web page set the volume, and iOS 9 doesn't
+  let it mute a video either. On iOS 10 and later the widget has a mute button, and a video starts silent unless
+  **Sound** is on in its settings.
 
 </details>
 
@@ -250,7 +285,8 @@ python3 -m agent --trust Home
 ```
 
 The agent then listens only on trusted networks, recognised by the router's hardware address. Elsewhere it closes its port
-within 10 seconds, and opens it again when you're back.
+within 10 seconds, and opens it again when you're back. A VPN on the Mac doesn't change this: the network under it is
+still recognised.
 
 If the Mac's name changes, delete `~/.afterdeck/tls`, restart the agent and install the new certificate (remove the old one
 under **Settings › General › Profiles**). To report a vulnerability, see the [Security Policy](SECURITY.md).
@@ -285,6 +321,7 @@ No frameworks, no build step, no dependencies:
   Live updates use server-sent events, which Safari has supported since iOS 4.
 - **Mac**: the Python 3 standard library calling macOS tools such as AppleScript and JXA (`osascript`), `shortcuts`,
   `pmset`, `vm_stat` and `openssl`.
+- **Windows**: the same standard library, with `ctypes` calls into Windows and Windows PowerShell 5.1 for the rest.
 - **Development**: ESLint, configured to forbid what Safari 9 lacks, and `unittest`.
 
 ## 👨‍💻 Development
@@ -293,16 +330,17 @@ No frameworks, no build step, no dependencies:
 npm install      # ESLint only
 npm run lint     # ESLint with the Safari 9 rules
 npm test         # Python unit tests, plus checks for CSS and HTML that Safari 9 can't handle
-npm run check    # both
+npm run check    # both (GitHub Actions runs it on every pull request)
 ```
 
 ```
 agent/        the Mac agent: server.py (routes, HTTPS, live events), actions.py, events.py, notifications.py, tls.py…
 agent/mac/    everything that talks to macOS (AppleScript, JXA, pmset…), reached only through agent/host.py
+agent/windows/ the same modules for Windows (ctypes and PowerShell), picked by agent/host.py on a PC
 web/          what the iPad loads: index.html, setup.html, css/, js/core.js (UI kit), js/app.js, js/widgets/,
               js/i18n.js and js/i18n/es.js (translations)
 tests/        python3 -m unittest
-docs/         widget guide and the manual iPad test checklist
+docs/         widget guide and the manual iPad and Windows test checklists
 ```
 
 No browser emulates iOS 9 reliably, so before each release go through [docs/ipad-test-checklist.md](docs/ipad-test-checklist.md)

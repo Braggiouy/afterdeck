@@ -1,6 +1,9 @@
 (function () {
   'use strict';
 
+  // iOS 9 and older ignore `muted` (and `volume`) on video, so the sound follows the iPad's buttons and side switch.
+  // `muted` reads back true there anyway, so the version comes from the user agent ("CPU OS 9_3_5 like Mac OS X").
+  var CAN_MUTE = !/\bOS [1-9]_/.test(navigator.userAgent);
   // What each MediaError code means to someone pasting a link.
   var ERRORS = {
     2: LD.N('The network failed while loading it.'),
@@ -12,6 +15,8 @@
     http: LD.N('Its server answered with error {status}.'),
     unreachable: LD.N('Your Mac couldn\'t reach this link.'),
     dash: LD.N('It\'s a DASH (.mpd) link: this iPad plays MP4 files and HLS streams (.m3u8).'),
+    dash_drm: LD.N('It\'s a protected (DRM) DASH stream, which no web page on this iPad can play.'),
+    page: LD.N('It\'s a web page, not a video: use a link to an .mp4 file or an .m3u8 stream.'),
     fmp4: LD.N('This stream uses fMP4 segments, which need iOS 10 or later.'),
     hevc: LD.N('This stream is HEVC (H.265), which needs iOS 11 or later.'),
     drm: LD.N('This stream is protected (DRM).')
@@ -179,7 +184,7 @@
     bar.appendChild(time);
     bar.appendChild(seek.el);
     bar.appendChild(liveButton);
-    bar.appendChild(muteButton);
+    if (CAN_MUTE) { bar.appendChild(muteButton); }
     bar.appendChild(LD.button(LD.icon('sliders', 22), 'video-btn', ctx.openSettings));
     ctx.el.className += ' media';
     ctx.el.appendChild(video);
@@ -202,10 +207,11 @@
     refresh: 0,
     permissions: ['video'],
     settings: [
-      { key: 'url', label: 'MP4 or HLS (.m3u8) link', type: 'text', 'default': '', paste: true },
-      { key: 'sound', label: 'Sound', type: 'checkbox', 'default': false },
+      { key: 'url', label: 'MP4 or HLS (.m3u8) link', type: 'text', 'default': '', paste: true,
+        footer: 'Plays MP4 files (H.264) and HLS streams (.m3u8). Not DASH (.mpd), protected (DRM) video or web pages such as YouTube.' }
+    ].concat(CAN_MUTE ? [{ key: 'sound', label: 'Sound', type: 'checkbox', 'default': false }] : [], [
       { key: 'loop', label: 'Loop', type: 'checkbox', 'default': true }
-    ],
+    ]),
     create: function (ctx) {
       var url = (ctx.settings.url || '').trim();
       if (/^https?:\/\//.test(url)) { return player(ctx, url); }

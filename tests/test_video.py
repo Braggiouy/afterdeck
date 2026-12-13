@@ -30,6 +30,9 @@ SITE = {
                    '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS="hvc1.2.4.L123.B0,mp4a.40.2"\nv.m3u8\n'),
     '/no-extension': ('text/plain', TS_MEDIA),
     '/clip.mpd': ('application/dash+xml', '<?xml version="1.0"?><MPD></MPD>'),
+    '/cenc.mpd': ('application/dash+xml', '<?xml version="1.0"?><MPD>' + ' ' * 2048 + '<Period><AdaptationSet>'
+                  '<ContentProtection schemeIdUri="urn:mpeg:dash:mp4protection:2011" value="cenc"/></AdaptationSet></Period></MPD>'),
+    '/watch': ('text/html; charset=utf-8', '<!DOCTYPE html><html><body>A video page</body></html>'),
     '/clip.mp4': ('video/mp4', SEGMENT),
 }
 
@@ -141,6 +144,7 @@ class VideoTests(unittest.TestCase):
         cases = {'/ts/master.m3u8': {'problem': None}, '/clip.mp4': {'problem': None},
                  '/fmp4/master.m3u8': {'problem': 'fmp4'}, '/hevc.m3u8': {'problem': 'hevc'},
                  '/drm.m3u8': {'problem': 'drm'}, '/clip.mpd': {'problem': 'dash'},
+                 '/cenc.mpd': {'problem': 'dash_drm'}, '/watch': {'problem': 'page'},
                  '/missing.m3u8': {'problem': 'http', 'status': 404}}
         for path, expected in cases.items():
             self.assertEqual(video.problem(self.origin + path), expected, path)
