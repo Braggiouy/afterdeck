@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, events, github, host, tls, video, weather
+from . import __version__, actions, events, football, github, host, tls, video, weather
 from .icons import IconCache
 from .live import Hub
 from .notifications import Notifications
@@ -60,6 +60,18 @@ class App:
         self.hub.add('stats', stats.get, 2)
         self.hub.add('notifications', self.notifications.check, 30)
         self.hub.add('idle', lambda: {'minutes': host.stats.idle_minutes()}, 15)
+        self.football = football.Watcher()
+        self.notifications.watchers.append(self.watch_football)
+
+    def watch_football(self):
+        """Goal alerts for the teams followed in Football widgets."""
+        if not (self.config['permissions'].get('football') and self.config['permissions'].get('notifications')):
+            return
+
+        def notify(title, body):
+            self.notifications.add(football.fill(*title), football.fill(*body), 'Football', None, {'title': title, 'body': body})
+
+        self.football.check(self.store.read('layout.json'), notify)
 
     def layout(self):
         layout = self.store.read('layout.json')
@@ -217,6 +229,11 @@ def join_meeting(app, query, body):
     return result
 
 
+def football_logo(app, query, body):
+    data = football.logo(app.store.base_dir, query.get('url'))
+    return Raw(data, actions.image_type(data) or 'image/png')
+
+
 def icon(app, query, body):
     return Raw(*app.icons.get(app=query.get('app'), url=query.get('url')))
 
@@ -260,6 +277,11 @@ ROUTES = {
     ('GET', '/api/clipboard'): ('clipboard', lambda app, q, b: actions.clipboard_text()),
     ('GET', '/api/video'): ('video', None),  # streamed, so Handler._video answers it
     ('GET', '/api/video/problem'): ('video', lambda app, q, b: video.problem(q.get('url', ''))),
+    ('GET', '/api/football/scores'): ('football', lambda app, q, b: football.scores(q.get('league'), q.get('team'))),
+    ('GET', '/api/football/table'): ('football', lambda app, q, b: football.table(q.get('league'), q.get('team'))),
+    ('GET', '/api/football/team'): ('football', lambda app, q, b: football.team(q.get('league'), q.get('team'))),
+    ('GET', '/api/football/match'): ('football', lambda app, q, b: football.match_detail(q.get('league'), q.get('id'))),
+    ('GET', '/api/football/logo'): ('football', football_logo),
     ('POST', '/api/power'): ('power', power),
     ('POST', '/api/open'): ('open', open_target),
     ('GET', '/api/data'): ('notes', get_data),

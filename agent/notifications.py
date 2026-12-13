@@ -28,6 +28,7 @@ class Notifications:
         self.focus_end = None  # when Join's Focus turns off again; saved, so a restart can't leave Focus on
         self.focus_timer = None
         self.alerted = set()  # meeting start keys and 'battery', so each alert fires once
+        self.watchers = []  # more alert sources (football), each a function called on every check
         self.lock = threading.Lock()
         self._load()
 
@@ -158,6 +159,11 @@ class Notifications:
                     else:
                         body = ['Starts at {time}', {'time': e['from']}]
                     self.add(e['title'], fill(*body), 'Calendar', e['id'] if e['link'] else None, {'body': body})
+        for watch in self.watchers:
+            try:
+                watch()
+            except Exception:  # one failing source must not stop the others, or the live stream
+                pass
         battery = self.stats.battery() if permissions.get('stats') else None
         if battery and battery['state'] == 'discharging' and battery['percent'] <= 15:
             if 'battery' not in self.alerted:
