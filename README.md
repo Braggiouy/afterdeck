@@ -60,6 +60,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Launcher** | Open apps and sites, shown with their real icons |
 | **Running Apps** | Every open app, with force quit |
 | **Video** | An MP4 file or an HLS stream (`.m3u8`, live or on demand) from a link, with play, seek, a **Live** button and a loading spinner |
+| **Football** | Live scores, fixtures and results for a competition, your team's next match and form, and the table. Tap a match for goals, cards, statistics and lineups. Goal alerts for your team |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
 ## 🚀 Quick start
@@ -200,6 +201,22 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
 </details>
 
 <details>
+<summary><b>Football</b></summary>
+
+- In the widget's settings, pick what it **Shows** (*Matches*, *My Team* or the *Table*), the **Competition**, and your
+  **Team** by name as ESPN writes it (part of it is enough: `Atletico`, `Real Madrid`, `Barcelona`).
+- *Matches* lists the competition's games from yesterday to a week ahead, opened at what's on now. *My Team* shows the
+  match on now or next, the team's place in the table and its last five results. A widget one row tall shows just that one
+  match. Tap any match for its goals, cards, statistics and lineups; while it's on, they update every 30 seconds.
+- **Goal Alerts** sends a notification when your team's match kicks off, when either side scores and at full time. It
+  works while the iPad shows Afterdeck, on any page.
+- The data comes from ESPN's public site API, the one espn.com itself uses: no account or key, live, and 20 competitions
+  in the list (LaLiga, the Premier League, the Champions League, Liga Uruguaya and more). It is not an official API, so
+  ESPN could change it. The Mac fetches it and the club crests, and caches them, so the iPad never contacts ESPN.
+
+</details>
+
+<details>
 <summary><b>Music players and location</b></summary>
 
 - Spotify and Apple Music are supported because both can be controlled with AppleScript. Players in a browser expose no such
@@ -222,7 +239,7 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
     "stats": true, "weather": true, "music": true, "calendar": true, "processes": true, "processes.kill": true,
     "volume": true, "power": true, "open": true, "notes": true, "meeting": true,
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true,
-    "video": true
+    "video": true, "football": true
   },
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]
 }
@@ -284,7 +301,7 @@ A native app would also cost every user the Apple Developer Program or re-signin
 updates itself, and the Mac does the work anyway.
 
 **Does it need the internet?**
-Only for weather, location names, album art, site icons and the videos you add. Everything else stays between the iPad
+Only for weather, location names, album art, site icons, football and the videos you add. Everything else stays between the iPad
 and the Mac.
 
 **Can I add my own widget?**

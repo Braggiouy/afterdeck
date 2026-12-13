@@ -26,6 +26,7 @@ DEFAULT_PERMISSIONS = {
     'github': True,
     'clipboard': True,
     'video': True,
+    'football': True,
 }
 
 class Store:
