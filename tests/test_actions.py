@@ -4,7 +4,7 @@ import time
 import unittest
 from unittest import mock
 
-from agent import actions, events, fetch, github, host, icons
+from agent import actions, events, fetch, github, host, icons, weather
 from agent.errors import CommandError
 from agent.mac import apps, meetings, music, system
 from agent.live import Hub
@@ -235,6 +235,48 @@ class NotificationsTest(unittest.TestCase):
         with mock.patch.object(events, 'get_events', return_value=meetings):
             centre.check()
         self.assertEqual({n['title']: n['event'] for n in centre.snapshot()['items']}, {'Standup': 'a@1', 'Lunch': None})
+
+    def test_meetings_from_over_a_day_ago_are_forgotten(self):
+        from agent.notifications import Notifications
+
+        centre = Notifications(Hub(), {'permissions': {'stats': False, 'calendar': True}}, None)
+        centre.focus_ready = True
+        centre.alerted = {('Old', time.time() - 2 * 86400), ('Recent', time.time() - 3600), 'battery'}
+        with mock.patch.object(events, 'get_events', return_value={'events': []}):
+            centre.check()
+        self.assertEqual({k if k == 'battery' else k[0] for k in centre.alerted}, {'Recent', 'battery'})
+
+
+class OpenUrlTest(unittest.TestCase):
+    def test_only_a_whole_http_url_opens(self):
+        with mock.patch.object(host.system, 'open_url') as opened:
+            actions.open_url('https://example.com/a')
+            for bad in ('https://example.com\n', 'file:///etc/passwd', 'https://a b', 'javascript:alert(1)'):
+                with self.assertRaises(actions.ActionError):
+                    actions.open_url(bad)
+        opened.assert_called_once_with('https://example.com/a')
+
+
+class WeatherCacheTest(unittest.TestCase):
+    def setUp(self):
+        weather._places.clear()
+        weather._cache.clear()
+
+    def test_impossible_coordinates_are_refused_before_any_request(self):
+        with mock.patch.object(weather, '_get') as get:
+            for lat, lon in (('nan', '1'), ('inf', '1'), ('91', '0'), ('0', '-181')):
+                with self.assertRaises(ValueError):
+                    weather.locate(lat, lon)
+        get.assert_not_called()
+
+    def test_caches_keep_only_the_newest_places(self):
+        reply = {'results': [{'name': 'X', 'latitude': 1, 'longitude': 2}]}
+        with mock.patch.object(weather, '_get', return_value=reply):
+            for i in range(weather.MAX_CACHED + 10):
+                weather.geocode('town %d' % i)
+        self.assertEqual(len(weather._places), weather.MAX_CACHED)
+        self.assertIn('town %d' % (weather.MAX_CACHED + 9), weather._places)
+        self.assertNotIn('town 0', weather._places)
 
 
 def _pr(number, state=None, draft=False):
