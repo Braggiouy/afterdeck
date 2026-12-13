@@ -8,7 +8,20 @@ a real PC. Go through this list with the iPad, then the rest of [the iPad checkl
 - [ ] `git clone` the repository, then `python -m agent` in it: it prints the https:// address with the PC's IP
 - [ ] Windows Defender Firewall asks about Python on the first run: allow it on private networks
 - [ ] `https://<IP>:8765/setup.html` on the iPad installs the certificate, and the Desk page loads
-- [ ] The page has square corners and Windows' blue, and the text says "PC" instead of "Mac" (English and Spanish)
+- [ ] The text says "PC" instead of "Mac" (English and Spanish)
+
+## Windows 11 look
+- [ ] The font is Segoe-like, corners are slightly rounded, and the accent is Windows' blue (lighter in dark mode)
+- [ ] The dock is a full-width taskbar at the bottom: buttons on the left, page tabs in the middle with a blue bar
+      under the current one, and the PC's time and date on the right, which change each minute
+- [ ] Widgets don't sit under the taskbar on any page, in portrait and landscape
+- [ ] Settings opens as a centred dialog: title at the top left, each setting its own card, Done (blue) and Cancel
+      at the bottom; Cancel closes without saving
+- [ ] Switches are Windows toggles (outlined when off, blue with a white knob when on); sliders have a round thumb
+- [ ] Alerts (removing a widget, deleting a page) are left-aligned with the main button in blue on the right
+- [ ] Notifications and short messages (such as "No room left on this page") appear at the bottom right, above the taskbar
+- [ ] Edit mode: widgets get an outline instead of wobbling, with a red close button at the top right
+- [ ] Switch to light appearance: the taskbar, dialogs, cards and buttons all turn light with readable text
 - [ ] `python -m agent --install`: after signing out and in again the agent is running, with no console window;
       `--uninstall` removes the task
 - [ ] `python -m agent --trust`, then another network: the port closes there

@@ -376,16 +376,24 @@
   var wallpaper = { sharp: '', blur: '' };
   var GLASS_TINTS = {
     dark: 'linear-gradient(to bottom, rgba(255,255,255,0.10), rgba(0,0,0,0.14))',
-    light: 'linear-gradient(to bottom, rgba(255,255,255,0.66), rgba(255,255,255,0.52))'
+    light: 'linear-gradient(to bottom, rgba(255,255,255,0.66), rgba(255,255,255,0.52))',
+    // Windows 11's acrylic: a flatter, more opaque tint, with no highlight at the top
+    windowsDark: 'linear-gradient(to bottom, rgba(32,32,32,0.70), rgba(32,32,32,0.70))',
+    windowsLight: 'linear-gradient(to bottom, rgba(243,243,243,0.74), rgba(243,243,243,0.74))'
   };
   var glassTint = GLASS_TINTS.dark;
+
+  function tintFor(light) {
+    var mode = light ? 'light' : 'dark';
+    return GLASS_TINTS[LD.platform === 'windows' ? 'windows' + mode.charAt(0).toUpperCase() + mode.slice(1) : mode];
+  }
 
   /** Light or dark appearance, like iOS: a body class for colours plus a brighter glass tint. */
   LD.setTheme = function (light) {
     var cls = document.body.className.replace(/ ?\blight\b/g, '');
     document.body.className = light ? cls + ' light' : cls;
-    if (glassTint !== GLASS_TINTS[light ? 'light' : 'dark']) {
-      glassTint = GLASS_TINTS[light ? 'light' : 'dark'];
+    if (glassTint !== tintFor(light)) {
+      glassTint = tintFor(light);
       LD.repaintGlass();
     }
   };
@@ -598,7 +606,8 @@
 
   // ---- Sheets, alerts, HUD ----
 
-  /** Form sheet with an iOS navigation bar. Returns close(). opts: doneLabel, onDone (return false to stay open), onCancel. */
+  /** Form sheet with an iOS navigation bar, or on Windows a dialog with its buttons at the bottom. Returns close().
+   *  opts: doneLabel, onDone (return false to stay open), onCancel. */
   LD.sheet = function (title, body, opts) {
     opts = opts || {};
     var backdrop = LD.el('div', 'backdrop');
@@ -612,15 +621,28 @@
       if (opts.onCancel) { opts.onCancel(); }
       close();
     }
-    bar.appendChild(opts.onDone ? LD.button(LD.t('Cancel'), 'btn plain', cancel) : LD.el('span'));
-    bar.appendChild(LD.el('div', 'sheet-title ellipsis', title));
-    bar.appendChild(LD.button(opts.doneLabel || LD.t('Done'), 'btn plain bold', function () {
+    function done() {
       if (opts.onDone && opts.onDone() === false) { return; }
       close();
-    }));
-    scroll.appendChild(body);
-    sheet.appendChild(bar);
-    sheet.appendChild(scroll);
+    }
+    if (LD.platform === 'windows') {
+      // Windows' ContentDialog: the title on the left, and the buttons in a footer, the main one first and in the accent colour.
+      var footer = LD.el('div', 'sheet-footer row');
+      bar.appendChild(LD.el('div', 'sheet-title ellipsis', title));
+      footer.appendChild(LD.button(opts.doneLabel || LD.t('Done'), 'btn primary grow', done));
+      if (opts.onDone) { footer.appendChild(LD.button(LD.t('Cancel'), 'btn grow', cancel)); }
+      scroll.appendChild(body);
+      sheet.appendChild(bar);
+      sheet.appendChild(scroll);
+      sheet.appendChild(footer);
+    } else {
+      bar.appendChild(opts.onDone ? LD.button(LD.t('Cancel'), 'btn plain', cancel) : LD.el('span'));
+      bar.appendChild(LD.el('div', 'sheet-title ellipsis', title));
+      bar.appendChild(LD.button(opts.doneLabel || LD.t('Done'), 'btn plain bold', done));
+      scroll.appendChild(body);
+      sheet.appendChild(bar);
+      sheet.appendChild(scroll);
+    }
     backdrop.appendChild(sheet);
     backdrop.addEventListener('click', function (e) { if (e.target === backdrop) { cancel(); } }, false);
     showModal(backdrop);

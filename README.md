@@ -110,6 +110,10 @@ The agent also runs on Windows 10 and 11, and the iPad then takes on a Windows 1
 
 What's different on a PC:
 
+- **The look** follows Windows 11: the dock becomes a taskbar along the bottom, with the pages in the middle and the
+  PC's time and date on the right. Settings opens as a Windows dialog with **Done** and **Cancel** at the bottom and a
+  card for each setting, switches and sliders look like Windows' own, notifications and messages slide in at the
+  bottom right, and edit mode outlines each widget instead of making it wobble. Light and dark appearance both apply.
 - **Now Playing** shows whatever is in Windows' media controls (Spotify, Media Player, a browser tab), and its volume is the PC's.
 - **Calendar** and **Next Meeting** read classic Outlook's calendar. The new Outlook for Windows has no way in yet.
 - **Meeting** buttons work with Teams (new and classic), Zoom and Webex. Google Meet can't be found in a browser on Windows.
