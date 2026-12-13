@@ -105,6 +105,17 @@ class EventsTest(unittest.TestCase):
         self.assertIn('requestAccessToEntityTypeCompletion', calendar.REQUEST_SCRIPT)  # macOS 12 and 13
 
 
+class CalendarPrivacyPaneTest(unittest.TestCase):
+    def test_each_macos_names_its_own_settings_app(self):
+        from agent.mac import calendar
+        for version, pane in (('12.7.4', 'System Preferences > Security & Privacy > Privacy > Calendars'),
+                              ('13.0', 'System Settings > Privacy & Security > Calendars'),
+                              ('15.2', 'System Settings > Privacy & Security > Calendars'),
+                              ('', 'System Settings > Privacy & Security > Calendars')):
+            with mock.patch.object(calendar.platform, 'mac_ver', return_value=(version, ('', '', ''), '')):
+                self.assertEqual(calendar.privacy_pane(), pane)
+
+
 class MeetingLinkTest(unittest.TestCase):
     def test_only_real_meeting_domains_count(self):
         self.assertEqual(events.MEETING_LINK.search('see https://us02web.zoom.us/j/123 ').group(0), 'https://us02web.zoom.us/j/123')
