@@ -90,6 +90,20 @@ class EventsTest(unittest.TestCase):
         self.assertEqual(data['events'][0]['link'], 'https://teams.microsoft.com/l/meetup-join/19%3a1')
         self.assertIn('now', events.get_events(1))  # also when served from the cache
 
+    def test_a_meeting_still_running_from_yesterday_belongs_to_today(self):
+        now = time.time()
+        raw = [{'title': 'Late call', 'start': now - 2 * 86400, 'end': now + 1800, 'allDay': False,
+                'location': '', 'url': '', 'notes': 'https://zoom.us/j/1', 'key': 'K2'}]
+        events._cache.clear()
+        with mock.patch.object(host.calendar, 'events', return_value=raw):
+            data = events.get_events(1)
+        self.assertEqual(data['events'][0]['day'], data['today'])  # so the iPad offers Join, under Today
+
+    def test_calendar_access_is_requested_on_macos_12_and_13_too(self):
+        from agent.mac import calendar
+        self.assertIn('requestFullAccessToEventsWithCompletion', calendar.REQUEST_SCRIPT)  # macOS 14 and later
+        self.assertIn('requestAccessToEntityTypeCompletion', calendar.REQUEST_SCRIPT)  # macOS 12 and 13
+
 
 class MeetingLinkTest(unittest.TestCase):
     def test_only_real_meeting_domains_count(self):

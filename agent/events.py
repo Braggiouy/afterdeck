@@ -24,8 +24,9 @@ def get_events(days=1):
     for e in sorted(found, key=lambda e: (e['start'], not e['allDay'])):
         if e['end'] <= now:
             continue
-        # Local wall-clock times from the Mac: the iPad's own clock and zone may be off.
-        e['day'] = datetime.fromtimestamp(max(e['start'], now) if e['allDay'] else e['start']).strftime('%Y-%m-%d')
+        # Local wall-clock times from the Mac: the iPad's own clock and zone may be off. An event that is already
+        # running (an all-day one, or a meeting that began before midnight) belongs to today, so it can be joined.
+        e['day'] = datetime.fromtimestamp(max(e['start'], now)).strftime('%Y-%m-%d')
         e['from'] = datetime.fromtimestamp(e['start']).strftime('%H:%M')
         e['to'] = datetime.fromtimestamp(e['end']).strftime('%H:%M')
         # Recurring events share an identifier, so the start time tells them apart.
