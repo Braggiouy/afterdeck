@@ -2,7 +2,7 @@
 import os
 import signal
 
-from ..errors import ActionError
+from ..errors import ActionError, NotFound
 from ..process import run
 from .script import jxa, osascript
 
@@ -36,7 +36,7 @@ def find_app(name):
     for path in run(['mdfind', '-name', name + '.app']).splitlines():
         if path.endswith('/' + name + '.app') and os.path.isdir(path):
             return path
-    raise LookupError('No app named %s' % name)
+    raise NotFound('No app named {name}', name=name)
 
 
 def render_icon(name, path, size):

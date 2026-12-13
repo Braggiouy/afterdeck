@@ -2,6 +2,7 @@
 import math
 
 from . import fetch
+from .errors import NotFound
 from .cache import Cache
 
 GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search'
@@ -42,7 +43,7 @@ def geocode(city):
     def load():
         results = _get(GEOCODE_URL, {'name': city.strip(), 'count': 1}).get('results')
         if not results:
-            raise LookupError('City not found: %s' % city)
+            raise NotFound('City not found: {city}', city=city)
         r = results[0]
         return {'name': r['name'], 'lat': r['latitude'], 'lon': r['longitude']}
 
@@ -54,7 +55,7 @@ def locate(lat=None, lon=None):
     if lat in (None, '') or lon in (None, ''):
         ip = _get(IP_URL, {'fields': 'success,city,latitude,longitude,timezone'})
         if not ip.get('success'):
-            raise LookupError('Could not find your location')
+            raise NotFound('Could not find your location')
         return {'name': ip['city'], 'lat': ip['latitude'], 'lon': ip['longitude'],
                 'timezone': ip['timezone']['id'], 'source': 'ip'}
     lat, lon = key = _coords(lat, lon)

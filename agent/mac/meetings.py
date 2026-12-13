@@ -78,7 +78,7 @@ def press(kind):
     for bundle, name, keys in MEETING_APPS:
         if bundle in running:
             if kind not in keys:
-                raise ActionError('Leave the meeting in %s itself: it asks to confirm' % name)
+                raise ActionError('Leave the meeting in {app} itself: it asks to confirm', app=name)
             key, shift = keys[kind]
             osascript(APP_KEY, bundle, key, 'shift' if shift else '')
             return name

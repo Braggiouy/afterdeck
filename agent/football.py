@@ -8,12 +8,13 @@ import re
 import time
 import unicodedata
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 from . import clock, fetch
 from .cache import Cache, DiskCache
-from .errors import ActionError
-from .notifications import fill
+from .errors import ActionError, NotFound
+from .i18n import fill
 
 SITE = 'https://site.api.espn.com/apis/site/v2/sports/soccer/'
 STANDINGS = 'https://site.api.espn.com/apis/v2/sports/soccer/'
@@ -22,7 +23,7 @@ LOGO_SIZE = 80  # px: plenty for a 40 pt logo on a Retina iPad, and light on old
 MAX_LOGO = 512 * 1024
 LEAGUE = re.compile(r'^[a-z]{2,5}(\.[a-z0-9_]{1,24}){1,2}$')  # eng.1, uefa.champions, uefa.europa.conf
 EVENT_ID = re.compile(r'^\d{1,12}$')
-MAX_LEAGUES = 5
+ESPN_TIMEOUT = 5  # seconds: a card fetches several parts at once, and the iPad waits 10 s for the whole answer
 DAYS_BACK = 1
 DAYS_AHEAD = 6
 
@@ -50,7 +51,21 @@ _cache = Cache(IDLE_SECONDS, max_items=200)
 # --- Fetching ---------------------------------------------------------------
 
 def _download(url):
-    return fetch.get_json(url)
+    return fetch.get_json(url, timeout=ESPN_TIMEOUT)
+
+
+def _at_once(*calls):
+    """Each call's result, or the exception it raised, with the calls run side by side."""
+    with ThreadPoolExecutor(max_workers=len(calls)) as pool:
+        futures = [pool.submit(call) for call in calls]
+    return [f.exception() or f.result() for f in futures]
+
+
+def _value(result):
+    """A result from _at_once that is needed: its exception is raised."""
+    if isinstance(result, Exception):
+        raise result
+    return result
 
 
 def _get(url, ttl):
@@ -61,7 +76,7 @@ def _get(url, ttl):
 def league_slug(value):
     slug = str(value or '').strip().lower()
     if not LEAGUE.match(slug):
-        raise ActionError('Unknown league: %s' % (value or ''))
+        raise ActionError('Unknown competition: {league}', league=value or '')
     return slug
 
 
@@ -213,21 +228,11 @@ def _follow(league, team):
         return None
 
 
-def scores(leagues, team=None):
-    """Matches in up to five leagues (comma-separated slugs), with the followed team's id to highlight."""
-    slugs = []
-    for slug in str(leagues or '').split(','):
-        slug = league_slug(slug)
-        if slug not in slugs:
-            slugs.append(slug)
-    out = {'leagues': [], 'matches': []}
-    for slug in slugs[:MAX_LEAGUES]:
-        board = scoreboard(slug)
-        out['leagues'].append(board['league'])
-        out['matches'].extend(board['matches'])
-    out['matches'].sort(key=lambda m: (m['start'] or 0, m['league']))
-    out.update(follow=_follow(slugs[0], team), now=time.time(), today=clock.day())
-    return out
+def scores(league, team=None):
+    """A competition's matches, with the followed team's id to highlight."""
+    board = scoreboard(league)
+    return {'league': board['league'], 'matches': sorted(board['matches'], key=lambda m: m['start'] or 0),
+            'follow': _follow(board['league']['slug'], team), 'now': time.time(), 'today': clock.day()}
 
 
 # --- Tables -----------------------------------------------------------------
@@ -276,7 +281,7 @@ def table(league, team=None):
     nodes = data.get('children') or ([data] if data.get('standings') else [])
     groups = [g for g in (_group(n) for n in nodes) if g['rows']]
     if not groups:
-        raise LookupError('This competition has no table right now')
+        raise NotFound('This competition has no table right now')
     return {'league': league, 'name': data.get('name') or league, 'groups': groups, 'follow': _follow(league, team)}
 
 
@@ -322,7 +327,7 @@ def find_team(league, query):
         hits = [t for t in candidates if any(test(n) for n in names(t))]
         if hits:
             return min(hits, key=lambda t: len(t['name']))  # 'Real Madrid' over 'Real Madrid Castilla'
-    raise LookupError('No team called "%s" in this league' % query)
+    raise NotFound('No team called "{team}" in this league', team=query)
 
 
 def _result(event, team_id):
@@ -347,10 +352,13 @@ def team(league, query):
     league = league_slug(league)
     found = find_team(league, query)
     tid = found['id']
-    info = _get('%s%s/teams/%s' % (SITE, league, tid), TEAM_SECONDS).get('team') or {}
+    info, board, standings, schedule = _at_once(
+        lambda: _get('%s%s/teams/%s' % (SITE, league, tid), TEAM_SECONDS), lambda: scoreboard(league),
+        lambda: table(league), lambda: _get('%s%s/teams/%s/schedule' % (SITE, league, tid), TEAM_SECONDS))
+    info = _value(info).get('team') or {}
     current = None
     # The scoreboard has the live minute and the goals, so it wins over the team page's nextEvent.
-    upcoming = [m for m in scoreboard(league)['matches'] if _involves(m, tid) and m['state'] != 'post']
+    upcoming = [m for m in _value(board)['matches'] if _involves(m, tid) and m['state'] != 'post']
     if upcoming:
         current = upcoming[0]
     else:
@@ -360,21 +368,16 @@ def team(league, query):
                 current = m
                 break
     position = None
-    try:  # the place in the table, which the iPad words in its own language
-        for group in table(league)['groups']:
-            for row in group['rows']:
-                if row['id'] == tid:
-                    position = {'rank': row['rank'], 'points': row['points'], 'played': row['played']}
-    except (LookupError, OSError, ValueError):
-        pass  # a cup without a table: the standing text from ESPN is still there
+    # The place in the table, which the iPad words in its own language. A cup has no table: ESPN's standing text stays.
+    for group in [] if isinstance(standings, Exception) else standings['groups']:
+        for row in group['rows']:
+            if row['id'] == tid:
+                position = {'rank': row['rank'], 'points': row['points'], 'played': row['played']}
     recent = []
-    try:
-        schedule = _get('%s%s/teams/%s/schedule' % (SITE, league, tid), TEAM_SECONDS)
+    if not isinstance(schedule, Exception):  # without it, the card still works, with no form guide
         results = [r for r in (_result(e, tid) for e in schedule.get('events') or []) if r]
         results.sort(key=lambda r: r['day'])
         recent = results[-5:][::-1]
-    except (OSError, ValueError):
-        pass  # the card still works without its form guide
     return {
         'league': league,
         'id': tid,
@@ -433,16 +436,17 @@ def match_detail(league, event_id):
         state = ((((data.get('header') or {}).get('competitions') or [{}])[0].get('status') or {}).get('type') or {}).get('state')
         return LIVE_SECONDS if state == 'in' else IDLE_SECONDS
 
-    data = _get('%s%s/summary?event=%s' % (SITE, league, event_id), ttl)
+    data, board = _at_once(lambda: _get('%s%s/summary?event=%s' % (SITE, league, event_id), ttl), lambda: scoreboard(league))
+    data = _value(data)
     header = data.get('header') or {}
     m = match(header, league) if header.get('competitions') else None
     # The summary's header can lack the score; the scoreboard has it, and the goals.
-    for listed in scoreboard(league)['matches']:
+    for listed in _value(board)['matches']:
         if listed['id'] == str(event_id):
             m = listed
             break
     if m is None:
-        raise LookupError('Match not found')
+        raise NotFound('Match not found')
 
     stats = []
     sides = {}

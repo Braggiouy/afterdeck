@@ -49,7 +49,7 @@ def set_focus(on):
     try:
         run(['shortcuts', 'run', FOCUS_SHORTCUTS[bool(on)]], timeout=20)
     except CommandError:
-        raise ActionError('Create a Shortcut named "%s" with a Set Focus action' % FOCUS_SHORTCUTS[bool(on)])
+        raise ActionError('Create a Shortcut named "{name}" with a Set Focus action', name=FOCUS_SHORTCUTS[bool(on)])
 
 
 def focus_ready():

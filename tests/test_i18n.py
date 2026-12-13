@@ -7,6 +7,7 @@ import unittest
 from agent import weather
 
 WEB = os.path.join(os.path.dirname(__file__), '..', 'web', 'js')
+AGENT = os.path.join(os.path.dirname(__file__), '..', 'agent')
 STRING = r"'((?:[^'\\]|\\.)*)'"
 MARKED = re.compile(r'\bLD\.N\(' + STRING + r'\)')
 # Settings labels and widget names are English source text that the form builder and widget lists translate.
@@ -63,6 +64,26 @@ def used_strings():
     return found
 
 
+def agent_messages():
+    """The English of every ActionError and NotFound the agent raises: the iPad words them with LD.errorText."""
+    found = set()
+    for path in glob.glob(os.path.join(AGENT, '**', '*.py'), recursive=True):
+        with open(path, encoding='utf-8') as f:
+            found.update(unescape(m) for m in re.findall(r'\b(?:ActionError|NotFound)\(\s*' + STRING, f.read()))
+    return found
+
+
+def calendar_panes():
+    """Where to allow calendar access, which the calendar error passes as a value to translate."""
+    from unittest import mock
+    from agent.mac import calendar
+    panes = set()
+    for version in ('12.7', '15.1'):
+        with mock.patch('platform.mac_ver', return_value=(version, '', '')):
+            panes.add(calendar.privacy_pane())
+    return panes
+
+
 def spanish():
     with open(os.path.join(WEB, 'i18n', 'es.js'), encoding='utf-8') as f:
         source = f.read()
@@ -70,8 +91,12 @@ def spanish():
 
 
 class SpanishTest(unittest.TestCase):
+    def test_agent_messages_are_found(self):
+        self.assertIn('No team called "{team}" in this league', agent_messages())
+        self.assertIn("The Mac's clipboard is empty", agent_messages())
+
     def test_every_string_is_translated(self):
-        wanted = used_strings() | set(BY_VALUE) | set(weather.WMO.values())
+        wanted = used_strings() | set(BY_VALUE) | set(weather.WMO.values()) | agent_messages() | calendar_panes()
         missing = sorted(s for s in wanted - set(spanish()) - SAME if re.search('[A-Za-z]', s))
         self.assertEqual(missing, [], 'Add these to web/js/i18n/es.js')
 

@@ -93,7 +93,7 @@ def list_shortcuts():
 def run_shortcut(shortcut_id):
     shortcut = next((s for s in list_shortcuts() if s['id'] == shortcut_id), None)
     if not shortcut:
-        raise ActionError('Only Shortcuts in the "%s" folder can be run' % SHORTCUTS_FOLDER)
+        raise ActionError('Only Shortcuts in the "{folder}" folder can be run', folder=SHORTCUTS_FOLDER)
     host.shortcuts.run_shortcut(shortcut['id'])
     return shortcut['name']
 

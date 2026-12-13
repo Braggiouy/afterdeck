@@ -5,7 +5,7 @@ import urllib.parse
 
 from . import fetch, host
 from .cache import DiskCache
-from .errors import ActionError, CommandError
+from .errors import ActionError, CommandError, NotFound
 
 ICON_LINK = re.compile(r'<link[^>]+>', re.I)
 
@@ -47,7 +47,7 @@ def site_icon(url):
             continue
         if image_type(data):
             return data
-    raise LookupError('No icon found')
+    raise NotFound('No icon found')
 
 
 class IconCache:
@@ -61,7 +61,7 @@ class IconCache:
     def get(self, app=None, url=None):
         key = ('app:' + app) if app else ('url:' + urllib.parse.urlsplit(url or '').netloc)
         if key in self.missing:
-            raise LookupError('No icon for %s' % (app or url))
+            raise NotFound('No icon for {name}', name=app or url)
         data = self.disk.get(key, (lambda: self._render(app, key)) if app else (lambda: site_icon(url)))
         return data, image_type(data) or 'application/octet-stream'
 
@@ -73,7 +73,7 @@ class IconCache:
                 return f.read()
         except (CommandError, LookupError, OSError):
             self.missing.add(key)
-            raise LookupError('No icon for %s' % app)
+            raise NotFound('No icon for {name}', name=app)
         finally:
             if os.path.exists(path):
                 os.remove(path)

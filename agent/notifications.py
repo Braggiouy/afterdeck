@@ -9,6 +9,7 @@ import time
 
 from . import clock, events, host
 from .errors import ActionError, CommandError
+from .i18n import fill
 
 MEETING_LEAD = 5 * 60
 STATE_FILE = 'notifications.json'
@@ -189,10 +190,3 @@ class Notifications:
         elif battery:
             self.alerted.discard('battery')
         return self.snapshot()
-
-
-def fill(text, values):
-    """English text with its {name} placeholders filled, for scripts and older iPads that read title and body as they are."""
-    for key, value in values.items():
-        text = text.replace('{%s}' % key, str(value))
-    return text

@@ -73,7 +73,7 @@ class FootballTest(unittest.TestCase):
                            'yellowCard': True, 'athletesInvolved': [{'displayName': 'Gavi'}]}]))
         data = football.scores('esp.1')
         m = data['matches'][0]
-        self.assertEqual(data['leagues'][0]['name'], 'Spanish LALIGA')
+        self.assertEqual(data['league']['name'], 'Spanish LALIGA')
         self.assertEqual((m['state'], m['clock'], m['home']['score'], m['away']['score']), ('in', "67'", 2, 1))
         self.assertEqual([e['kind'] for e in m['events']], ['goal', 'pen', 'own', 'yellow'])
         self.assertEqual(m['home']['abbr'], 'RMA')
@@ -170,6 +170,25 @@ class FootballTest(unittest.TestCase):
         self.assertEqual(card['match']['id'], '9')
         self.assertEqual([r['result'] for r in card['recent']], ['W', 'D', 'L', 'W', 'D'])  # newest first, five
         self.assertEqual(card['recent'][2]['goalsAgainst'], 3)
+
+    def test_a_team_card_fetches_its_parts_at_once(self):
+        self.board(event('9', self.now + 86400, 'pre', competitor('home', '83', 'Barcelona', 'BAR'), competitor('away', '86', 'Real Madrid', 'RMA')))
+        self.responses['/teams/86'] = {'team': {'id': '86', 'displayName': 'Real Madrid'}}
+        self.responses['/teams/86/schedule'] = {'events': []}
+        self.responses['/standings'] = {'children': []}
+        football.teams('esp.1')  # the team list is cached for a day, so time only the card's own parts
+        download = self.download
+
+        def slow(url):
+            time.sleep(0.3)
+            return download(url)
+
+        self.download_mock.side_effect = slow
+        started = time.time()
+        card = football.team('esp.1', 'Real Madrid')
+        self.assertLess(time.time() - started, 0.8)  # four parts one after another would take 1.2 s
+        self.assertEqual(card['match']['id'], '9')
+        self.assertIsNone(card['position'])  # no table: the card still comes back
 
     def test_match_detail(self):
         self.board(event('7', self.now - 1800, 'in', competitor('home', '86', 'Real Madrid', 'RMA', '1'),

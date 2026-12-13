@@ -4,6 +4,8 @@ import queue
 import threading
 import time
 
+from .errors import described
+
 
 class Hub:
     def __init__(self):
@@ -73,6 +75,6 @@ class Hub:
                 try:
                     data = fetch()
                 except Exception as e:  # the watcher thread must survive any failing source
-                    data = {'error': str(e)}
+                    data = described(e)
                 self.due[topic] = time.time() + (interval(data) if callable(interval) else interval)
                 self.publish(topic, data)

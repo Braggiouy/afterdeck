@@ -163,7 +163,11 @@ class ServerTests(unittest.TestCase):
         status, body = self.request('GET', '/api/time')
         self.assertEqual(status, 200)
         self.assertIn('now', json.loads(body))
-        self.assertEqual(self.request('GET', '/api/time?tz=Not/AZone')[0], 400)
+        status, body = self.request('GET', '/api/time?tz=Not/AZone')
+        self.assertEqual(status, 400)
+        # The English, and the template and values the iPad words it with in its own language.
+        self.assertEqual(json.loads(body), {'error': 'Unknown time zone: Not/AZone',
+                                            'i18n': ['Unknown time zone: {zone}', {'zone': 'Not/AZone'}]})
 
     def test_notification_reaches_the_event_stream(self):
         self.config['permissions']['calendar'] = False  # keep the meeting check away from the real Calendar

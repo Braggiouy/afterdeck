@@ -40,6 +40,17 @@
     LD.each(statusListeners, function (fn) { fn(status); });
   }
 
+  /** An error from the agent ({ error, i18n: [english, values] }) in the iPad's language; values such as a
+   *  System Settings path are translated too, and names pass through unchanged. */
+  LD.errorText = function (data) {
+    if (!data.i18n) { return LD.t(data.error); }
+    var values = {};
+    for (var k in data.i18n[1]) {
+      if (data.i18n[1].hasOwnProperty(k)) { values[k] = LD.t(data.i18n[1][k]); }
+    }
+    return LD.t(data.i18n[0], values);
+  };
+
   /** JSON request to the agent; callback(err, data). Network errors flip the status to 'offline'. */
   LD.api = function (method, path, body, callback) {
     var xhr = new XMLHttpRequest();
@@ -72,7 +83,7 @@
       var data = null;
       try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
       if (xhr.status >= 400) {
-        finish((data && data.error) || LD.t('Error {code}', { code: xhr.status }));
+        finish(data && data.error ? LD.errorText(data) : LD.t('Error {code}', { code: xhr.status }));
         return;
       }
       finish(null, data);

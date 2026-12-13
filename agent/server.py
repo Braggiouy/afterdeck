@@ -20,8 +20,9 @@ from . import __version__, actions, events, football, github, host, tls, video, 
 from . import icons
 from .icons import IconCache
 from .live import Hub
-from .notifications import Notifications, fill
-from .errors import ActionError, CommandError
+from .i18n import fill
+from .notifications import Notifications
+from .errors import ActionError, CommandError, described
 
 MAX_BODY = 1024 * 1024
 MAX_DATA_KEYS = 200  # saved widget lists, so data.json can't grow without bound
@@ -145,7 +146,7 @@ def tz_time(app, query, body):
         try:
             now = datetime.now(ZoneInfo(name))
         except (ZoneInfoNotFoundError, ValueError):
-            raise ActionError('Unknown time zone: %s' % name)
+            raise ActionError('Unknown time zone: {zone}', zone=name)
     else:
         now = datetime.now().astimezone()
     return {'tz': name, 'offset': int(now.utcoffset().total_seconds()), 'now': int(time.time() * 1000)}
@@ -340,7 +341,7 @@ class Handler(BaseHTTPRequestHandler):
             body = self._read_body() if method == 'POST' else None
             result = handler(app, query, body)
         except (ActionError, LookupError, ValueError) as e:
-            return self._send_json(400, {'error': str(e)})
+            return self._send_json(400, described(e))
         except (CommandError, OSError) as e:
             return self._send_json(502, {'error': str(e)})
         except Exception as e:  # answer instead of dropping the connection
