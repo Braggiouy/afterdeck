@@ -181,7 +181,8 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
   segments (iOS 10+), HEVC (iOS 11+), DRM-protected video or a web page such as YouTube. When a link fails, the widget
   says which of these it is. The note under the link in the widget's settings sums this up.
 - The Mac fetches the video and passes it on, because iOS 9 can't verify the certificates of many sites today (Let's
-  Encrypt among them). A link on your local network, such as a NAS, works too.
+  Encrypt among them). A link on your local network, such as a NAS, works too, but not one to the Mac itself
+  (`localhost` or `127.0.0.1`).
 - A stream only available in another country plays when the Mac is connected to a VPN there (Surfshark, NordVPN…):
   the Mac fetches it, so the iPad needs nothing. The iPad itself stays on your normal connection; only what the Mac
   fetches for it goes through the VPN. If the iPad then shows *Mac unreachable*, allow local network (LAN) access in
@@ -247,7 +248,8 @@ Set `AFTERDECK_HOME` to use another config folder.
   apps by name, http(s) links, meeting links from your own calendar, WhatsApp chats by number, and only the Shortcuts you
   put in the **Afterdeck** folder. Force quit only accepts apps from the running-apps list.
 - **Contained**: site icons are only fetched from public addresses, never from the Mac or your local network. Video links
-  are fetched by the Mac too (only `http` and `https`; switch it off with the `video` permission); idle connections are closed after 20 seconds and each
+  are fetched by the Mac too (only `http` and `https`, never the Mac itself, checked on every redirect; switch it off with
+  the `video` permission); idle connections are closed after 20 seconds and each
   device can hold at most 12; `~/.afterdeck` is readable only by your macOS user; nothing is reachable from the internet
   unless you forward the port yourself.
 

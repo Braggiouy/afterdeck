@@ -4,7 +4,7 @@ import time
 import unittest
 from unittest import mock
 
-from agent import actions, events, github, host, icons
+from agent import actions, events, fetch, github, host, icons
 from agent.errors import CommandError
 from agent.mac import apps, meetings, music, system
 from agent.live import Hub
@@ -52,7 +52,7 @@ class IconTest(unittest.TestCase):
     def test_icon_address_is_checked_when_connecting(self):
         # A name that resolved to a public address before now resolves to the Mac (DNS rebinding).
         rebound = [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('127.0.0.1', 80))]
-        with mock.patch.object(icons.socket, 'getaddrinfo', return_value=rebound):
+        with mock.patch.object(fetch.socket, 'getaddrinfo', return_value=rebound):
             with self.assertRaises(ValueError):
                 icons._get('http://example.com/favicon.ico', 10)
 
