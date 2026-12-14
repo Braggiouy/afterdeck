@@ -208,13 +208,21 @@ def scoreboard(league):
     """This league's matches from yesterday to a week ahead, plus its name and logo."""
     league = league_slug(league)
     today = datetime.now().date()
-    span = '%s-%s' % ((today - timedelta(days=DAYS_BACK)).strftime('%Y%m%d'),
-                      (today + timedelta(days=DAYS_AHEAD)).strftime('%Y%m%d'))
-    data = _get('%s%s/scoreboard?dates=%s&limit=200' % (SITE, league, span), _scoreboard_ttl)
-    info = (data.get('leagues') or [{}])[0]
+    first, last = today - timedelta(days=DAYS_BACK), today + timedelta(days=DAYS_AHEAD)
+    # ESPN rejects date ranges (HTTP 400) but answers whole months, so ask for each month the window touches
+    months = sorted({first.strftime('%Y%m'), last.strftime('%Y%m')})
+    boards = [_value(r) for r in _at_once(*[
+        lambda m=m: _get('%s%s/scoreboard?dates=%s&limit=200' % (SITE, league, m), _scoreboard_ttl) for m in months])]
+    events = {}
+    for board in boards:
+        for e in board.get('events') or []:
+            start = _epoch(e.get('date'))
+            if start is None or first <= datetime.fromtimestamp(start).date() <= last:
+                events.setdefault(e.get('id'), e)
+    info = (boards[0].get('leagues') or [{}])[0]
     return {
         'league': {'slug': league, 'name': info.get('name') or info.get('abbreviation') or league, 'logo': _logo(info)},
-        'matches': [match(e, league) for e in data.get('events') or []],
+        'matches': [match(e, league) for e in events.values()],
     }
 
 

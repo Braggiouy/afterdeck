@@ -2,7 +2,7 @@
 import tempfile
 import time
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 from agent import football
@@ -90,6 +90,20 @@ class FootballTest(unittest.TestCase):
         self.assertEqual(first['code'], None)
         self.assertEqual(second['code'], 'PEN')
         self.assertEqual(second['home']['score'], 1)
+
+    def test_scoreboards_are_asked_by_month_and_kept_to_the_window(self):
+        # ESPN answers HTTP 400 to date ranges, so each month the window touches is asked for and the rest dropped
+        today = datetime(2026, 12, 28, 12)  # six days ahead reaches into January
+        at = lambda days: (today + timedelta(days=days)).timestamp()
+        self.board(event('1', at(2), 'pre', competitor('home', '86', 'A', 'A'), competitor('away', '83', 'B', 'B')),
+                   event('2', at(-5), 'post', competitor('home', '86', 'A', 'A'), competitor('away', '83', 'B', 'B')),
+                   event('3', at(20), 'pre', competitor('home', '86', 'A', 'A'), competitor('away', '83', 'B', 'B')))
+        with mock.patch.object(football, 'datetime', wraps=datetime) as clock:
+            clock.now.return_value = today
+            ids = [m['id'] for m in football.scoreboard('esp.1')['matches']]
+        self.assertEqual(ids, ['1'])  # once, though both months returned it
+        months = sorted(c[0][0].split('dates=')[1].split('&')[0] for c in self.download_mock.call_args_list)
+        self.assertEqual(months, ['202612', '202701'])
 
     def test_live_scoreboards_are_cached_briefly(self):
         self.board(event('1', self.now - 60, 'in', competitor('home', '86', 'A', 'A', '0'), competitor('away', '83', 'B', 'B', '0')))
