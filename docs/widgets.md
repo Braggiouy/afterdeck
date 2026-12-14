@@ -57,7 +57,7 @@ Rules:
 - Only widgets on the visible page are created and polled. Every page change and every save in edit mode rebuilds them,
   so keep state on the agent, not in the widget.
 - Use the UI kit in `core.js`: `LD.icon` (SF Symbols-style glyphs), `LD.ring`, `LD.slider`, `LD.toggle`, `LD.segmented`,
-  `LD.sheet`, `LD.alert`/`LD.confirm`, `LD.toast`, `LD.message` (error or empty state), `LD.tint` (app-icon gradients), `LD.realIcon` (real app or site icon), `LD.actionTile` (Shortcuts-style tile that runs something), `LD.locate` (current place), `LD.formatBytes`. The widget box
+  `LD.sheet`, `LD.alert`/`LD.confirm`, `LD.toast`, `LD.message` (error or empty state), `LD.tint` (app-icon gradients), `LD.realIcon` (real app or site icon), `LD.actionTile` (Shortcuts-style tile that runs something), `LD.locate` (current place), `LD.formatBytes`, `LD.changed` (rebuild a list only when its data changed, so polling keeps the scroll position), `LD.tabs` (tabs in a sheet), `LD.errorText` (an agent error in the iPad's language). The widget box
   is already frosted glass; to give a widget its own background (like Weather), cover it with a child element.
 - If a widget needs new data from the Mac, add a route in `agent/server.py`. Guard it with a permission, and add
   that permission's default to `agent/config.py`.
@@ -66,4 +66,4 @@ Rules:
   `LD.t('Opening {name}', { name: item.label })`. Never wrap user data (titles, names). The manifest's `name` and
   settings `label`/`placeholder`/`footer`/option labels are translated for you. Text defined in one place and shown in
   another goes in `LD.N('Text')` where it's defined and `LD.t(value)` where it's shown. For dates use `LD.dayName`,
-  `LD.monthName` and `LD.longDate`. Add the Spanish to `web/js/i18n/es.js`; `npm run check` fails on any missing.
+  `LD.monthName`, `LD.longDate`, `LD.dayLabel` (Today, Tomorrow, Yesterday or the weekday) and `LD.clockTime` (the Mac's `HH:MM` in 12- or 24-hour time, as set in Settings › General). Add the Spanish to `web/js/i18n/es.js`; `npm run check` fails on any missing.

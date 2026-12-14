@@ -67,7 +67,6 @@
       { key: 'useLocation', label: 'Use Current Location', type: 'checkbox', 'default': false },
       { key: 'timezone', label: 'City', type: 'select', 'default': '', options: ZONE_OPTIONS },
       { key: 'label', label: 'Label', type: 'text', 'default': '', placeholder: 'City name' },
-      { key: 'hour24', label: '24-Hour Time', type: 'checkbox', 'default': true },
       { key: 'seconds', label: 'Show Seconds', type: 'checkbox', 'default': false },
       { key: 'showDate', label: 'Show Date', type: 'checkbox', 'default': true }
     ],
@@ -93,7 +92,7 @@
         root.appendChild(face);
         if (label) { root.appendChild(label); }
       } else {
-        var chars = (s.seconds ? 8 : 5) + (s.hour24 ? 0 : 3);
+        var chars = (s.seconds ? 8 : 5) + (LD.hour24 ? 0 : 3);
         time.style.fontSize = Math.round(Math.min(h * 0.5, w * 1.75 / chars)) + 'px';
         if (label) { root.appendChild(label); }
         if (s.showDate) { root.appendChild(date); }
@@ -158,11 +157,11 @@
         }
         var hour = p.h;
         var suffix = '';
-        if (!s.hour24) {
+        if (!LD.hour24) {
           suffix = ' ' + LD.t(hour < 12 ? 'AM' : 'PM');
           hour = hour % 12 || 12;
         }
-        setText(time, (s.hour24 ? LD.pad2(hour) : hour) + ':' + LD.pad2(p.m) + (s.seconds ? ':' + LD.pad2(p.s) : '') + suffix);
+        setText(time, (LD.hour24 ? LD.pad2(hour) : hour) + ':' + LD.pad2(p.m) + (s.seconds ? ':' + LD.pad2(p.s) : '') + suffix);
         setText(date, LD.longDate(p.day, p.month, p.date));
       }
 

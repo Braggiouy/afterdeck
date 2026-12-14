@@ -40,6 +40,17 @@
     LD.each(statusListeners, function (fn) { fn(status); });
   }
 
+  /** An error from the agent ({ error, i18n: [english, values] }) in the iPad's language; values such as a
+   *  System Settings path are translated too, and names pass through unchanged. */
+  LD.errorText = function (data) {
+    if (!data.i18n) { return LD.t(data.error); }
+    var values = {};
+    for (var k in data.i18n[1]) {
+      if (data.i18n[1].hasOwnProperty(k)) { values[k] = LD.t(data.i18n[1][k]); }
+    }
+    return LD.t(data.i18n[0], values);
+  };
+
   /** JSON request to the agent; callback(err, data). Network errors flip the status to 'offline'. */
   LD.api = function (method, path, body, callback) {
     var xhr = new XMLHttpRequest();
@@ -72,7 +83,7 @@
       var data = null;
       try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
       if (xhr.status >= 400) {
-        finish((data && data.error) || LD.t('Error {code}', { code: xhr.status }));
+        finish(data && data.error ? LD.errorText(data) : LD.t('Error {code}', { code: xhr.status }));
         return;
       }
       finish(null, data);
@@ -566,7 +577,7 @@
     icon.appendChild(LD.icon('bell', 18));
     LD.realIcon(icon, { app: n.app });
     meta.appendChild(LD.el('span', 'ellipsis', LD.t(n.app).toUpperCase()));
-    meta.appendChild(LD.el('span', null, n.time));
+    meta.appendChild(LD.el('span', null, LD.clockTime(n.time)));
     text.appendChild(meta);
     text.appendChild(LD.el('div', 'notif-title ellipsis', localized(n, 'title')));
     if (n.body) { text.appendChild(LD.el('div', 'notif-body', localized(n, 'body'))); }
@@ -578,6 +589,37 @@
     card.appendChild(text);
     if (onDismiss) { card.appendChild(LD.button(LD.icon('xmark', 14), 'notif-close row center', onDismiss)); }
     return card;
+  };
+
+  /** A check that is true when data differs from the last data it saw, so a list is rebuilt only on change and keeps
+   *  its scroll position while polling. check.reset() makes the next data count as new (after an error message). */
+  LD.changed = function () {
+    var last = null;
+    function check(data) {
+      var text = JSON.stringify(data);
+      if (text === last) { return false; }
+      last = text;
+      return true;
+    }
+    check.reset = function () { last = null; };
+    return check;
+  };
+
+  /** Tabs for a sheet: a segmented control over panes [{ label, el }], showing pane index; onChange(i) on a tap. */
+  LD.tabs = function (panes, index, onChange) {
+    var el = LD.el('div');
+    function show(i) {
+      LD.each(panes, function (p, j) { p.el.className = j === i ? '' : 'hidden'; });
+    }
+    var picker = LD.segmented(panes.map(function (p, i) { return { value: i, label: p.label }; }), index, function (i) {
+      show(i);
+      if (onChange) { onChange(i); }
+    });
+    picker.el.className += ' sheet-tabs';
+    el.appendChild(picker.el);
+    LD.each(panes, function (p) { el.appendChild(p.el); });
+    show(index);
+    return el;
   };
 
   /** Segmented control; options [{ value, label }]. */

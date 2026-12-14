@@ -16,7 +16,7 @@
     create: function (ctx) {
       var root = LD.el('div', 'col fill');
       var list = LD.el('div', 'list grow');
-      var shown = ''; // rebuild only on change, so the scroll position survives polling
+      var isNew = LD.changed();
       root.appendChild(LD.el('div', 'widget-title', 'GitHub'));
       root.appendChild(list);
       ctx.el.appendChild(root);
@@ -45,9 +45,7 @@
       }
 
       function show(data) {
-        var signature = JSON.stringify(data);
-        if (signature === shown) { return; }
-        shown = signature;
+        if (!isNew(data)) { return; }
         LD.clear(list);
         if (!data.review.length && !data.mine.length) {
           list.appendChild(LD.el('div', 'widget-msg', LD.t('All Clear')));
@@ -61,7 +59,7 @@
       function load(done) {
         ctx.api('GET', '/api/github', null, function (err, data) {
           if (err) {
-            shown = '';
+            isNew.reset();
             LD.message(list, err);
           } else {
             show(data);

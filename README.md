@@ -319,14 +319,14 @@ No frameworks, no build step, no dependencies:
   Live updates use server-sent events, which Safari has supported since iOS 4.
 - **Mac**: the Python 3 standard library calling macOS tools such as AppleScript and JXA (`osascript`), `shortcuts`,
   `pmset`, `vm_stat` and `openssl`.
-- **Development**: ESLint, configured to forbid what Safari 9 lacks, and `unittest`.
+- **Development**: ESLint, configured to forbid what Safari 9 lacks, `unittest`, and Node's test runner for the iPad's helpers.
 
 ## 👨‍💻 Development
 
 ```sh
 npm install      # ESLint only
 npm run lint     # ESLint with the Safari 9 rules
-npm test         # Python unit tests, plus checks for CSS and HTML that Safari 9 can't handle
+npm test         # Python unit tests, checks for CSS and HTML that Safari 9 can't handle, and the iPad's helpers in Node
 npm run check    # both (GitHub Actions runs it on every pull request)
 ```
 
@@ -335,7 +335,7 @@ agent/        the Mac agent: server.py (routes, HTTPS, live events), actions.py,
 agent/mac/    everything that talks to macOS (AppleScript, JXA, pmset…), reached only through agent/host.py
 web/          what the iPad loads: index.html, setup.html, css/, js/core.js (UI kit), js/app.js, js/widgets/,
               js/i18n.js and js/i18n/es.js (translations)
-tests/        python3 -m unittest
+tests/        python3 -m unittest; tests/js: node --test
 docs/         widget guide and the manual iPad test checklist
 ```
 

@@ -1,7 +1,7 @@
 """Spotify and Apple Music through AppleScript."""
 import os
-import urllib.request
 
+from .. import fetch
 from ..errors import ActionError, CommandError
 from .script import osascript
 
@@ -31,6 +31,8 @@ if application "%(app)s" is running then
 end if
 return "closed"
 '''
+
+MAX_ART = 2 * 1024 * 1024  # a cover is far smaller; this only stops a runaway download
 
 PLAYERS = {
     'Spotify': {'art': '(artwork url of t)', 'ms': True},
@@ -115,9 +117,9 @@ def art(cache_dir):
         if _music['player'] == 'Spotify':
             if not _music['art'].startswith('https://'):
                 raise ActionError('No artwork')
-            req = urllib.request.Request(_music['art'], headers={'User-Agent': 'Afterdeck'})
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                data = resp.read()
+            data = fetch.get_bytes(_music['art'], MAX_ART + 1, timeout=8)
+            if len(data) > MAX_ART:
+                raise ActionError('Artwork too large')
         else:
             path = os.path.join(cache_dir, 'music-art')
             osascript(MUSIC_ART, path)

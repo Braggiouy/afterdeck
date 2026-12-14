@@ -1,9 +1,9 @@
 """Weather from Open-Meteo (free, no API key)."""
-import json
 import math
-import time
-import urllib.parse
-import urllib.request
+
+from . import fetch
+from .errors import NotFound
+from .cache import Cache
 
 GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search'
 REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse'
@@ -23,17 +23,8 @@ WMO = {
     95: 'Thunderstorm', 96: 'Thunderstorm, hail', 99: 'Thunderstorm, hail',
 }
 
-_places = {}
-_cache = {}
-
-
-def _remember(store, key, value):
-    """Keep value under key, dropping the oldest entry once the store is full."""
-    store.pop(key, None)
-    if len(store) >= MAX_CACHED:
-        del store[next(iter(store))]
-    store[key] = value
-    return value
+_places = Cache(float('inf'), MAX_CACHED)  # a place's name and coordinates don't change
+_cache = Cache(CACHE_SECONDS, MAX_CACHED)
 
 
 def _coords(lat, lon):
@@ -45,21 +36,18 @@ def _coords(lat, lon):
 
 
 def _get(url, params):
-    req = urllib.request.Request(url + '?' + urllib.parse.urlencode(params),
-                                 headers={'User-Agent': 'Afterdeck'})
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        return json.load(resp)
+    return fetch.get_json(url, params)
 
 
 def geocode(city):
-    key = city.strip().lower()
-    if key not in _places:
+    def load():
         results = _get(GEOCODE_URL, {'name': city.strip(), 'count': 1}).get('results')
         if not results:
-            raise LookupError('City not found: %s' % city)
+            raise NotFound('City not found: {city}', city=city)
         r = results[0]
-        _remember(_places, key, {'name': r['name'], 'lat': r['latitude'], 'lon': r['longitude']})
-    return _places[key]
+        return {'name': r['name'], 'lat': r['latitude'], 'lon': r['longitude']}
+
+    return _places.get(city.strip().lower(), load)
 
 
 def locate(lat=None, lon=None):
@@ -67,25 +55,27 @@ def locate(lat=None, lon=None):
     if lat in (None, '') or lon in (None, ''):
         ip = _get(IP_URL, {'fields': 'success,city,latitude,longitude,timezone'})
         if not ip.get('success'):
-            raise LookupError('Could not find your location')
+            raise NotFound('Could not find your location')
         return {'name': ip['city'], 'lat': ip['latitude'], 'lon': ip['longitude'],
                 'timezone': ip['timezone']['id'], 'source': 'ip'}
     lat, lon = key = _coords(lat, lon)
-    if key not in _places:
+
+    def load():
         addr = _get(REVERSE_URL, {'lat': lat, 'lon': lon, 'format': 'json', 'zoom': 10}).get('address', {})
         name = addr.get('city') or addr.get('town') or addr.get('village') or addr.get('county') or addr.get('state') or ''
         tz = _get(FORECAST_URL, {'latitude': lat, 'longitude': lon, 'timezone': 'auto', 'forecast_days': 1})['timezone']
-        _remember(_places, key, {'name': name, 'lat': lat, 'lon': lon, 'timezone': tz, 'source': 'device'})
-    return _places[key]
+        return {'name': name, 'lat': lat, 'lon': lon, 'timezone': tz, 'source': 'device'}
+
+    return _places.get(key, load)
 
 
 def get_weather(city, units='c', lat=None, lon=None):
     here = lat not in (None, '') and lon not in (None, '')
     key = (_coords(lat, lon) if here else city.strip().lower(), units)
-    hit = _cache.get(key)
-    if hit and time.time() - hit[0] < CACHE_SECONDS:
-        return hit[1]
-    place = locate(lat, lon) if here else geocode(city)
+    return _cache.get(key, lambda: _forecast(locate(lat, lon) if here else geocode(city), units))
+
+
+def _forecast(place, units):
     params = {
         'latitude': place['lat'],
         'longitude': place['lon'],
@@ -116,5 +106,4 @@ def get_weather(city, units='c', lat=None, lon=None):
                                     daily['temperature_2m_min'], daily['weather_code'])
         ],
     }
-    _remember(_cache, key, (time.time(), data))
     return data

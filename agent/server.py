@@ -17,10 +17,12 @@ from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from . import __version__, actions, events, football, github, host, tls, video, weather
+from . import icons
 from .icons import IconCache
 from .live import Hub
+from .i18n import fill
 from .notifications import Notifications
-from .errors import ActionError, CommandError
+from .errors import ActionError, CommandError, described
 
 MAX_BODY = 1024 * 1024
 MAX_DATA_KEYS = 200  # saved widget lists, so data.json can't grow without bound
@@ -69,7 +71,7 @@ class App:
             return
 
         def notify(title, body):
-            self.notifications.add(football.fill(*title), football.fill(*body), 'Football', None, {'title': title, 'body': body})
+            self.notifications.add(fill(*title), fill(*body), 'Football', None, {'title': title, 'body': body})
 
         self.football.check(self.store.read('layout.json'), notify)
 
@@ -144,7 +146,7 @@ def tz_time(app, query, body):
         try:
             now = datetime.now(ZoneInfo(name))
         except (ZoneInfoNotFoundError, ValueError):
-            raise ActionError('Unknown time zone: %s' % name)
+            raise ActionError('Unknown time zone: {zone}', zone=name)
     else:
         now = datetime.now().astimezone()
     return {'tz': name, 'offset': int(now.utcoffset().total_seconds()), 'now': int(time.time() * 1000)}
@@ -233,7 +235,7 @@ def join_meeting(app, query, body):
 
 def football_logo(app, query, body):
     data = football.logo(app.store.base_dir, query.get('url'))
-    return Raw(data, actions.image_type(data) or 'image/png')
+    return Raw(data, icons.image_type(data) or 'image/png')
 
 
 def icon(app, query, body):
@@ -339,7 +341,7 @@ class Handler(BaseHTTPRequestHandler):
             body = self._read_body() if method == 'POST' else None
             result = handler(app, query, body)
         except (ActionError, LookupError, ValueError) as e:
-            return self._send_json(400, {'error': str(e)})
+            return self._send_json(400, described(e))
         except (CommandError, OSError) as e:
             return self._send_json(502, {'error': str(e)})
         except Exception as e:  # answer instead of dropping the connection

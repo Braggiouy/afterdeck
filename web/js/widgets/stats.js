@@ -64,7 +64,7 @@
       }
 
       ctx.subscribe('stats', function (d) {
-        if (d.error) { title.textContent = d.error; } else { show(d); }
+        if (d.error) { title.textContent = LD.errorText(d); } else { show(d); }
       });
       return {};
     }

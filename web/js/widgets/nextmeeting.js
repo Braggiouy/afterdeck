@@ -60,11 +60,11 @@
         bar.style.backgroundColor = current.color || '#0a84ff';
         title.textContent = current.title;
         if (current.start <= now) {
-          when.textContent = LD.t('Now \u00B7 ends at {time}', { time: current.to });
+          when.textContent = LD.t('Now \u00B7 ends at {time}', { time: LD.clockTime(current.to) });
         } else if (current.day !== today) {
-          when.textContent = LD.t('Tomorrow at {time}', { time: current.from });
+          when.textContent = LD.t('Tomorrow at {time}', { time: LD.clockTime(current.from) });
         } else {
-          when.textContent = LD.t('In {duration} \u00B7 {time}', { duration: duration(current.start - now), time: current.from });
+          when.textContent = LD.t('In {duration} \u00B7 {time}', { duration: duration(current.start - now), time: LD.clockTime(current.from) });
         }
         button.style.display = current.link ? '' : 'none';
         button.disabled = current.day !== today; // joinable any time today, not a day early

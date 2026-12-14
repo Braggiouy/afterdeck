@@ -36,6 +36,30 @@
 
   LD.monthName = function (month) { return LD.t(MONTHS[month]); };
 
+  LD.hour24 = true; // Settings › General › 24-Hour Time
+
+  /** A 'YYYY-MM-DD' day from the Mac as a local Date at midnight. */
+  LD.parseDay = function (day) {
+    var p = day.split('-');
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  };
+
+  /** "Today", "Tomorrow", "Yesterday" or the weekday, for a 'YYYY-MM-DD' day on the Mac's calendar. */
+  LD.dayLabel = function (day, today) {
+    var diff = Math.round((LD.parseDay(day) - LD.parseDay(today)) / 86400000);
+    if (diff === 0) { return LD.t('Today'); }
+    if (diff === 1) { return LD.t('Tomorrow'); }
+    if (diff === -1) { return LD.t('Yesterday'); }
+    return LD.dayName(LD.parseDay(day).getDay());
+  };
+
+  /** The Mac's 'HH:MM' as "21:05", or "9:05 PM" with 24-hour time off. */
+  LD.clockTime = function (hhmm) {
+    if (LD.hour24 || !hhmm) { return hhmm; }
+    var h = +hhmm.slice(0, 2);
+    return (h % 12 || 12) + hhmm.slice(2) + ' ' + LD.t(h < 12 ? 'AM' : 'PM');
+  };
+
   /** "Monday, December 10" / "Lunes, 10 de diciembre". */
   LD.longDate = function (day, month, date) {
     return LD.t('{weekday}, {month} {date}', { weekday: LD.dayName(day), month: LD.monthName(month), date: date });

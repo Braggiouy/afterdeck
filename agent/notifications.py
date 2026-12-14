@@ -6,10 +6,10 @@ The list and a pending "Focus off" time are saved in the store, so restarting th
 import collections
 import threading
 import time
-from datetime import datetime
 
-from . import events, host
+from . import clock, events, host
 from .errors import ActionError, CommandError
+from .i18n import fill
 
 MEETING_LEAD = 5 * 60
 STATE_FILE = 'notifications.json'
@@ -29,6 +29,7 @@ class Notifications:
         self.focus_timer = None
         self.alerted = set()  # meeting start keys and 'battery', so each alert fires once
         self.watchers = []  # more alert sources (football), each a function called on every check
+        self.watching = False  # a run of the watchers is under way
         self.lock = threading.Lock()
         self._load()
 
@@ -77,7 +78,7 @@ class Notifications:
             self.seq += 1
             nid = self.seq
             item = {'id': nid, 'title': title, 'body': str(body or '')[:1000], 'app': str(app or 'Afterdeck')[:60],
-                    'time': datetime.now().strftime('%H:%M'), 'event': event}
+                    'time': clock.hhmm(), 'event': event}
             if i18n:
                 item['i18n'] = i18n
             self.items.appendleft(item)
@@ -136,6 +137,25 @@ class Notifications:
         except (ActionError, CommandError):
             self._save()
 
+    def _run_watchers(self):
+        """Run the other alert sources on a thread of their own: they reach the network, and a slow answer must not hold up
+        the live music, volume and stats updates that share the check's thread. One run at a time."""
+        if self.watching or not self.watchers:
+            return
+        self.watching = True
+
+        def run():
+            try:
+                for watch in self.watchers:
+                    try:
+                        watch()
+                    except Exception:  # one failing source must not stop the others
+                        pass
+            finally:
+                self.watching = False
+
+        threading.Thread(target=run, name='alerts', daemon=True).start()
+
     def check(self):
         """Live source: raises meeting and battery alerts while someone is listening."""
         if not self.focus_ready:
@@ -159,11 +179,7 @@ class Notifications:
                     else:
                         body = ['Starts at {time}', {'time': e['from']}]
                     self.add(e['title'], fill(*body), 'Calendar', e['id'] if e['link'] else None, {'body': body})
-        for watch in self.watchers:
-            try:
-                watch()
-            except Exception:  # one failing source must not stop the others, or the live stream
-                pass
+        self._run_watchers()
         battery = self.stats.battery() if permissions.get('stats') else None
         if battery and battery['state'] == 'discharging' and battery['percent'] <= 15:
             if 'battery' not in self.alerted:
@@ -174,10 +190,3 @@ class Notifications:
         elif battery:
             self.alerted.discard('battery')
         return self.snapshot()
-
-
-def fill(text, values):
-    """English text with its {name} placeholders filled, for scripts and older iPads that read title and body as they are."""
-    for key, value in values.items():
-        text = text.replace('{%s}' % key, str(value))
-    return text
