@@ -79,7 +79,7 @@
         saving = true;
         ctx.api('POST', '/api/data?id=' + ctx.id, { value: items }, function (err) {
           saving = false;
-          if (err) { LD.toast('Reminders not saved: ' + err); }
+          if (err) { LD.toast(LD.t('Reminders not saved: {error}', { error: err })); }
         });
       }
 

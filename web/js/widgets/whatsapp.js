@@ -1,17 +1,6 @@
 (function () {
   'use strict';
 
-  // One "Name | +44 7700 900123" per line.
-  function parse(text) {
-    var chats = [];
-    LD.each(text.split('\n'), function (line) {
-      var parts = line.split('|');
-      var phone = (parts[1] || '').trim();
-      if (phone) { chats.push({ name: parts[0].trim() || phone, phone: phone }); }
-    });
-    return chats;
-  }
-
   LD.registerWidget({
     type: 'whatsapp',
     name: 'WhatsApp',
@@ -28,11 +17,11 @@
       var head = LD.el('div', 'row wa-head');
       var logo = LD.el('div', 'wa-logo row center', 'W');
       var list = LD.el('div', 'list grow');
-      var chats = parse(ctx.settings.chats || '');
+      var chats = LD.parseLines(ctx.settings.chats || ''); // one "Name | +44 7700 900123" per line
 
       function open(chat) {
-        ctx.api('POST', '/api/whatsapp', chat ? { phone: chat.phone } : {}, function (err) {
-          LD.toast(err || (chat ? LD.t('Opening {name} on your Mac', { name: chat.name }) : LD.t('Opening WhatsApp on your Mac')));
+        ctx.api('POST', '/api/whatsapp', chat ? { phone: chat.value } : {}, function (err) {
+          LD.toast(err || (chat ? LD.t('Opening {name} on your Mac', { name: chat.label }) : LD.t('Opening WhatsApp on your Mac')));
         });
       }
 
@@ -49,8 +38,8 @@
       }
       LD.each(chats, function (chat) {
         var row = LD.button('', 'list-item row wa-chat', function () { open(chat); });
-        row.appendChild(LD.el('div', 'wa-avatar row center', chat.name.charAt(0).toUpperCase()));
-        row.appendChild(LD.el('div', 'grow ellipsis', chat.name));
+        row.appendChild(LD.el('div', 'wa-avatar row center', chat.label.charAt(0).toUpperCase()));
+        row.appendChild(LD.el('div', 'grow ellipsis', chat.label));
         list.appendChild(row);
       });
       return {};

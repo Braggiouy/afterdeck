@@ -73,7 +73,6 @@
     create: function (ctx) {
       var s = ctx.settings;
       var offset = null; // seconds east of UTC, from the Mac (Safari 9 has no Intl)
-      var skew = 0; // Mac clock minus iPad clock: old iPads drift
       var nextFetch = 0;
       var tz = s.useLocation ? null : s.timezone; // null until the location is known
       var root = LD.el('div', 'col center fill');
@@ -127,7 +126,7 @@
             return;
           }
           offset = data.offset;
-          skew = data.now - Date.now();
+          LD.setMacTime(data.now);
         });
       }
 
@@ -136,7 +135,7 @@
           var l = new Date();
           return { h: l.getHours(), m: l.getMinutes(), s: l.getSeconds(), day: l.getDay(), month: l.getMonth(), date: l.getDate() };
         }
-        var d = new Date(Date.now() + skew + offset * 1000);
+        var d = LD.macDate(offset);
         return { h: d.getUTCHours(), m: d.getUTCMinutes(), s: d.getUTCSeconds(), day: d.getUTCDay(), month: d.getUTCMonth(), date: d.getUTCDate() };
       }
 

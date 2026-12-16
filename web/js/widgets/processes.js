@@ -49,15 +49,7 @@
       }
 
       function load(done) {
-        ctx.api('GET', '/api/processes', null, function (err, data) {
-          if (err) {
-            isNew.reset();
-            LD.message(list, err);
-          } else {
-            show(data.apps);
-          }
-          if (done) { done(); }
-        });
+        LD.refreshList('/api/processes', list, isNew, function (data) { show(data.apps); }, done);
       }
 
       return { refresh: load };

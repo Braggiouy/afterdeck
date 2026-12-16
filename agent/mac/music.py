@@ -3,6 +3,7 @@ import os
 
 from .. import fetch
 from ..errors import ActionError, CommandError
+from .apps import APP_DIRS
 from .script import osascript
 
 
@@ -77,7 +78,7 @@ def _player_status(player):
 
 
 def _installed(player):
-    return any(os.path.isdir(os.path.join(d, player + '.app')) for d in ('/Applications', '/System/Applications'))
+    return any(os.path.isdir(os.path.join(d, player + '.app')) for d in APP_DIRS)
 
 
 def status():

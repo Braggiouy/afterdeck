@@ -106,3 +106,20 @@ test('a live stream that goes quiet is replaced, and each connection reports the
   streams[1].emit('hello', { version: '1.3.1' });
   assert.deepStrictEqual(versions, ['1.3.0', '1.3.1']);
 });
+
+test('the Mac clock corrects a drifting iPad and gives the wall time in a zone', () => {
+  const { LD, advance } = load();
+  LD.setMacTime(5000); // the iPad says 0: it is 5 s behind the Mac
+  advance(1000);
+  assert.strictEqual(LD.macNow(), 6000);
+  assert.strictEqual(LD.macDate(3600).getUTCHours(), 1);
+});
+
+test('settings lines split into label and value, the label defaulting to the value', () => {
+  const { LD } = load();
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(LD.parseLines('Mail | Mail\nSafari\n\n | https://github.com\nMum |'))), [
+    { label: 'Mail', value: 'Mail' },
+    { label: 'Safari', value: 'Safari' },
+    { label: 'https://github.com', value: 'https://github.com' }
+  ]);
+});

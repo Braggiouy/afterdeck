@@ -62,12 +62,18 @@ def open_url(url):
     host.system.open_url(url)
 
 
-def open_app(name):
+def app_name(name):
+    """An app's name from the iPad, trimmed; never a path."""
     if not isinstance(name, str) or not name.strip():
         raise ActionError('Missing app name')
-    if '/' in name or name.strip().startswith('.'):
+    name = name.strip()
+    if '/' in name or '\\' in name or name.startswith('.'):
         raise ActionError('Use the app name, not a path')
-    host.system.open_app(name.strip())
+    return name
+
+
+def open_app(name):
+    host.system.open_app(app_name(name))
 
 
 # --- WhatsApp and Shortcuts ------------------------------------------------

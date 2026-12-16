@@ -1,6 +1,7 @@
 import json
 import os
 import socket
+import threading
 import time
 import unittest
 from unittest import mock
@@ -40,9 +41,10 @@ class MusicTest(unittest.TestCase):
 
 class IconTest(unittest.TestCase):
     def test_app_names_cannot_be_paths(self):
-        for name in ('../etc', '/Applications/Safari', '.hidden', ''):
-            with self.assertRaises(actions.ActionError):
-                apps.find_app(name)
+        for name in ('../etc', '/Applications/Safari', '..\\x', '.hidden', '', ' '):
+            with self.assertRaises(actions.ActionError, msg=name):
+                actions.app_name(name)
+        self.assertEqual(actions.app_name(' Safari '), 'Safari')
 
     def test_icons_are_only_fetched_from_public_addresses(self):
         for url in ('http://127.0.0.1:8765/', 'http://localhost:5000/x', 'http://[::1]/', 'http://[::ffff:127.0.0.1]/',
@@ -270,6 +272,30 @@ class HubTest(unittest.TestCase):
         self.assertEqual(q.get(timeout=1)[0], 'music')
         hub.poke('music')
         self.assertEqual(q.get(timeout=1)[1], '{"n": 2}')  # well before the 60 s interval
+        hub.unsubscribe(q)
+
+    def test_a_poke_during_a_fetch_is_not_lost(self):
+        hub = Hub()
+        calls = []
+        fetching = threading.Event()
+        release = threading.Event()
+
+        def fetch():
+            calls.append(1)
+            if len(calls) == 2:  # the second fetch is under way when the command pokes the topic
+                fetching.set()
+                release.wait(1)
+            return {'n': len(calls)}
+
+        hub.add('music', fetch, 60)
+        q = hub.subscribe(['music'])
+        self.assertEqual(q.get(timeout=1)[1], '{"n": 1}')
+        hub.poke('music')
+        self.assertTrue(fetching.wait(1))
+        hub.poke('music')  # e.g. play pressed while the old state was being read
+        release.set()
+        self.assertEqual(q.get(timeout=1)[1], '{"n": 2}')
+        self.assertEqual(q.get(timeout=1)[1], '{"n": 3}')  # fetched again, not after the 60 s interval
         hub.unsubscribe(q)
 
 

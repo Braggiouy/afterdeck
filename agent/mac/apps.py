@@ -2,7 +2,7 @@
 import os
 import signal
 
-from ..errors import ActionError, NotFound
+from ..errors import NotFound
 from ..process import run
 from .script import jxa, osascript
 
@@ -26,8 +26,7 @@ function run(argv) {
 '''
 
 def find_app(name):
-    if not name or '/' in name or name.startswith('.'):
-        raise ActionError('Bad app name')
+    """The app's bundle path; name is already checked by actions.app_name."""
     for folder in APP_DIRS:
         path = os.path.join(folder, name + '.app')
         if os.path.isdir(path):

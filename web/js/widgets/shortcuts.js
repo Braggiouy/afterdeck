@@ -30,17 +30,7 @@
       }
 
       return {
-        refresh: function (done) {
-          ctx.api('GET', '/api/shortcuts', null, function (err, data) {
-            if (err) {
-              isNew.reset();
-              LD.message(tiles, err);
-            } else {
-              show(data);
-            }
-            done();
-          });
-        }
+        refresh: function (done) { LD.refreshList('/api/shortcuts', tiles, isNew, show, done); }
       };
     }
   });

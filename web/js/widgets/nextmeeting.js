@@ -27,7 +27,6 @@
       var button = LD.button('', 'btn next-btn', join);
       var events = [];
       var today = '';
-      var skew = 0; // Mac clock minus iPad clock, in ms
       var current = null;
 
       text.appendChild(when);
@@ -43,7 +42,7 @@
       }
 
       function show() {
-        var now = (Date.now() + skew) / 1000;
+        var now = LD.macNow() / 1000;
         current = null;
         LD.each(events, function (e) {
           if (!current && !e.allDay && e.end > now) { current = e; }
@@ -84,7 +83,7 @@
             } else {
               events = data.events;
               today = data.today;
-              skew = data.now * 1000 - Date.now();
+              LD.setMacTime(data.now * 1000);
               show();
             }
             done();

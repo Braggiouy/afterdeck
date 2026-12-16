@@ -238,6 +238,29 @@
 
   LD.pad2 = function (n) { return n < 10 ? '0' + n : String(n); };
 
+  /** A settings text area's "Label | value" lines as [{ label, value }]; a line with no label is its own label. */
+  LD.parseLines = function (text) {
+    var items = [];
+    LD.each(text.split('\n'), function (line) {
+      var parts = line.split('|');
+      var value = parts[parts.length - 1].trim();
+      if (value) { items.push({ label: parts[0].trim() || value, value: value }); }
+    });
+    return items;
+  };
+
+  // The Mac's clock, which the iPad shows: old iPads drift, and their time zone may be wrong.
+  var macSkew = 0; // Mac minus iPad, in ms
+
+  /** Records the Mac's time (ms since 1970) from one of its answers. */
+  LD.setMacTime = function (now) { macSkew = now - Date.now(); };
+
+  /** Now on the Mac's clock, in ms since 1970. */
+  LD.macNow = function () { return Date.now() + macSkew; };
+
+  /** The wall time in a zone offset seconds east of UTC, read with getUTCHours() and the like (Safari 9 has no Intl). */
+  LD.macDate = function (offset) { return new Date(LD.macNow() + offset * 1000); };
+
   /** Playback position as "m:ss", or "h:mm:ss" past an hour. */
   LD.formatTime = function (seconds) {
     seconds = Math.max(0, Math.round(seconds));
@@ -305,12 +328,12 @@
     }, function () { ask(''); }, { timeout: 10000, maximumAge: 1800000 });
   };
 
-  /** URL of a real icon served by the agent: { app: 'Safari' } or { url: 'https://github.com' }. */
   /** API address carrying the token, for what can't send the X-Token header: images and video. */
   LD.tokenUrl = function (path, name, value) {
     return path + '?t=' + encodeURIComponent(LD.token) + '&' + name + '=' + encodeURIComponent(value);
   };
 
+  /** URL of a real icon served by the agent: { app: 'Safari' } or { url: 'https://github.com' }. */
   LD.iconUrl = function (q) {
     return q.app ? LD.tokenUrl('/api/icon', 'app', q.app) : LD.tokenUrl('/api/icon', 'url', q.url);
   };
@@ -543,7 +566,6 @@
     return wrap;
   };
 
-  /** iOS notification card: app icon, app name, time, title, body; onDismiss adds a close button. */
   /** Mutes or unmutes the Mac's mic, and the open meeting's own mute; callback(audio) on success. */
   LD.setMic = function (muted, callback) {
     LD.api('POST', '/api/mic', { muted: muted }, function (err, d) {
@@ -569,6 +591,7 @@
     return source ? LD.t(source[0], source[1]) : n[field];
   }
 
+  /** iOS notification card: app icon, app name, time, title, body; onDismiss adds a close button. */
   LD.notificationCard = function (n, onDismiss) {
     var card = LD.el('div', 'notif row');
     var icon = LD.el('div', 'notif-icon row center');
@@ -603,6 +626,20 @@
     }
     check.reset = function () { last = null; };
     return check;
+  };
+
+  /** GETs path for a list that rebuilds only on change (isNew from LD.changed): show(data) on success, else the error in
+   *  el. Then done(), when given. */
+  LD.refreshList = function (path, el, isNew, show, done) {
+    LD.api('GET', path, null, function (err, data) {
+      if (err) {
+        isNew.reset();
+        LD.message(el, err);
+      } else {
+        show(data);
+      }
+      if (done) { done(); }
+    });
   };
 
   /** Tabs for a sheet: a segmented control over panes [{ label, el }], showing pane index; onChange(i) on a tap. */

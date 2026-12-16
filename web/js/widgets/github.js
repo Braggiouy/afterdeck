@@ -32,7 +32,7 @@
         item.appendChild(text);
         LD.onTap(item, function () {
           ctx.api('POST', '/api/open', { url: pr.url }, function (err) {
-            LD.toast(err || LD.t('Opening on the Mac'));
+            LD.toast(err || LD.t('Opening on your Mac'));
           });
         });
         return item;
@@ -56,19 +56,9 @@
         section(LD.t('Your Pull Requests'), data.mine);
       }
 
-      function load(done) {
-        ctx.api('GET', '/api/github', null, function (err, data) {
-          if (err) {
-            isNew.reset();
-            LD.message(list, err);
-          } else {
-            show(data);
-          }
-          if (done) { done(); }
-        });
-      }
-
-      return { refresh: load };
+      return {
+        refresh: function (done) { LD.refreshList('/api/github', list, isNew, show, done); }
+      };
     }
   });
 })();
