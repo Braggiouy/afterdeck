@@ -259,22 +259,25 @@
   /** Details of one match in a sheet, kept up to date while it is on. */
   function openMatch(m, today) {
     var body = LD.el('div');
+    var head = LD.el('div');
     var content = LD.el('div');
     var tab = 0;
     var timer = null;
-    body.appendChild(sheetHead(m, today));
+    head.appendChild(sheetHead(m, today));
+    body.appendChild(head);
     body.appendChild(content);
     LD.message(content, LD.t('Loading…'));
 
     function show(detail) {
-      LD.clear(body);
-      body.appendChild(sheetHead(detail.match, detail.today));
+      LD.clear(head);
+      head.appendChild(sheetHead(detail.match, detail.today));
+      LD.clear(content);
       var panes = [
         { label: LD.t('Events'), el: eventsPane(detail) },
         { label: LD.t('Stats'), el: statsPane(detail) },
         { label: LD.t('Lineups'), el: lineupsPane(detail) }
       ];
-      body.appendChild(LD.tabs(panes, tab, function (i) { tab = i; }));
+      content.appendChild(LD.tabs(panes, tab, function (i) { tab = i; }));
     }
 
     function load() {

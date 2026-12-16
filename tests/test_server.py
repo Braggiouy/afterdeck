@@ -136,6 +136,14 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(json.loads(body), {'value': ['a', 'b']})
         self.assertEqual(self.request('GET', '/api/data?id=../../etc')[0], 400)
 
+    def test_removed_widgets_lose_their_saved_lists(self):
+        for wid in ('kept', 'gone'):
+            self.request('POST', '/api/data?id=' + wid, {'value': [wid]})
+        widget = {'id': 'kept', 'type': 'checklist', 'x': 0, 'y': 0, 'w': 1, 'h': 1}
+        self.assertEqual(self.request('POST', '/api/layout', {'pages': [{'name': 'p', 'widgets': [widget]}]})[0], 200)
+        self.assertEqual(json.loads(self.request('GET', '/api/data?id=kept')[1])['value'], ['kept'])
+        self.assertIsNone(json.loads(self.request('GET', '/api/data?id=gone')[1])['value'])
+
     def test_saved_lists_have_a_total_size_limit(self):
         big = 'x' * (900 * 1024)  # under the 1 MB request limit
         with mock.patch.object(server, 'MAX_DATA_BYTES', 2 * 1024 * 1024):

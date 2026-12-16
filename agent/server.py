@@ -57,11 +57,11 @@ class App:
         self.icons = IconCache(store.base_dir)
         self.hub = Hub()
         self.notifications = Notifications(self.hub, config, stats, store)
-        self.hub.add('music', host.music.status, lambda d: 2 if d.get('state') == 'playing' else 5)
-        self.hub.add('audio', host.system.get_volume, 2)
-        self.hub.add('stats', stats.get, 2)
-        self.hub.add('notifications', self.notifications.check, 30)
-        self.hub.add('idle', lambda: {'minutes': host.stats.idle_minutes()}, 15)
+        self.hub.add('music', host.music.status, lambda d: 2 if d.get('state') == 'playing' else 5, 'music')
+        self.hub.add('audio', host.system.get_volume, 2, 'volume')
+        self.hub.add('stats', stats.get, 2, 'stats')
+        self.hub.add('notifications', self.notifications.check, 30, 'notifications')
+        self.hub.add('idle', lambda: {'minutes': host.stats.idle_minutes()}, 15, 'stats')
         self.football = football.Watcher()
         self.notifications.watchers.append(self.watch_football)
 
@@ -136,7 +136,18 @@ def bootstrap(app, query, body):
 def save_layout(app, query, body):
     validate_layout(body)
     app.store.write('layout.json', body)
+    forget_removed_widgets(app, body)
     return {'ok': True}
+
+
+def forget_removed_widgets(app, layout):
+    """Drop the saved lists of widgets no longer in the layout, so data.json never fills up with them."""
+    ids = {w['id'] for page in layout['pages'] for w in page['widgets']}
+    with app.data_lock:
+        data = app.store.read('data.json', {})
+        kept = {k: v for k, v in data.items() if k in ids}
+        if len(kept) < len(data):
+            app.store.write('data.json', kept)
 
 
 def tz_time(app, query, body):
@@ -239,10 +250,9 @@ def football_logo(app, query, body):
 
 
 def icon(app, query, body):
-    return Raw(*app.icons.get(app=query.get('app'), url=query.get('url')))
+    name = query.get('app')
+    return Raw(*app.icons.get(app=actions.app_name(name) if name else None, url=query.get('url')))
 
-
-TOPIC_PERMISSIONS = {'music': 'music', 'audio': 'volume', 'stats': 'stats', 'notifications': 'notifications', 'idle': 'stats'}
 
 # (method, path) -> (required permission or None, handler)
 ROUTES = {
@@ -354,7 +364,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _events(self, app, wanted):
         """Server-sent events stream: the latest state of each topic at once, then every change."""
-        topics = [t for t in wanted.split(',') if t in app.hub.sources and app.config['permissions'].get(TOPIC_PERMISSIONS[t])]
+        topics = app.hub.allowed(wanted.split(','), app.config['permissions'])
         self.close_connection = True
         self.send_response(200)
         self.send_header('Content-Type', 'text/event-stream')

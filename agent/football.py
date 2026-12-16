@@ -153,11 +153,15 @@ def _detail(d):
     }
 
 
+def _status(event):
+    """A scoreboard event's or summary header's first competition, and that match's status."""
+    comp = (event.get('competitions') or [{}])[0]
+    return comp, comp.get('status') or event.get('status') or {}
+
+
 def match(event, league):
     """One match in the shape the iPad uses, from a scoreboard event or a summary header."""
-    comps = event.get('competitions') or [{}]
-    comp = comps[0]
-    status = comp.get('status') or event.get('status') or {}
+    comp, status = _status(event)
     kind = status.get('type') or {}
     state = kind.get('state') or 'pre'
     sides = {}
@@ -196,10 +200,10 @@ def _scoreboard_ttl(data):
     """Short while a match is on or about to start, long otherwise."""
     soon = time.time() + 15 * 60
     for event in data.get('events') or []:
-        comp = (event.get('competitions') or [{}])[0]
-        status = (comp.get('status') or event.get('status') or {}).get('type') or {}
+        comp, status = _status(event)
+        state = (status.get('type') or {}).get('state')
         start = _epoch(comp.get('date') or event.get('date'))
-        if status.get('state') == 'in' or (status.get('state') == 'pre' and start and start <= soon):
+        if state == 'in' or (state == 'pre' and start and start <= soon):
             return LIVE_SECONDS
     return IDLE_SECONDS
 
@@ -253,8 +257,9 @@ def _stats(entry):
     return values
 
 
-def _color(note):
-    color = '#' + str(note.get('color') or '').lstrip('#')  # ESPN sometimes sends '##B5E7CE'
+def _color(value):
+    """'#B5E7CE' from an ESPN colour, which comes with no '#', one, or even two."""
+    color = '#' + str(value or '').lstrip('#')
     return color if re.match(r'^#[0-9A-Fa-f]{6}$', color) else None
 
 
@@ -277,7 +282,7 @@ def _group(node):
             'lost': int(s.get('losses') or 0),
             'gd': int(s.get('pointDifferential') or 0),
             'points': int(s.get('points') or 0),
-            'note': {'color': _color(note), 'text': note.get('description') or ''} if note else None,
+            'note': {'color': _color(note.get('color')), 'text': note.get('description') or ''} if note else None,
         })
     rows.sort(key=lambda r: (r['rank'] or 999, -r['points']))
     return {'name': node.get('name') or standings.get('name') or '', 'rows': rows}
@@ -392,7 +397,7 @@ def team(league, query):
         'name': info.get('displayName') or found['name'],
         'abbr': info.get('abbreviation') or found['abbr'],
         'logo': _logo(info) or found['logo'],
-        'color': '#' + info['color'] if re.match(r'^[0-9A-Fa-f]{6}$', str(info.get('color') or '')) else None,
+        'color': _color(info.get('color')),
         'standing': info.get('standingSummary') or '',
         'position': position,
         'match': current,
@@ -441,7 +446,7 @@ def match_detail(league, event_id):
         raise ActionError('Invalid match')
 
     def ttl(data):
-        state = ((((data.get('header') or {}).get('competitions') or [{}])[0].get('status') or {}).get('type') or {}).get('state')
+        state = (_status(data.get('header') or {})[1].get('type') or {}).get('state')
         return LIVE_SECONDS if state == 'in' else IDLE_SECONDS
 
     data, board = _at_once(lambda: _get('%s%s/summary?event=%s' % (SITE, league, event_id), ttl), lambda: scoreboard(league))

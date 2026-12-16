@@ -270,6 +270,7 @@ LD.addStrings('es', {
   'Apple Reminders': 'Recordatorios de Apple',
   'Afterdeck List Name': 'Nombre de la lista de Afterdeck',
   'Reminders List': 'Lista de Recordatorios',
+  'Reminders not saved: {error}': 'No se guardaron los recordatorios: {error}',
   'Default list': 'Lista predeterminada',
   'New Reminder': 'Nuevo recordatorio',
 
@@ -279,7 +280,6 @@ LD.addStrings('es', {
   'Checks running': 'Comprobaciones en curso',
   'Draft': 'Borrador',
   'No checks': 'Sin comprobaciones',
-  'Opening on the Mac': 'Abriendo en el Mac',
   'All Clear': 'Todo al día',
   'No open pull requests and nothing waiting for your review.': 'No hay pull requests abiertas ni nada pendiente de tu revisión.',
   'Review Requests': 'Revisiones pendientes',
@@ -408,7 +408,6 @@ LD.addStrings('es', {
   'System Preferences > Security & Privacy > Privacy > Calendars': 'Preferencias del Sistema > Seguridad y privacidad > Privacidad > Calendarios',
   'Artwork too large': 'La carátula es demasiado grande',
   'Bad URL': 'Dirección no válida',
-  'Bad app name': 'Nombre de app no válido',
   'Choose a team': 'Elige un equipo',
   'City not found: {city}': 'No se encontró la ciudad: {city}',
   'Could not find your location': 'No se pudo encontrar tu ubicación',

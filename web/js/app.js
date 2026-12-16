@@ -14,7 +14,7 @@
   var permissions = {};
   var templates = [];
   var about = {};
-  var macClock = null; // { skew: Mac minus iPad in ms, offset: Mac's UTC offset in s }: the iPad's own clock may be off
+  var macOffset = null; // the Mac's UTC offset in s: the iPad's own time zone may be off
   var meetingLive = false;
   var micMuted = false;
   var audioOff = null;
@@ -739,11 +739,11 @@
         ]),
         LD.el('div', 'group-label', LD.t('About')),
         group([
-      cell(LD.t('Version'), LD.el('div', 'cell-value', about.version)),
-      cell('Mac', LD.el('div', 'cell-value ellipsis', about.host)),
-      cell(LD.t('Author'), LD.el('div', 'cell-value', 'Braggiouy')),
-      cell(LD.t('License'), LD.el('div', 'cell-value', 'MIT')),
-      cell(LD.t('Source Code'), LD.el('div', 'cell-value', 'github.com/Braggiouy/afterdeck')),
+          cell(LD.t('Version'), LD.el('div', 'cell-value', about.version)),
+          cell('Mac', LD.el('div', 'cell-value ellipsis', about.host)),
+          cell(LD.t('Author'), LD.el('div', 'cell-value', 'Braggiouy')),
+          cell(LD.t('License'), LD.el('div', 'cell-value', 'MIT')),
+          cell(LD.t('Source Code'), LD.el('div', 'cell-value', 'github.com/Braggiouy/afterdeck')),
           tapCell(LD.t('Reload Afterdeck'), function () { window.location.reload(); }, 'accent')
         ]),
         LD.el('div', 'group-footer', LD.t('Afterdeck reloads by itself when the agent on the Mac is updated and restarted, and once a night while dimmed.'))
@@ -837,12 +837,13 @@
   // ---- Dimming and burn-in protection ----
 
   function setMacClock(clock) {
-    macClock = { skew: clock.now - Date.now(), offset: clock.offset };
+    LD.setMacTime(clock.now);
+    macOffset = clock.offset;
   }
 
   // The hour on the Mac's clock: the iPad's own clock and time zone may be off.
   function macHour() {
-    return macClock ? new Date(Date.now() + macClock.skew + macClock.offset * 1000).getUTCHours() : new Date().getHours();
+    return macOffset === null ? new Date().getHours() : LD.macDate(macOffset).getUTCHours();
   }
 
   function isNight() {
