@@ -17,10 +17,12 @@ from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from . import __version__, actions, events, football, github, host, tls, video, weather
+from . import icons
 from .icons import IconCache
 from .live import Hub
+from .i18n import fill
 from .notifications import Notifications
-from .errors import ActionError, CommandError
+from .errors import ActionError, CommandError, described
 
 MAX_BODY = 1024 * 1024
 MAX_DATA_KEYS = 200  # saved widget lists, so data.json can't grow without bound
@@ -55,11 +57,11 @@ class App:
         self.icons = IconCache(store.base_dir)
         self.hub = Hub()
         self.notifications = Notifications(self.hub, config, stats, store)
-        self.hub.add('music', host.music.status, lambda d: 2 if d.get('state') == 'playing' else 5)
-        self.hub.add('audio', host.system.get_volume, 2)
-        self.hub.add('stats', stats.get, 2)
-        self.hub.add('notifications', self.notifications.check, 30)
-        self.hub.add('idle', lambda: {'minutes': host.stats.idle_minutes()}, 15)
+        self.hub.add('music', host.music.status, lambda d: 2 if d.get('state') == 'playing' else 5, 'music')
+        self.hub.add('audio', host.system.get_volume, 2, 'volume')
+        self.hub.add('stats', stats.get, 2, 'stats')
+        self.hub.add('notifications', self.notifications.check, 30, 'notifications')
+        self.hub.add('idle', lambda: {'minutes': host.stats.idle_minutes()}, 15, 'stats')
         self.football = football.Watcher()
         self.notifications.watchers.append(self.watch_football)
 
@@ -69,7 +71,7 @@ class App:
             return
 
         def notify(title, body):
-            self.notifications.add(football.fill(*title), football.fill(*body), 'Football', None, {'title': title, 'body': body})
+            self.notifications.add(fill(*title), fill(*body), 'Football', None, {'title': title, 'body': body})
 
         self.football.check(self.store.read('layout.json'), notify)
 
@@ -135,7 +137,18 @@ def bootstrap(app, query, body):
 def save_layout(app, query, body):
     validate_layout(body)
     app.store.write('layout.json', body)
+    forget_removed_widgets(app, body)
     return {'ok': True}
+
+
+def forget_removed_widgets(app, layout):
+    """Drop the saved lists of widgets no longer in the layout, so data.json never fills up with them."""
+    ids = {w['id'] for page in layout['pages'] for w in page['widgets']}
+    with app.data_lock:
+        data = app.store.read('data.json', {})
+        kept = {k: v for k, v in data.items() if k in ids}
+        if len(kept) < len(data):
+            app.store.write('data.json', kept)
 
 
 def tz_time(app, query, body):
@@ -145,7 +158,7 @@ def tz_time(app, query, body):
         try:
             now = datetime.now(ZoneInfo(name))
         except (ZoneInfoNotFoundError, ValueError):
-            raise ActionError('Unknown time zone: %s' % name)
+            raise ActionError('Unknown time zone: {zone}', zone=name)
     else:
         now = datetime.now().astimezone()
     return {'tz': name, 'offset': int(now.utcoffset().total_seconds()), 'now': int(time.time() * 1000)}
@@ -234,14 +247,13 @@ def join_meeting(app, query, body):
 
 def football_logo(app, query, body):
     data = football.logo(app.store.base_dir, query.get('url'))
-    return Raw(data, actions.image_type(data) or 'image/png')
+    return Raw(data, icons.image_type(data) or 'image/png')
 
 
 def icon(app, query, body):
-    return Raw(*app.icons.get(app=query.get('app'), url=query.get('url')))
+    name = query.get('app')
+    return Raw(*app.icons.get(app=actions.app_name(name) if name else None, url=query.get('url')))
 
-
-TOPIC_PERMISSIONS = {'music': 'music', 'audio': 'volume', 'stats': 'stats', 'notifications': 'notifications', 'idle': 'stats'}
 
 # (method, path) -> (required permission or None, handler)
 ROUTES = {
@@ -340,7 +352,7 @@ class Handler(BaseHTTPRequestHandler):
             body = self._read_body() if method == 'POST' else None
             result = handler(app, query, body)
         except (ActionError, LookupError, ValueError) as e:
-            return self._send_json(400, {'error': str(e)})
+            return self._send_json(400, described(e))
         except (CommandError, OSError) as e:
             return self._send_json(502, {'error': str(e)})
         except Exception as e:  # answer instead of dropping the connection
@@ -353,7 +365,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _events(self, app, wanted):
         """Server-sent events stream: the latest state of each topic at once, then every change."""
-        topics = [t for t in wanted.split(',') if t in app.hub.sources and app.config['permissions'].get(TOPIC_PERMISSIONS[t])]
+        topics = app.hub.allowed(wanted.split(','), app.config['permissions'])
         self.close_connection = True
         self.send_response(200)
         self.send_header('Content-Type', 'text/event-stream')

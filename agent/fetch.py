@@ -5,8 +5,12 @@ the local network in between.
 """
 import http.client
 import ipaddress
+import json
 import socket
+import urllib.parse
 import urllib.request
+
+USER_AGENT = 'Mozilla/5.0 (Macintosh) Afterdeck'
 
 
 class Refused(ValueError):
@@ -60,3 +64,26 @@ def opener(allowed, refusal):
                     urllib.request.HTTPDefaultErrorHandler(), urllib.request.HTTPErrorProcessor()):
         result.add_handler(handler)
     return result
+
+
+def request(url, params=None, headers=None):
+    """A request with the agent's User-Agent, and params as its query string."""
+    if params:
+        url += '?' + urllib.parse.urlencode(params)
+    return urllib.request.Request(url, headers=dict({'User-Agent': USER_AGENT}, **(headers or {})))
+
+
+def get_json(url, params=None, timeout=10):
+    with urllib.request.urlopen(request(url, params, {'Accept': 'application/json'}), timeout=timeout) as resp:
+        return json.load(resp)
+
+
+def get_bytes(url, limit, timeout=10, via=None):
+    """At most limit bytes of url's body, through the opener via (one made by opener()) when given."""
+    with (via.open if via else urllib.request.urlopen)(request(url), timeout=timeout) as resp:
+        return resp.read(limit)
+
+
+# Icons and crests come from addresses a site chooses, so only public addresses are reached: services that listen only on
+# the Mac or the local network (routers, printers, development servers) stay out of reach.
+PUBLIC = opener(lambda ip: ip.is_global, 'Only public sites are reached')

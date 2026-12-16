@@ -16,7 +16,7 @@
       var head = LD.el('div', 'row between');
       var count = LD.el('div', 'widget-title');
       var list = LD.el('div', 'list grow');
-      var shown = ''; // rebuild only on change, so the scroll position survives polling
+      var isNew = LD.changed();
       head.appendChild(LD.el('div', 'widget-title', LD.t('Running Apps')));
       head.appendChild(count);
       root.appendChild(head);
@@ -33,9 +33,7 @@
       }
 
       function show(apps) {
-        var signature = JSON.stringify(apps);
-        if (signature === shown) { return; }
-        shown = signature;
+        if (!isNew(apps)) { return; }
         count.textContent = apps.length;
         LD.clear(list);
         LD.each(apps, function (app) {
@@ -51,15 +49,7 @@
       }
 
       function load(done) {
-        ctx.api('GET', '/api/processes', null, function (err, data) {
-          if (err) {
-            shown = '';
-            LD.message(list, err);
-          } else {
-            show(data.apps);
-          }
-          if (done) { done(); }
-        });
+        LD.refreshList('/api/processes', list, isNew, function (data) { show(data.apps); }, done);
       }
 
       return { refresh: load };

@@ -1,12 +1,12 @@
 {
   "name": "afterdeck",
-  "version": "1.3.0",
+  "version": "1.3.3",
   "private": true,
   "description": "Turn an old iPad on iOS 9 into a desk dashboard and control deck for your Mac.",
   "license": "MIT",
   "scripts": {
     "lint": "eslint web/js",
-    "test": "python3 -m unittest discover -s tests",
+    "test": "python3 -m unittest discover -s tests && node --test tests/js/*.test.js",
     "check": "npm run lint && npm test",
     "start": "python3 -m agent"
   },

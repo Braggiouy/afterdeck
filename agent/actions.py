@@ -3,6 +3,7 @@ WhatsApp, Shortcuts and the clipboard."""
 import re
 
 from . import host
+from .icons import image_type
 from .errors import ActionError, CommandError
 
 
@@ -18,16 +19,6 @@ def clamp_int(value, lo=0, hi=100):
 
 def music_command(command, value=None, player=None):
     host.music.command(command, clamp_int(value) if command == 'volume' else None, player)
-
-
-IMAGE_TYPES = {b'\x89PNG': 'image/png', b'\xff\xd8': 'image/jpeg', b'GIF8': 'image/gif', b'\x00\x00\x01\x00': 'image/x-icon'}
-
-
-def image_type(data):
-    for magic, ctype in IMAGE_TYPES.items():
-        if data.startswith(magic):
-            return ctype
-    return None
 
 
 def music_art(cache_dir):
@@ -55,11 +46,11 @@ def clipboard_text():
     try:
         text = host.system.clipboard_text()
     except CommandError:  # an image or a file, say
-        raise ActionError('The %s\'s clipboard has no text' % host.NAME)
+        raise ActionError('The Mac\'s clipboard has no text')  # the iPad says PC on Windows
     if not text:
-        raise ActionError('The %s\'s clipboard is empty' % host.NAME)
+        raise ActionError('The Mac\'s clipboard is empty')
     if len(text) > MAX_CLIPBOARD:
-        raise ActionError('The %s\'s clipboard holds too much text to paste' % host.NAME)
+        raise ActionError('The Mac\'s clipboard holds too much text to paste')
     return {'text': text}
 
 
@@ -71,12 +62,18 @@ def open_url(url):
     host.system.open_url(url)
 
 
-def open_app(name):
+def app_name(name):
+    """An app's name from the iPad, trimmed; never a path."""
     if not isinstance(name, str) or not name.strip():
         raise ActionError('Missing app name')
-    if '/' in name or name.strip().startswith('.'):
+    name = name.strip()
+    if '/' in name or '\\' in name or name.startswith('.'):
         raise ActionError('Use the app name, not a path')
-    host.system.open_app(name.strip())
+    return name
+
+
+def open_app(name):
+    host.system.open_app(app_name(name))
 
 
 # --- WhatsApp and Shortcuts ------------------------------------------------
@@ -102,7 +99,7 @@ def list_shortcuts():
 def run_shortcut(shortcut_id):
     shortcut = next((s for s in list_shortcuts() if s['id'] == shortcut_id), None)
     if not shortcut:
-        raise ActionError('Only Shortcuts in the "%s" folder can be run' % SHORTCUTS_FOLDER)
+        raise ActionError('Only Shortcuts in the "{folder}" folder can be run', folder=SHORTCUTS_FOLDER)
     host.shortcuts.run_shortcut(shortcut['id'])
     return shortcut['name']
 

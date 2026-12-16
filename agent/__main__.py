@@ -65,14 +65,14 @@ def rotate_token(store, config):
     print('Restart the agent, then open the new address on the iPad. The old one stops working.')
 
 
-def serve_on_trusted_networks(app, config, host, port, tls_context):
+def serve_on_trusted_networks(app, config, address, port, tls_context):
     """Listen only while the Mac is on a trusted network; elsewhere the port is closed."""
     server = None
     while True:
         trusted = network.is_trusted(config)
         if trusted and server is None:
             try:
-                server = make_server(app, host, port, tls_context)
+                server = make_server(app, address, port, tls_context)
             except OSError as e:
                 print('Cannot listen on port %d: %s' % (port, e), flush=True)
             else:

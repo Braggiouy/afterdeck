@@ -55,27 +55,11 @@
     return img;
   }
 
-  function parseDay(day) {
-    var p = day.split('-');
-    return new Date(+p[0], +p[1] - 1, +p[2]);
-  }
-
-  /** "Today", "Tomorrow", "Yesterday" or "Saturday, December 20", for the Mac's calendar days. */
-  function dayLabel(day, today) {
-    if (!day) { return ''; }
-    var diff = Math.round((parseDay(day) - parseDay(today)) / 86400000);
-    if (diff === 0) { return LD.t('Today'); }
-    if (diff === 1) { return LD.t('Tomorrow'); }
-    if (diff === -1) { return LD.t('Yesterday'); }
-    var d = parseDay(day);
-    return LD.longDate(d.getDay(), d.getMonth(), d.getDate());
-  }
-
   function status(m, short) {
     if (m.code && CODES[m.code] && (m.state !== 'in' || m.code === 'HT')) { return LD.t((short && SHORT[m.code]) || CODES[m.code]); }
     if (m.state === 'in') { return m.clock || LD.t('Live'); }
     if (m.state === 'post') { return LD.t('FT'); }
-    return m.time;
+    return LD.clockTime(m.time);
   }
 
   function score(side) {
@@ -134,8 +118,8 @@
       return el;
     }
     if (m.state === 'pre') {
-      middle.appendChild(LD.el('div', 'fb-card-time', m.time));
-      middle.appendChild(LD.el('div', 'fb-card-when ellipsis', dayLabel(m.day, today)));
+      middle.appendChild(LD.el('div', 'fb-card-time', LD.clockTime(m.time)));
+      middle.appendChild(LD.el('div', 'fb-card-when ellipsis', LD.dayLabel(m.day, today)));
     } else {
       middle.appendChild(LD.el('div', 'fb-card-score', score(m.home) + ' – ' + score(m.away)));
       middle.appendChild(statusBox(m));
@@ -275,31 +259,25 @@
   /** Details of one match in a sheet, kept up to date while it is on. */
   function openMatch(m, today) {
     var body = LD.el('div');
+    var head = LD.el('div');
     var content = LD.el('div');
     var tab = 0;
     var timer = null;
-    body.appendChild(sheetHead(m, today));
+    head.appendChild(sheetHead(m, today));
+    body.appendChild(head);
     body.appendChild(content);
     LD.message(content, LD.t('Loading…'));
 
     function show(detail) {
-      LD.clear(body);
-      body.appendChild(sheetHead(detail.match, detail.today));
+      LD.clear(head);
+      head.appendChild(sheetHead(detail.match, detail.today));
+      LD.clear(content);
       var panes = [
         { label: LD.t('Events'), el: eventsPane(detail) },
         { label: LD.t('Stats'), el: statsPane(detail) },
         { label: LD.t('Lineups'), el: lineupsPane(detail) }
       ];
-      var picker = LD.segmented(panes.map(function (p, i) { return { value: i, label: p.label }; }), tab, function (i) {
-        tab = i;
-        LD.each(panes, function (p, j) { p.el.className = j === i ? '' : 'hidden'; });
-      });
-      picker.el.className += ' sheet-tabs';
-      body.appendChild(picker.el);
-      LD.each(panes, function (p, j) {
-        p.el.className = j === tab ? '' : 'hidden';
-        body.appendChild(p.el);
-      });
+      content.appendChild(LD.tabs(panes, tab, function (i) { tab = i; }));
     }
 
     function load() {
@@ -350,7 +328,7 @@
       var title = LD.el('div', 'grow ellipsis');
       var badge = LD.el('div', 'fb-badge hidden');
       var list = LD.el('div', 'list grow');
-      var shown = '';
+      var isNew = LD.changed();
       var scrolled = false;
       var league = s.league || 'esp.1';
       var leagueName = '';
@@ -365,9 +343,7 @@
       title.textContent = leagueName;
 
       function changed(data) {
-        var signature = JSON.stringify(data);
-        if (signature === shown) { return false; }
-        shown = signature;
+        if (!isNew(data)) { return false; }
         LD.clear(list);
         return true;
       }
@@ -402,7 +378,7 @@
         LD.each(data.matches, function (m) {
           if (m.day !== day) {
             day = m.day;
-            list.appendChild(LD.el('div', 'fb-day', dayLabel(m.day, data.today)));
+            list.appendChild(LD.el('div', 'fb-day', LD.dayLabel(m.day, data.today)));
           }
           var row = matchRow(m, data.follow, function (x) { openMatch(x, data.today); });
           if (!target && (m.state === 'in' || (m.state === 'pre' && m.day >= data.today))) { target = row; }
@@ -506,7 +482,7 @@
       }
 
       function fail(err) {
-        shown = '';
+        isNew.reset();
         LD.message(list, err);
       }
 

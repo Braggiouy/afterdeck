@@ -2,7 +2,7 @@
 import tempfile
 import time
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 from agent import football
@@ -73,7 +73,7 @@ class FootballTest(unittest.TestCase):
                            'yellowCard': True, 'athletesInvolved': [{'displayName': 'Gavi'}]}]))
         data = football.scores('esp.1')
         m = data['matches'][0]
-        self.assertEqual(data['leagues'][0]['name'], 'Spanish LALIGA')
+        self.assertEqual(data['league']['name'], 'Spanish LALIGA')
         self.assertEqual((m['state'], m['clock'], m['home']['score'], m['away']['score']), ('in', "67'", 2, 1))
         self.assertEqual([e['kind'] for e in m['events']], ['goal', 'pen', 'own', 'yellow'])
         self.assertEqual(m['home']['abbr'], 'RMA')
@@ -91,19 +91,33 @@ class FootballTest(unittest.TestCase):
         self.assertEqual(second['code'], 'PEN')
         self.assertEqual(second['home']['score'], 1)
 
+    def test_scoreboards_are_asked_by_month_and_kept_to_the_window(self):
+        # ESPN answers HTTP 400 to date ranges, so each month the window touches is asked for and the rest dropped
+        today = datetime(2026, 12, 28, 12)  # six days ahead reaches into January
+        at = lambda days: (today + timedelta(days=days)).timestamp()
+        self.board(event('1', at(2), 'pre', competitor('home', '86', 'A', 'A'), competitor('away', '83', 'B', 'B')),
+                   event('2', at(-5), 'post', competitor('home', '86', 'A', 'A'), competitor('away', '83', 'B', 'B')),
+                   event('3', at(20), 'pre', competitor('home', '86', 'A', 'A'), competitor('away', '83', 'B', 'B')))
+        with mock.patch.object(football, 'datetime', wraps=datetime) as clock:
+            clock.now.return_value = today
+            ids = [m['id'] for m in football.scoreboard('esp.1')['matches']]
+        self.assertEqual(ids, ['1'])  # once, though both months returned it
+        months = sorted(c[0][0].split('dates=')[1].split('&')[0] for c in self.download_mock.call_args_list)
+        self.assertEqual(months, ['202612', '202701'])
+
     def test_live_scoreboards_are_cached_briefly(self):
         self.board(event('1', self.now - 60, 'in', competitor('home', '86', 'A', 'A', '0'), competitor('away', '83', 'B', 'B', '0')))
         football.scoreboard('esp.1')
         football.scoreboard('esp.1')
         self.assertEqual(self.download_mock.call_count, 1)
-        expires = [v[0] for k, v in football._cache.items() if '/scoreboard' in k][0]
+        expires = [v[0] for k, v in football._cache._items.items() if '/scoreboard' in k][0]
         self.assertLessEqual(expires - time.time(), football.LIVE_SECONDS + 1)
 
     def test_a_failed_refresh_keeps_the_last_scores(self):
         self.board(event('1', self.now - 60, 'in', competitor('home', '86', 'A', 'A', '1'), competitor('away', '83', 'B', 'B', '0')))
         football.scoreboard('esp.1')
-        for key in football._cache:
-            football._cache[key] = (0, football._cache[key][1])  # expired
+        for key, (_, value) in list(football._cache._items.items()):
+            football._cache._items[key] = (0, value)  # expired
         self.download_mock.side_effect = OSError('offline')
         self.assertEqual(football.scoreboard('esp.1')['matches'][0]['home']['score'], 1)
 
@@ -171,6 +185,25 @@ class FootballTest(unittest.TestCase):
         self.assertEqual([r['result'] for r in card['recent']], ['W', 'D', 'L', 'W', 'D'])  # newest first, five
         self.assertEqual(card['recent'][2]['goalsAgainst'], 3)
 
+    def test_a_team_card_fetches_its_parts_at_once(self):
+        self.board(event('9', self.now + 86400, 'pre', competitor('home', '83', 'Barcelona', 'BAR'), competitor('away', '86', 'Real Madrid', 'RMA')))
+        self.responses['/teams/86'] = {'team': {'id': '86', 'displayName': 'Real Madrid'}}
+        self.responses['/teams/86/schedule'] = {'events': []}
+        self.responses['/standings'] = {'children': []}
+        football.teams('esp.1')  # the team list is cached for a day, so time only the card's own parts
+        download = self.download
+
+        def slow(url):
+            time.sleep(0.3)
+            return download(url)
+
+        self.download_mock.side_effect = slow
+        started = time.time()
+        card = football.team('esp.1', 'Real Madrid')
+        self.assertLess(time.time() - started, 0.8)  # four parts one after another would take 1.2 s
+        self.assertEqual(card['match']['id'], '9')
+        self.assertIsNone(card['position'])  # no table: the card still comes back
+
     def test_match_detail(self):
         self.board(event('7', self.now - 1800, 'in', competitor('home', '86', 'Real Madrid', 'RMA', '1'),
                          competitor('away', '83', 'Barcelona', 'BAR', '0'), 'STATUS_FIRST_HALF', "31'", [goal('86', "20'", 'Mbappé')]))
@@ -204,13 +237,12 @@ class FootballTest(unittest.TestCase):
         for bad in ('http://a.espncdn.com/i/x.png', 'https://evil.com/i/x.png', 'https://a.espncdn.com.evil.com/x.png', 'file:///etc/passwd'):
             with self.assertRaises(ActionError):
                 football.logo(tmp.name, bad)
-        response = mock.MagicMock()
-        response.__enter__.return_value.read.return_value = b'\x89PNG...'
-        with mock.patch('urllib.request.urlopen', return_value=response) as urlopen:
+        with mock.patch.object(football.fetch, 'get_bytes', return_value=b'\x89PNG...') as get_bytes:
             self.assertEqual(football.logo(tmp.name, 'https://a.espncdn.com/i/teamlogos/soccer/500/86.png'), b'\x89PNG...')
             self.assertEqual(football.logo(tmp.name, 'https://a.espncdn.com/i/teamlogos/soccer/500/86.png'), b'\x89PNG...')
-        self.assertEqual(urlopen.call_count, 1)
-        self.assertIn('/combiner/i?img=%2Fi%2Fteamlogos', urlopen.call_args[0][0].full_url)
+        self.assertEqual(get_bytes.call_count, 1)
+        self.assertIn('/combiner/i?img=%2Fi%2Fteamlogos', get_bytes.call_args[0][0])
+        self.assertIs(get_bytes.call_args[1]['via'], football.fetch.PUBLIC)  # public addresses only, like site icons
 
     def test_goal_alerts_for_followed_teams(self):
         layout = {'pages': [{'widgets': [

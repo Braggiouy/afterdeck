@@ -1,0 +1,125 @@
+// The iPad's shared helpers, run in Node against the real core.js, i18n.js and es.js with a minimal stand-in DOM.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const WEB = path.join(__dirname, '..', '..', 'web', 'js');
+
+function load() {
+  const timers = [];
+  const streams = [];
+  let now = 0;
+  const el = () => ({ style: {}, className: '', appendChild() {}, setAttribute() {}, addEventListener() {} });
+  class FakeEventSource {
+    constructor(url) { this.url = url; this.readyState = 1; this.listeners = {}; streams.push(this); }
+    addEventListener(type, fn) { this.listeners[type] = fn; }
+    close() { this.readyState = 2; this.closed = true; }
+    emit(type, data) { this.listeners[type]({ data: JSON.stringify(data) }); }
+  }
+  const sandbox = {
+    document: { createElement: el, createElementNS: el, addEventListener() {}, getElementById: el, documentElement: {}, body: { className: '' } },
+    location: { search: '' },
+    localStorage: { getItem: () => 'token', setItem() {} },
+    EventSource: FakeEventSource,
+    XMLHttpRequest: function () {},
+    navigator: {},
+    Date: Object.assign(function (...a) { return new Date(...a); }, { now: () => now }),
+    setTimeout: (fn, ms) => timers.push({ at: now + ms, fn }),
+    clearTimeout() {},
+    setInterval: (fn, ms) => timers.push({ at: now + ms, fn, every: ms }),
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  for (const file of ['core.js', 'i18n.js', 'i18n/es.js']) {
+    vm.runInContext(fs.readFileSync(path.join(WEB, file), 'utf8'), sandbox, { filename: file });
+  }
+  function advance(ms) {
+    const end = now + ms;
+    for (;;) {
+      timers.sort((a, b) => a.at - b.at);
+      const t = timers[0];
+      if (!t || t.at > end) { break; }
+      now = t.at;
+      if (t.every) { t.at += t.every; } else { timers.shift(); }
+      t.fn();
+    }
+    now = end;
+  }
+  return { LD: sandbox.LD, streams, advance };
+}
+
+test('day labels name today, tomorrow, yesterday, then the weekday', () => {
+  const { LD } = load();
+  assert.strictEqual(LD.dayLabel('2026-12-13', '2026-12-13'), 'Today');
+  assert.strictEqual(LD.dayLabel('2026-12-14', '2026-12-13'), 'Tomorrow');
+  assert.strictEqual(LD.dayLabel('2026-12-12', '2026-12-13'), 'Yesterday');
+  assert.strictEqual(LD.dayLabel('2026-12-17', '2026-12-13'), 'Thursday');
+  LD.setLanguage('es');
+  assert.strictEqual(LD.dayLabel('2026-12-14', '2026-12-13'), 'Mañana');
+});
+
+test('times follow the 24-hour setting', () => {
+  const { LD } = load();
+  assert.strictEqual(LD.clockTime('21:05'), '21:05');
+  LD.hour24 = false;
+  assert.strictEqual(LD.clockTime('21:05'), '9:05 PM');
+  assert.strictEqual(LD.clockTime('00:30'), '12:30 AM');
+});
+
+test('changed() is true only for new data, and again after reset()', () => {
+  const { LD } = load();
+  const isNew = LD.changed();
+  assert.strictEqual(isNew({ a: 1 }), true);
+  assert.strictEqual(isNew({ a: 1 }), false);
+  assert.strictEqual(isNew({ a: 2 }), true);
+  isNew.reset();
+  assert.strictEqual(isNew({ a: 2 }), true);
+});
+
+test("the agent's errors are worded in the iPad's language, values included", () => {
+  const { LD } = load();
+  LD.setLanguage('es');
+  assert.strictEqual(LD.errorText({ error: 'x', i18n: ['No team called "{team}" in this league', { team: 'Getafe' }] }),
+    'No hay ningún equipo llamado "Getafe" en esta competición');
+  assert.strictEqual(LD.errorText({ error: 'x', i18n: ['Allow calendar access on the Mac: {pane}',
+    { pane: 'System Settings > Privacy & Security > Calendars' }] }),
+  'Permite el acceso a los calendarios en el Mac: Ajustes del Sistema > Privacidad y seguridad > Calendarios');
+  assert.strictEqual(LD.errorText({ error: "The Mac's clipboard is empty" }), 'El portapapeles del Mac está vacío');
+});
+
+test('a live stream that goes quiet is replaced, and each connection reports the agent version', () => {
+  const { LD, streams, advance } = load();
+  const versions = [];
+  LD.onAgentVersion((v) => versions.push(v));
+  LD.subscribe('stats', () => {});
+  advance(100);
+  assert.strictEqual(streams.length, 1);
+  streams[0].emit('hello', { version: '1.3.0' });
+  for (let i = 0; i < 6; i += 1) { advance(15000); streams[0].emit('ping', {}); }
+  assert.strictEqual(streams.length, 1); // pings keep it
+  advance(60000);
+  assert.strictEqual(streams.length, 2); // silence replaces it
+  assert.strictEqual(streams[0].closed, true);
+  streams[1].emit('hello', { version: '1.3.1' });
+  assert.deepStrictEqual(versions, ['1.3.0', '1.3.1']);
+});
+
+test('the Mac clock corrects a drifting iPad and gives the wall time in a zone', () => {
+  const { LD, advance } = load();
+  LD.setMacTime(5000); // the iPad says 0: it is 5 s behind the Mac
+  advance(1000);
+  assert.strictEqual(LD.macNow(), 6000);
+  assert.strictEqual(LD.macDate(3600).getUTCHours(), 1);
+});
+
+test('settings lines split into label and value, the label defaulting to the value', () => {
+  const { LD } = load();
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(LD.parseLines('Mail | Mail\nSafari\n\n | https://github.com\nMum |'))), [
+    { label: 'Mail', value: 'Mail' },
+    { label: 'Safari', value: 'Safari' },
+    { label: 'https://github.com', value: 'https://github.com' }
+  ]);
+});

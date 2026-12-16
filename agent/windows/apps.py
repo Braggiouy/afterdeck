@@ -3,7 +3,6 @@ import json
 import os
 import signal
 
-from ..errors import ActionError
 from .script import powershell
 
 # The name shown is the program's own description ("Google Chrome" rather than chrome) when it has one.
@@ -37,9 +36,7 @@ $bitmap.Save($argv[1], [Drawing.Imaging.ImageFormat]::Png)
 
 
 def render_icon(name, path, size):
-    """Write the app's icon to path as a size x size PNG."""
-    if not name or '/' in name or '\\' in name or name.startswith('.'):
-        raise ActionError('Bad app name')
+    """Write the app's icon to path as a size x size PNG; name is already checked by actions.app_name."""
     powershell(ICON, name, path, size)
 
 

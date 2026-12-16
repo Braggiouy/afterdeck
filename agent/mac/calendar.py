@@ -76,5 +76,5 @@ def events(days):
             jxa(REQUEST_SCRIPT, timeout=70)
         except CommandError:
             pass
-        raise ActionError('Allow calendar access on the Mac: %s' % privacy_pane())
+        raise ActionError('Allow calendar access on the Mac: {pane}', pane=privacy_pane())
     return json.loads(out)

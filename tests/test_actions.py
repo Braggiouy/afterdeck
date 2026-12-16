@@ -1,5 +1,7 @@
 import json
+import os
 import socket
+import threading
 import time
 import unittest
 from unittest import mock
@@ -39,9 +41,10 @@ class MusicTest(unittest.TestCase):
 
 class IconTest(unittest.TestCase):
     def test_app_names_cannot_be_paths(self):
-        for name in ('../etc', '/Applications/Safari', '.hidden', ''):
-            with self.assertRaises(actions.ActionError):
-                apps.find_app(name)
+        for name in ('../etc', '/Applications/Safari', '..\\x', '.hidden', '', ' '):
+            with self.assertRaises(actions.ActionError, msg=name):
+                actions.app_name(name)
+        self.assertEqual(actions.app_name(' Safari '), 'Safari')
 
     def test_icons_are_only_fetched_from_public_addresses(self):
         for url in ('http://127.0.0.1:8765/', 'http://localhost:5000/x', 'http://[::1]/', 'http://[::ffff:127.0.0.1]/',
@@ -67,10 +70,47 @@ class IconTest(unittest.TestCase):
                 actions.open_app(name)
 
     def test_image_sniffing(self):
-        self.assertEqual(actions.image_type(b'\x89PNG\r\n'), 'image/png')
-        self.assertEqual(actions.image_type(b'\x00\x00\x01\x00'), 'image/x-icon')
-        self.assertIsNone(actions.image_type(b'<html>'))
+        self.assertEqual(icons.image_type(b'\x89PNG\r\n'), 'image/png')
+        self.assertEqual(icons.image_type(b'\x00\x00\x01\x00'), 'image/x-icon')
+        self.assertIsNone(icons.image_type(b'<html>'))
 
+
+
+class CacheTest(unittest.TestCase):
+    def test_values_expire_and_a_failed_reload_can_keep_the_last_one(self):
+        from agent.cache import Cache
+        cache = Cache(60)
+        self.assertEqual(cache.get('k', lambda: 1), 1)
+        self.assertEqual(cache.get('k', lambda: 2), 1)  # still fresh
+        cache._items['k'] = (0, 1)  # expired
+
+        def offline():
+            raise OSError('offline')
+
+        self.assertEqual(cache.get('k', offline, keep_stale=True), 1)
+        with self.assertRaises(OSError):
+            cache.get('k', offline)
+
+    def test_the_oldest_value_goes_when_full(self):
+        from agent.cache import Cache
+        cache = Cache(60, max_items=2)
+        for key in 'abc':
+            cache.get(key, lambda: key)
+        self.assertEqual((len(cache), 'a' in cache, 'c' in cache), (2, False, True))
+
+    def test_a_disk_cache_makes_each_file_once_and_never_leaves_half_a_file(self):
+        import tempfile
+        from agent.cache import DiskCache
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        disk = DiskCache(tmp.name)
+        made = []
+        with mock.patch('os.replace', wraps=os.replace) as replace:
+            self.assertEqual(disk.get('k', lambda: made.append(1) or b'data'), b'data')
+            self.assertEqual(disk.get('k', lambda: made.append(1) or b'other'), b'data')
+        self.assertEqual(made, [1])
+        replace.assert_called_once()  # written to a temporary file, then moved into place
+        self.assertEqual(os.listdir(tmp.name), [os.path.basename(disk.path('k'))])
 
 class EventsTest(unittest.TestCase):
     def test_ended_events_are_dropped_and_times_are_local(self):
@@ -213,7 +253,66 @@ class HubTest(unittest.TestCase):
         self.assertTrue(q.empty())
 
 
+    def test_an_idle_hub_waits_instead_of_polling(self):
+        hub = Hub()
+        waits = []
+        real_wait = hub.wake.wait
+        hub.wake.wait = lambda timeout=None: waits.append(timeout) or real_wait(timeout)
+        q = hub.subscribe([])
+        hub.unsubscribe(q)
+        time.sleep(0.5)
+        self.assertLessEqual(len(waits), 2)  # polling every 0.1 s would have woken about 5 times
+        self.assertIsNone(waits[-1])  # nobody listens: it sleeps until someone subscribes
+
+    def test_poke_refreshes_a_topic_at_once(self):
+        hub = Hub()
+        calls = []
+        hub.add('music', lambda: calls.append(1) or {'n': len(calls)}, 60)
+        q = hub.subscribe(['music'])
+        self.assertEqual(q.get(timeout=1)[0], 'music')
+        hub.poke('music')
+        self.assertEqual(q.get(timeout=1)[1], '{"n": 2}')  # well before the 60 s interval
+        hub.unsubscribe(q)
+
+    def test_a_poke_during_a_fetch_is_not_lost(self):
+        hub = Hub()
+        calls = []
+        fetching = threading.Event()
+        release = threading.Event()
+
+        def fetch():
+            calls.append(1)
+            if len(calls) == 2:  # the second fetch is under way when the command pokes the topic
+                fetching.set()
+                release.wait(1)
+            return {'n': len(calls)}
+
+        hub.add('music', fetch, 60)
+        q = hub.subscribe(['music'])
+        self.assertEqual(q.get(timeout=1)[1], '{"n": 1}')
+        hub.poke('music')
+        self.assertTrue(fetching.wait(1))
+        hub.poke('music')  # e.g. play pressed while the old state was being read
+        release.set()
+        self.assertEqual(q.get(timeout=1)[1], '{"n": 2}')
+        self.assertEqual(q.get(timeout=1)[1], '{"n": 3}')  # fetched again, not after the 60 s interval
+        hub.unsubscribe(q)
+
+
 class NotificationsTest(unittest.TestCase):
+    def test_a_slow_watcher_doesnt_hold_up_the_check(self):
+        from agent.notifications import Notifications
+
+        centre = Notifications(Hub(), {'permissions': {'stats': False, 'calendar': False}}, None)
+        started = []
+        centre.watchers.append(lambda: started.append(1) or time.sleep(0.5))
+        before = time.time()
+        centre.check()
+        centre.check()  # while the first run is still going: not started again
+        self.assertLess(time.time() - before, 0.2)
+        time.sleep(0.1)
+        self.assertEqual(started, [1])
+
     def test_low_battery_alerts_once(self):
         from agent.notifications import Notifications
 
@@ -256,39 +355,6 @@ class NotificationsTest(unittest.TestCase):
         with mock.patch.object(events, 'get_events', return_value={'events': []}):
             centre.check()
         self.assertEqual({k if k == 'battery' else k[0] for k in centre.alerted}, {'Recent', 'battery'})
-
-
-class OpenUrlTest(unittest.TestCase):
-    def test_only_a_whole_http_url_opens(self):
-        with mock.patch.object(host.system, 'open_url') as opened:
-            actions.open_url('https://example.com/a')
-            for bad in ('https://example.com\n', 'file:///etc/passwd', 'https://a b', 'javascript:alert(1)'):
-                with self.assertRaises(actions.ActionError):
-                    actions.open_url(bad)
-        opened.assert_called_once_with('https://example.com/a')
-
-
-class WeatherCacheTest(unittest.TestCase):
-    def setUp(self):
-        weather._places.clear()
-        weather._cache.clear()
-
-    def test_impossible_coordinates_are_refused_before_any_request(self):
-        with mock.patch.object(weather, '_get') as get:
-            for lat, lon in (('nan', '1'), ('inf', '1'), ('91', '0'), ('0', '-181')):
-                with self.assertRaises(ValueError):
-                    weather.locate(lat, lon)
-        get.assert_not_called()
-
-    def test_caches_keep_only_the_newest_places(self):
-        reply = {'results': [{'name': 'X', 'latitude': 1, 'longitude': 2}]}
-        with mock.patch.object(weather, '_get', return_value=reply):
-            for i in range(weather.MAX_CACHED + 10):
-                weather.geocode('town %d' % i)
-        self.assertEqual(len(weather._places), weather.MAX_CACHED)
-        self.assertIn('town %d' % (weather.MAX_CACHED + 9), weather._places)
-        self.assertNotIn('town 0', weather._places)
-
 
     def _store(self):
         import tempfile
@@ -361,6 +427,38 @@ def _pr(number, state=None, draft=False):
     return {'number': number, 'title': 'PR %d' % number, 'url': 'https://github.com/o/r/pull/%d' % number,
             'isDraft': draft, 'repository': {'nameWithOwner': 'o/r'},
             'commits': {'nodes': [{'commit': {'statusCheckRollup': rollup}}]}}
+
+
+class OpenUrlTest(unittest.TestCase):
+    def test_only_a_whole_http_url_opens(self):
+        with mock.patch.object(host.system, 'open_url') as opened:
+            actions.open_url('https://example.com/a')
+            for bad in ('https://example.com\n', 'file:///etc/passwd', 'https://a b', 'javascript:alert(1)'):
+                with self.assertRaises(actions.ActionError):
+                    actions.open_url(bad)
+        opened.assert_called_once_with('https://example.com/a')
+
+
+class WeatherCacheTest(unittest.TestCase):
+    def setUp(self):
+        weather._places.clear()
+        weather._cache.clear()
+
+    def test_impossible_coordinates_are_refused_before_any_request(self):
+        with mock.patch.object(weather, '_get') as get:
+            for lat, lon in (('nan', '1'), ('inf', '1'), ('91', '0'), ('0', '-181')):
+                with self.assertRaises(ValueError):
+                    weather.locate(lat, lon)
+        get.assert_not_called()
+
+    def test_caches_keep_only_the_newest_places(self):
+        reply = {'results': [{'name': 'X', 'latitude': 1, 'longitude': 2}]}
+        with mock.patch.object(weather, '_get', return_value=reply):
+            for i in range(weather.MAX_CACHED + 10):
+                weather.geocode('town %d' % i)
+        self.assertEqual(len(weather._places), weather.MAX_CACHED)
+        self.assertIn('town %d' % (weather.MAX_CACHED + 9), weather._places)
+        self.assertNotIn('town 0', weather._places)
 
 
 class GithubTests(unittest.TestCase):

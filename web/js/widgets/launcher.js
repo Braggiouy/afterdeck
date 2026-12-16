@@ -1,17 +1,6 @@
 (function () {
   'use strict';
 
-  // One "Label | target" per line; a target starting with http(s):// is a URL, anything else an app name.
-  function parse(text) {
-    var items = [];
-    LD.each(text.split('\n'), function (line) {
-      var parts = line.split('|');
-      var target = parts[parts.length - 1].trim();
-      if (target) { items.push({ label: parts[0].trim() || target, target: target }); }
-    });
-    return items;
-  }
-
   LD.registerWidget({
     type: 'launcher',
     name: 'Launcher',
@@ -32,9 +21,10 @@
       root.appendChild(grid);
       ctx.el.appendChild(root);
 
-      LD.each(parse(ctx.settings.items || ''), function (item) {
+      // One "Label | target" per line; a target starting with http(s):// is a URL, anything else an app name.
+      LD.each(LD.parseLines(ctx.settings.items || ''), function (item) {
         var tile = LD.el('div', 'app-tile', item.label.charAt(0).toUpperCase());
-        var target = /^https?:\/\//.test(item.target) ? { url: item.target } : { app: item.target };
+        var target = /^https?:\/\//.test(item.value) ? { url: item.value } : { app: item.value };
         var button = LD.button(tile, 'app-icon', function () {
           ctx.api('POST', '/api/open', target, function (err) {
             LD.toast(err || LD.t('Opening {name}', { name: item.label }));

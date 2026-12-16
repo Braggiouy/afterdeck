@@ -7,7 +7,7 @@ def list_folder(folder):
 
 
 def run_shortcut(shortcut_id):
-    raise ActionError('Shortcuts need a Mac')
+    raise ActionError('Shortcuts only work on macOS')
 
 
 def set_focus(on):

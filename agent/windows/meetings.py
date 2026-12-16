@@ -37,7 +37,7 @@ def press(kind):
     for process, name, keys in MEETING_APPS:
         if process == running:
             if kind not in keys:
-                raise ActionError('Leave the meeting in %s itself: it asks to confirm' % name)
+                raise ActionError('Leave the meeting in {app} itself: it asks to confirm', app=name)
             powershell(PRESS, process, keys[kind])
             return name
     raise ActionError('No Teams, Zoom or Webex meeting is open')

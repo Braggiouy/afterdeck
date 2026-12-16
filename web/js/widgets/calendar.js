@@ -1,24 +1,6 @@
 (function () {
   'use strict';
 
-  function parseDay(iso) {
-    var p = iso.split('-');
-    return new Date(+p[0], +p[1] - 1, +p[2]);
-  }
-
-  function dayLabel(iso, today) {
-    var diff = Math.round((parseDay(iso) - parseDay(today)) / 86400000);
-    if (diff === 0) { return LD.t('Today'); }
-    if (diff === 1) { return LD.t('Tomorrow'); }
-    return LD.dayName(parseDay(iso).getDay());
-  }
-
-  function time(hhmm, hour24) {
-    if (hour24) { return hhmm; }
-    var h = +hhmm.slice(0, 2);
-    return (h % 12 || 12) + hhmm.slice(2) + ' ' + LD.t(h < 12 ? 'AM' : 'PM');
-  }
-
   LD.registerWidget({
     type: 'calendar',
     name: 'Calendar',
@@ -31,8 +13,7 @@
     settings: [
       { key: 'days', label: 'Show', type: 'select', 'default': 2, options: [
         { value: 1, label: 'Today' }, { value: 2, label: '2 Days' }, { value: 7, label: 'Week' }
-      ] },
-      { key: 'hour24', label: '24-Hour Time', type: 'checkbox', 'default': true }
+      ] }
     ],
     create: function (ctx) {
       var s = ctx.settings;
@@ -48,7 +29,7 @@
       ctx.el.appendChild(root);
 
       function show(d) {
-        var today = parseDay(d.today);
+        var today = LD.parseDay(d.today);
         var lastDay = null;
         weekday.textContent = LD.dayName(today.getDay()).toUpperCase();
         date.textContent = today.getDate();
@@ -60,7 +41,7 @@
         LD.each(d.events, function (e) {
           if (s.days > 1 && e.day !== lastDay) {
             lastDay = e.day;
-            list.appendChild(LD.el('div', 'cal-day', dayLabel(e.day, d.today)));
+            list.appendChild(LD.el('div', 'cal-day', LD.dayLabel(e.day, d.today)));
           }
           var row = LD.el('div', 'row cal-event');
           var bar = LD.el('div', 'cal-bar');
@@ -68,7 +49,7 @@
           bar.style.backgroundColor = e.color || '#0a84ff';
           text.appendChild(LD.el('div', 'cal-title ellipsis', e.title));
           text.appendChild(LD.el('div', 'cal-time ellipsis',
-            e.allDay ? LD.t('All day') : time(e.from, s.hour24) + ' \u2013 ' + time(e.to, s.hour24)));
+            e.allDay ? LD.t('All day') : LD.clockTime(e.from) + ' \u2013 ' + LD.clockTime(e.to)));
           row.appendChild(bar);
           row.appendChild(text);
           list.appendChild(row);

@@ -143,6 +143,14 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(json.loads(body), {'value': ['a', 'b']})
         self.assertEqual(self.request('GET', '/api/data?id=../../etc')[0], 400)
 
+    def test_removed_widgets_lose_their_saved_lists(self):
+        for wid in ('kept', 'gone'):
+            self.request('POST', '/api/data?id=' + wid, {'value': [wid]})
+        widget = {'id': 'kept', 'type': 'checklist', 'x': 0, 'y': 0, 'w': 1, 'h': 1}
+        self.assertEqual(self.request('POST', '/api/layout', {'pages': [{'name': 'p', 'widgets': [widget]}]})[0], 200)
+        self.assertEqual(json.loads(self.request('GET', '/api/data?id=kept')[1])['value'], ['kept'])
+        self.assertIsNone(json.loads(self.request('GET', '/api/data?id=gone')[1])['value'])
+
     def test_saved_lists_have_a_total_size_limit(self):
         big = 'x' * (900 * 1024)  # under the 1 MB request limit
         with mock.patch.object(server, 'MAX_DATA_BYTES', 2 * 1024 * 1024):
@@ -170,7 +178,11 @@ class ServerTests(unittest.TestCase):
         status, body = self.request('GET', '/api/time')
         self.assertEqual(status, 200)
         self.assertIn('now', json.loads(body))
-        self.assertEqual(self.request('GET', '/api/time?tz=Not/AZone')[0], 400)
+        status, body = self.request('GET', '/api/time?tz=Not/AZone')
+        self.assertEqual(status, 400)
+        # The English, and the template and values the iPad words it with in its own language.
+        self.assertEqual(json.loads(body), {'error': 'Unknown time zone: Not/AZone',
+                                            'i18n': ['Unknown time zone: {zone}', {'zone': 'Not/AZone'}]})
 
     def test_notification_reaches_the_event_stream(self):
         self.config['permissions']['calendar'] = False  # keep the meeting check away from the real Calendar

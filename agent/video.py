@@ -3,7 +3,6 @@ open most links itself, so the Mac fetches them and the iPad only talks to the a
 import re
 import urllib.error
 import urllib.parse
-import urllib.request
 
 from . import fetch
 
@@ -26,10 +25,7 @@ def open_link(url, byte_range=None):
     """The upstream response for url, asking for byte_range (the iPad's Range header) when given."""
     if urllib.parse.urlparse(url).scheme not in ('http', 'https'):
         raise ValueError('Only http and https links play')
-    headers = {'User-Agent': 'Mozilla/5.0 Afterdeck'}
-    if byte_range:
-        headers['Range'] = byte_range
-    return _opener.open(urllib.request.Request(url, headers=headers), timeout=TIMEOUT)
+    return _opener.open(fetch.request(url, headers={'Range': byte_range} if byte_range else None), timeout=TIMEOUT)
 
 
 def is_playlist(response):

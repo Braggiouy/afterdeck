@@ -56,8 +56,7 @@
   }
 
   function dayName(isoDate) {
-    var p = isoDate.split('-');
-    return LD.dayName(new Date(+p[0], +p[1] - 1, +p[2]).getDay(), true);
+    return LD.dayName(LD.parseDay(isoDate).getDay(), true);
   }
 
   LD.registerWidget({

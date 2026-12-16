@@ -12,13 +12,11 @@
     settings: [],
     create: function (ctx) {
       var tiles = LD.el('div', 'tiles fill');
-      var shown = '';
+      var isNew = LD.changed();
       ctx.el.appendChild(tiles);
 
       function show(data) {
-        var signature = JSON.stringify(data.shortcuts);
-        if (signature === shown) { return; }
-        shown = signature;
+        if (!isNew(data.shortcuts)) { return; }
         LD.clear(tiles);
         if (!data.shortcuts.length) {
           tiles.appendChild(LD.el('div', 'widget-msg',
@@ -32,17 +30,7 @@
       }
 
       return {
-        refresh: function (done) {
-          ctx.api('GET', '/api/shortcuts', null, function (err, data) {
-            if (err) {
-              shown = '';
-              LD.message(tiles, err);
-            } else {
-              show(data);
-            }
-            done();
-          });
-        }
+        refresh: function (done) { LD.refreshList('/api/shortcuts', tiles, isNew, show, done); }
       };
     }
   });

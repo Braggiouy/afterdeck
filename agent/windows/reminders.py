@@ -3,7 +3,7 @@ from ..errors import ActionError
 
 
 def get_list(name=''):
-    raise ActionError('Reminders from Apple Reminders need a Mac: use the checklist source instead')
+    raise ActionError('Apple Reminders only work on macOS: use the checklist source instead')
 
 
 def change(body):

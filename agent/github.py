@@ -2,7 +2,6 @@
 import json
 import shutil
 
-from . import host
 from .errors import ActionError, CommandError
 from .process import run
 
@@ -59,6 +58,6 @@ def get_pulls():
         out = run([_gh(), 'api', 'graphql', '-f', 'query=' + QUERY], timeout=20)
     except CommandError as e:
         if 'auth login' in str(e):
-            raise ActionError('Sign in to GitHub first: run gh auth login on the %s' % host.NAME)
+            raise ActionError('Sign in to GitHub first: run gh auth login on the Mac')  # PC on Windows, on the iPad
         raise
     return parse(out)

@@ -16,7 +16,7 @@
     create: function (ctx) {
       var root = LD.el('div', 'col fill');
       var list = LD.el('div', 'list grow');
-      var shown = ''; // rebuild only on change, so the scroll position survives polling
+      var isNew = LD.changed();
       root.appendChild(LD.el('div', 'widget-title', 'GitHub'));
       root.appendChild(list);
       ctx.el.appendChild(root);
@@ -32,7 +32,7 @@
         item.appendChild(text);
         LD.onTap(item, function () {
           ctx.api('POST', '/api/open', { url: pr.url }, function (err) {
-            LD.toast(err || LD.t('Opening on the Mac'));
+            LD.toast(err || LD.t('Opening on your Mac'));
           });
         });
         return item;
@@ -45,9 +45,7 @@
       }
 
       function show(data) {
-        var signature = JSON.stringify(data);
-        if (signature === shown) { return; }
-        shown = signature;
+        if (!isNew(data)) { return; }
         LD.clear(list);
         if (!data.review.length && !data.mine.length) {
           list.appendChild(LD.el('div', 'widget-msg', LD.t('All Clear')));
@@ -58,19 +56,9 @@
         section(LD.t('Your Pull Requests'), data.mine);
       }
 
-      function load(done) {
-        ctx.api('GET', '/api/github', null, function (err, data) {
-          if (err) {
-            shown = '';
-            LD.message(list, err);
-          } else {
-            show(data);
-          }
-          if (done) { done(); }
-        });
-      }
-
-      return { refresh: load };
+      return {
+        refresh: function (done) { LD.refreshList('/api/github', list, isNew, show, done); }
+      };
     }
   });
 })();
