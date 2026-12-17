@@ -18,6 +18,7 @@ def reachable(ip):
     return not (ip.is_loopback or ip.is_unspecified or ip.is_multicast or (ip.version == 4 and ip.packed[0] == 0))
 
 
+# Looked up on each call, so tests can let it reach their local server.
 _opener = fetch.opener(lambda ip: reachable(ip), 'Links to the Mac itself don\'t play')
 
 

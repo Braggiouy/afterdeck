@@ -89,7 +89,7 @@
         LD.clear(art);
         if (url) {
           // The agent serves the artwork: Safari 9 cannot fetch Spotify's modern HTTPS directly.
-          var src = 'url("/api/music/art?t=' + encodeURIComponent(LD.token) + '&k=' + encodeURIComponent(url) + '")';
+          var src = 'url("' + LD.tokenUrl('/api/music/art', 'k', url) + '")';
           art.style.backgroundImage = src;
           bg.style.backgroundImage = src;
           bg.style.opacity = 1;

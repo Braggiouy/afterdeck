@@ -16,36 +16,32 @@
       var iconSize = compact ? 30 : 40;
       var row = LD.el('div', 'row grow meet-row' + (compact ? ' compact' : ''));
       var micMuted = false;
-      var micCell = LD.el('div', 'meet-cell grow');
-      var micButton = LD.button(LD.icon('mic', iconSize), 'meet-btn', function () {
+
+      function cell(icon, label, className, onTap) {
+        var c = LD.el('div', 'meet-cell grow');
+        var b = LD.button(LD.icon(icon, iconSize), className, onTap);
+        var l = LD.el('div', 'round-label', label);
+        c.appendChild(b);
+        c.appendChild(l);
+        row.appendChild(c);
+        return { button: b, label: l };
+      }
+
+      var mic = cell('mic', LD.t('Microphone'), 'meet-btn', function () {
         LD.setMic(!micMuted, show);
       });
-      var micLabel = LD.el('div', 'round-label', LD.t('Microphone'));
-      var camCell = LD.el('div', 'meet-cell grow');
-      var camButton = LD.button(LD.icon('video', iconSize), 'meet-btn', function () {
+      cell('video', LD.t('Camera'), 'meet-btn', function () {
         ctx.api('POST', '/api/camera', {}, function (err, d) {
           LD.toast(err || LD.t('Camera toggled in {app}', { app: d.app }));
         });
       });
-
-      var leaveCell = LD.el('div', 'meet-cell grow');
-      var leaveButton = LD.button(LD.icon('phoneDown', iconSize), 'meet-btn leave', function () {
+      cell('phoneDown', LD.t('Leave'), 'meet-btn leave', function () {
         LD.confirm(LD.t('Leave the Meeting?'), LD.t('Hangs up the meeting that\u2019s open on your Mac.'), LD.t('Leave'), function () {
           ctx.api('POST', '/api/meeting/leave', {}, function (err, d) {
             LD.toast(err || LD.t('Left the meeting in {app}', { app: d.app }));
           });
         });
       });
-
-      micCell.appendChild(micButton);
-      micCell.appendChild(micLabel);
-      camCell.appendChild(camButton);
-      camCell.appendChild(LD.el('div', 'round-label', LD.t('Camera')));
-      row.appendChild(micCell);
-      row.appendChild(camCell);
-      leaveCell.appendChild(leaveButton);
-      leaveCell.appendChild(LD.el('div', 'round-label', LD.t('Leave')));
-      row.appendChild(leaveCell);
       if (!compact) { root.appendChild(LD.el('div', 'widget-title', LD.t('Meeting'))); }
       root.appendChild(row);
       ctx.el.appendChild(root);
@@ -53,10 +49,10 @@
       function show(d) {
         if (d.error || d.mic === null) { return; }
         micMuted = d.micMuted;
-        micButton.className = 'meet-btn' + (micMuted ? ' muted' : '');
-        LD.clear(micButton);
-        micButton.appendChild(LD.icon(micMuted ? 'micSlash' : 'mic', iconSize));
-        micLabel.textContent = LD.t(micMuted ? 'Mic Off' : 'Mic On');
+        mic.button.className = 'meet-btn' + (micMuted ? ' muted' : '');
+        LD.clear(mic.button);
+        mic.button.appendChild(LD.icon(micMuted ? 'micSlash' : 'mic', iconSize));
+        mic.label.textContent = LD.t(micMuted ? 'Mic Off' : 'Mic On');
       }
 
       ctx.subscribe('audio', show);
