@@ -54,6 +54,15 @@
     return LD.t(data.i18n[0], values);
   };
 
+  // Requests the Mac may take longer to answer: its own time limit for the work, plus a few seconds.
+  var SLOW_REQUESTS = {
+    '/api/shortcuts/run': 65000,
+    '/api/notifications': 125000, // setting up Focus signs two Shortcuts
+    '/api/reminders': 25000,
+    '/api/github': 25000,
+    '/api/calendar': 75000 // the first time, macOS asks for calendar access
+  };
+
   /** JSON request to the agent; callback(err, data). Network errors flip the status to 'offline'. */
   LD.api = function (method, path, body, callback) {
     var xhr = new XMLHttpRequest();
@@ -66,7 +75,7 @@
     }
 
     xhr.open(method, path, true);
-    xhr.timeout = 10000;
+    xhr.timeout = SLOW_REQUESTS[path.split('?')[0]] || 10000;
     xhr.setRequestHeader('X-Token', LD.token);
     xhr.onreadystatechange = function () {
       if (xhr.readyState !== 4) { return; }
@@ -141,7 +150,7 @@
     liveSource = null;
     liveTopics = topics.join(',');
     if (!topics.length) { return; }
-    liveSource = new EventSource('/api/events?t=' + encodeURIComponent(LD.token) + '&topics=' + liveTopics);
+    liveSource = new EventSource(LD.tokenUrl('/api/events', 'topics', liveTopics));
     heard();
     liveSource.onopen = function () {
       heard();

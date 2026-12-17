@@ -11,6 +11,7 @@ const WEB = path.join(__dirname, '..', '..', 'web', 'js');
 function load() {
   const timers = [];
   const streams = [];
+  const requests = [];
   let now = 0;
   const el = () => ({ style: {}, className: '', appendChild() {}, setAttribute() {}, addEventListener() {} });
   class FakeEventSource {
@@ -24,7 +25,12 @@ function load() {
     location: { search: '' },
     localStorage: { getItem: () => 'token', setItem() {} },
     EventSource: FakeEventSource,
-    XMLHttpRequest: function () {},
+    XMLHttpRequest: class {
+      constructor() { requests.push(this); }
+      open(method, url) { this.url = url; }
+      setRequestHeader() {}
+      send() {}
+    },
     navigator: {},
     Date: Object.assign(function (...a) { return new Date(...a); }, { now: () => now }),
     setTimeout: (fn, ms) => timers.push({ at: now + ms, fn }),
@@ -48,7 +54,7 @@ function load() {
     }
     now = end;
   }
-  return { LD: sandbox.LD, streams, advance };
+  return { LD: sandbox.LD, streams, requests, advance };
 }
 
 test('day labels name today, tomorrow, yesterday, then the weekday', () => {
@@ -122,4 +128,12 @@ test('settings lines split into label and value, the label defaulting to the val
     { label: 'Safari', value: 'Safari' },
     { label: 'https://github.com', value: 'https://github.com' }
   ]);
+});
+
+test('requests the Mac may take long over wait longer than the rest', () => {
+  const { LD, requests } = load();
+  LD.api('POST', '/api/shortcuts/run', { id: 'x' });
+  LD.api('GET', '/api/reminders?list=', null);
+  LD.api('GET', '/api/stats', null);
+  assert.deepStrictEqual(requests.map((r) => r.timeout), [65000, 25000, 10000]);
 });
