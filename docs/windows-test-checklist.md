@@ -45,3 +45,5 @@ a real PC. Go through this list with the iPad, then the rest of [the iPad checkl
 - [ ] Dim When PC Is Idle: leave the PC alone and the iPad dims; use it and the iPad wakes within 15 seconds
 - [ ] Shortcuts and Apple Reminders show greyed out; the Focus switch explains that Windows doesn't allow it
 - [ ] Video, GitHub (`winget install GitHub.cli`, then `gh auth login`), Weather and the checklist work as on the Mac
+- [ ] No action says "PC unreachable" while the PC is on, even the first one after a restart: the iPad waits 10 seconds
+      for most answers, and PowerShell can be slow to start
