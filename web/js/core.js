@@ -54,6 +54,7 @@
   // Requests the Mac may take longer to answer: its own time limit for the work, plus a few seconds.
   var SLOW_REQUESTS = {
     '/api/shortcuts/run': 65000,
+    '/api/commands/run': 35000,
     '/api/notifications': 125000, // setting up Focus signs two Shortcuts
     '/api/reminders': 25000,
     '/api/github': 25000,
@@ -437,6 +438,7 @@
       ['circle', { cx: 6, cy: 18.5, r: 2.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }],
       ['circle', { cx: 18, cy: 18.5, r: 2.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }],
       stroke('M6 7.8v8.4M18 16.2V9.5a3 3 0 0 0-3-3h-3.5M13.5 4l-2.5 2.5 2.5 2.5')],
+    terminal: [stroke('M4.5 4.5h15a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V6a1.5 1.5 0 0 1 1.5-1.5zM7 9.5l3 2.5-3 2.5M12.5 15h4.5')],
     checklist: [stroke('M3.8 6.5l1.6 1.6 2.9-3M3.8 12.5l1.6 1.6 2.9-3M3.8 18.5l1.6 1.6 2.9-3M11.5 7h8.5M11.5 13h8.5M11.5 19h8.5')],
     xmarkCircle: [['circle', { cx: 12, cy: 12, r: 10, fill: 'currentColor' }],
       ['path', { d: 'M8.5 8.5l7 7M15.5 8.5l-7 7', fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round' }]]

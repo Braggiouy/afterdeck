@@ -71,6 +71,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Reminders widget with Source = Apple Reminders: shows the list, adds, completes and deletes in Reminders on the Mac
 - [ ] Edit › Settings › Appearance: Light, Dark and Auto all readable; opening Pages or Settings in edit mode doesn't flicker
 - [ ] Mac controls: slider changes volume; Mute toggles; Lock locks the Mac; Screen off sleeps the display
+- [ ] Command: with `"commands"` in config.json, the widget shows the first one (or the one named in its settings); ▶ runs it and shows its output and the time; a failing one shows its exit code in red; `sleep 60` stops after 30 seconds; Run Every runs it again on time; with no commands it explains what to add
 - [ ] Quick Settings: Keep Awake shows "Until" the right time and the Mac doesn't sleep until then (`pmset -g assertions` lists caffeinate); turning it off, or stopping the agent, lets it sleep again. Dark Mode switches the Mac's appearance, and a change made on the Mac shows within 30 seconds
 - [ ] Launcher: app buttons open apps, URL buttons open in the Mac's default browser
 - [ ] Checklist: add (button and Return key), tick, delete, Clear done; survives a reload

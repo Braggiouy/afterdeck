@@ -118,6 +118,17 @@ class ServerTests(unittest.TestCase):
         self.config['permissions']['power'] = False
         self.assertEqual(self.request('POST', '/api/awake', {'on': True})[0], 403)
 
+    def test_commands_come_from_config_json_only(self):
+        self.config['commands'] = [{'name': 'Disk', 'run': 'df -h /'}]
+        with mock.patch.object(host.system, 'run_command', return_value=(0, 'ok')) as run:
+            status, body = self.request('POST', '/api/commands/run', {'name': 'Disk'})
+            self.assertEqual((status, json.loads(body)['output']), (200, 'ok'))
+            self.assertEqual(self.request('POST', '/api/commands/run', {'name': 'whoami'})[0], 400)
+        run.assert_called_once_with('df -h /', mock.ANY)
+        self.assertEqual(json.loads(self.request('GET', '/api/commands')[1])['commands'][0]['name'], 'Disk')
+        self.config['permissions']['commands'] = False
+        self.assertEqual(self.request('GET', '/api/commands')[0], 403)
+
     def test_templates_fit_the_grid_and_use_known_widgets(self):
         with open(os.path.join(ROOT, 'agent', 'templates.json')) as f:
             templates = json.load(f)

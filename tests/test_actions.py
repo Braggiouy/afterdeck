@@ -6,7 +6,7 @@ import time
 import unittest
 from unittest import mock
 
-from agent import actions, awake, events, fetch, github, host, icons, weather
+from agent import actions, awake, commands, events, fetch, github, host, icons, weather
 from agent.errors import CommandError
 from agent.mac import apps, meetings, music, system
 from agent.live import Hub
@@ -542,6 +542,54 @@ class DarkModeTest(unittest.TestCase):
             self.assertTrue(system.dark_mode())
             system.set_dark_mode(False)
         self.assertIn('set dark mode to false', script.call_args[0][0])
+
+
+
+class CommandsTest(unittest.TestCase):
+    CONFIG = {'commands': [{'name': 'Disk', 'run': 'df -h /'}, {'name': 'Disk', 'run': 'ignored'}, {'name': ' '},
+                           {'run': 'no name'}, 'junk', {'name': 'Slow', 'run': 'sleep 99'}]}
+
+    def test_only_well_formed_commands_are_offered(self):
+        self.assertEqual(commands.configured(self.CONFIG), {'Disk': 'df -h /', 'Slow': 'sleep 99'})
+        self.assertEqual(commands.configured({}), {})
+
+    def test_a_run_keeps_its_result_and_the_iPad_can_only_name_a_command(self):
+        runner = commands.Commands(self.CONFIG)
+        with mock.patch.object(host.system, 'run_command', return_value=(1, '\x1b[31mfull\x1b[0m\n')) as run:
+            result = runner.run('Disk')
+            with self.assertRaisesRegex(actions.ActionError, 'No command named'):
+                runner.run('rm -rf /')
+        run.assert_called_once_with('df -h /', commands.TIMEOUT)
+        self.assertEqual((result['code'], result['output'], result['stopped']), (1, 'full', False))
+        listed = runner.list()['commands']
+        self.assertEqual([c['name'] for c in listed], ['Disk', 'Slow'])
+        self.assertEqual(listed[0]['last']['output'], 'full')
+        self.assertIsNone(listed[1]['last'])
+
+    def test_a_command_that_runs_too_long_is_reported_as_stopped(self):
+        timeout = commands.subprocess.TimeoutExpired('sleep', 30)
+        with mock.patch.object(host.system, 'run_command', side_effect=timeout):
+            result = commands.Commands(self.CONFIG).run('Slow')
+        self.assertEqual((result['code'], result['stopped']), (None, True))
+
+    def test_one_run_at_a_time(self):
+        runner = commands.Commands(self.CONFIG)
+        runner.running.add('Disk')
+        with self.assertRaisesRegex(actions.ActionError, 'already running'):
+            runner.run('Disk')
+
+    def test_long_output_keeps_its_end(self):
+        output = commands.tidy('x' * commands.MAX_OUTPUT + 'END')
+        self.assertTrue(output.endswith('END'))
+        self.assertEqual(len(output), commands.MAX_OUTPUT + 1)
+
+    @unittest.skipUnless(os.path.exists('/bin/zsh'), 'needs the Mac\'s shell')
+    def test_the_mac_runs_it_in_the_login_shell_and_stops_it_in_time(self):
+        self.assertEqual(system.run_command('echo out; echo err >&2; exit 3', 10), (3, 'out\nerr\n'))
+        started = time.time()
+        with self.assertRaises(system.subprocess.TimeoutExpired):
+            system.run_command('sleep 20', 0.5)
+        self.assertLess(time.time() - started, 5)
 
 
 if __name__ == '__main__':

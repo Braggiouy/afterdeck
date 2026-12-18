@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, events, football, github, host, tls, video, weather
+from . import __version__, actions, commands, events, football, github, host, tls, video, weather
 from . import icons
 from .icons import IconCache
 from .awake import Awake
@@ -57,6 +57,7 @@ class App:
         self.paused = False  # set while the Mac is on an untrusted network
         self.icons = IconCache(store.base_dir)
         self.awake = Awake()
+        self.commands = commands.Commands(config)
         self.hub = Hub()
         self.notifications = Notifications(self.hub, config, stats, store)
         self.hub.add('music', host.music.status, lambda d: 2 if d.get('state') == 'playing' else 5, 'music')
@@ -304,6 +305,8 @@ ROUTES = {
     ('GET', '/api/football/match'): ('football', lambda app, q, b: football.match_detail(q.get('league'), q.get('id'))),
     ('GET', '/api/football/logo'): ('football', football_logo),
     ('POST', '/api/power'): ('power', power),
+    ('GET', '/api/commands'): ('commands', lambda app, q, b: app.commands.list()),
+    ('POST', '/api/commands/run'): ('commands', lambda app, q, b: app.commands.run(b.get('name'))),
     ('GET', '/api/awake'): ('power', lambda app, q, b: app.awake.status()),
     ('POST', '/api/awake'): ('power', lambda app, q, b: app.awake.set(bool(b.get('on')), b.get('minutes'))),
     ('GET', '/api/appearance'): ('appearance', lambda app, q, b: {'dark': host.system.dark_mode()}),

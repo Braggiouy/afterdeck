@@ -2,6 +2,7 @@
 import os
 import plistlib
 import re
+import signal
 import subprocess
 import sys
 
@@ -64,6 +65,20 @@ def stay_awake(seconds=None):
     """A process that keeps the Mac from idle sleep for seconds (None: until stopped), and ends with the agent."""
     args = ['caffeinate', '-i', '-w', str(os.getpid())] + (['-t', str(seconds)] if seconds else [])
     return subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def run_command(command, timeout):
+    """(exit code, output) of a command from config.json, run by the login shell so it finds what Terminal finds. On a
+    timeout, it and everything it started are stopped, and subprocess.TimeoutExpired is raised."""
+    proc = subprocess.Popen(['/bin/zsh', '-lc', command], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, errors='replace', start_new_session=True)
+    try:
+        output = proc.communicate(timeout=timeout)[0]
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.communicate()
+        raise
+    return proc.returncode, output
 
 
 # --- Appearance ------------------------------------------------------------

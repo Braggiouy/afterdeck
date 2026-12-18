@@ -412,9 +412,26 @@ LD.addStrings('es', {
   'Until {time}': 'Hasta las {time}',
   'Sleeps as usual': 'Reposa como siempre',
   'Dark Mode': 'Modo oscuro',
+  // Command
+  'Command': 'Comando',
+  'First in config.json': 'El primero de config.json',
+  'The name of a command listed in the agent\'s config.json on your Mac.': 'El nombre de un comando de la lista del config.json del agente en tu Mac.',
+  'Run Every': 'Ejecutar cada',
+  'Only When Tapped': 'Solo al tocarlo',
+  '5 Minutes': '5 minutos',
+  '15 Minutes': '15 minutos',
+  'Not run yet': 'Aún no se ha ejecutado',
+  'Running…': 'Ejecutando…',
+  'Ran at {time}': 'Ejecutado a las {time}',
+  'Stopped after {seconds} s': 'Detenido tras {seconds} s',
+  'Couldn\'t run': 'No se pudo ejecutar',
+  'Exit code {code}': 'Código de salida {code}',
+  'No output': 'Sin salida',
+  'List your commands in the agent\'s config.json on your Mac, for example:': 'Escribe tus comandos en el config.json del agente en tu Mac, por ejemplo:',
   // Messages from the agent (LD.errorText)
   'A notification needs a title': 'Una notificación necesita un título',
   'Allow calendar access on the Mac: {pane}': 'Permite el acceso a los calendarios en el Mac: {pane}',
+  'No command named "{name}" in config.json': 'No hay ningún comando llamado "{name}" en config.json',
   'System Settings > Privacy & Security > Calendars': 'Ajustes del Sistema > Privacidad y seguridad > Calendarios',
   'System Preferences > Security & Privacy > Privacy > Calendars': 'Preferencias del Sistema > Seguridad y privacidad > Privacidad > Calendarios',
   'Artwork too large': 'La carátula es demasiado grande',
@@ -463,5 +480,6 @@ LD.addStrings('es', {
   'Unknown reminders action': 'Acción de recordatorios desconocida',
   'Unknown time zone: {zone}': 'Zona horaria desconocida: {zone}',
   'Use the app name, not a path': 'Usa el nombre de la app, no una ruta',
-  'Use the full number with its country code, e.g. +44 7700 900123': 'Usa el número completo con el prefijo del país, p. ej. +34 600 123 456'
+  'Use the full number with its country code, e.g. +44 7700 900123': 'Usa el número completo con el prefijo del país, p. ej. +34 600 123 456',
+  '{name} is already running': '{name} ya se está ejecutando'
 });
