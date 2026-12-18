@@ -63,6 +63,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Running Apps** | Every open app, with force quit |
 | **Video** | An MP4 file or an HLS stream (`.m3u8`, live or on demand) from a link, with play, seek, a **Live** button and a loading spinner |
 | **Football** | Live scores, fixtures and results for a competition, your team's next match and form, and the table. Tap a match for goals, cards, statistics and lineups. Goal alerts for your team |
+| **Command** | Runs a command you list in `config.json` on the Mac (`docker ps`, a disk check, a build status) and shows its output, when tapped or every few minutes |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
 ## 🚀 Quick start
@@ -241,13 +242,17 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
     "stats": true, "weather": true, "music": true, "calendar": true, "processes": true, "processes.kill": true,
     "volume": true, "power": true, "open": true, "notes": true, "meeting": true,
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true,
-    "video": true, "football": true, "appearance": true
+    "video": true, "football": true, "appearance": true, "commands": true
   },
+  "commands": [{"name": "Disk", "run": "df -h /"}, {"name": "Containers", "run": "docker ps"}],
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]
 }
 ```
 
 - **permissions**: switch off anything you don't want the iPad to do. Widgets that need it show a notice instead.
+- **commands**: what the Command widget can run, each with a name. The iPad picks one by name and can't add or change
+  them. A command runs in your login shell (so it finds what Terminal finds), gets 30 seconds, and shows the end of its
+  output.
 - **https**: `false` goes back to plain HTTP, for example if an iPad can't install the certificate.
 - **trusted_networks**: added by `--trust` (see Security).
 
@@ -267,9 +272,9 @@ Set `AFTERDECK_HOME` to use another config folder.
   TLS 1.2, so the agent makes its own certificate authority, signs a certificate for your Mac, and **deletes the authority's
   key**. The certificate the iPad trusts can never vouch for any other site.
 - **Authenticated**: every API call needs the token (about 50 random bits; run `--new-token` if it's ever seen).
-- **Limited**: the iPad can only use the features switched on in `permissions`. It can't run commands or scripts: it opens
-  apps by name, http(s) links, meeting links from your own calendar, WhatsApp chats by number, and only the Shortcuts you
-  put in the **Afterdeck** folder. Force quit only accepts apps from the running-apps list.
+- **Limited**: the iPad can only use the features switched on in `permissions`. It can't send commands or scripts of its
+  own: it opens apps by name, http(s) links, meeting links from your own calendar, WhatsApp chats by number, runs only
+  the commands you list in `config.json` and only the Shortcuts you put in the **Afterdeck** folder. Force quit only accepts apps from the running-apps list.
 - **Contained**: site icons are only fetched from public addresses, never from the Mac or your local network. Video links
   are fetched by the Mac too (only `http` and `https`, never the Mac itself, checked on every redirect; switch it off with
   the `video` permission); idle connections are closed after 20 seconds and each

@@ -676,6 +676,20 @@ input, textarea, select {
 .notif-close svg { margin: 0 auto; }
 .notif-focus { margin-bottom: 10px; font-size: 16px; }
 
+/* Command */
+.cmd-run { margin: -6px 0 0 8px; }
+.cmd-meta { margin: -4px 0 8px; font-size: 13px; color: rgba(235, 235, 245, 0.6); }
+.cmd-meta.failed { color: #ff453a; }
+.cmd-output {
+  margin: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  font-family: Menlo, Courier, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: pre;
+}
+
 /* Quick Settings */
 .qs-row { font-size: 16px; }
 .qs-note { font-size: 13px; color: rgba(235, 235, 245, 0.6); }
@@ -791,7 +805,7 @@ input, textarea, select {
 .light .np, .light .wx { color: #fff; }
 .light .widget-title, .light .widget-msg, .light .empty-hint, .light .ring-label,
 .light .cal-day, .light .cal-time, .light .group-label, .light .group-footer, .light .round-label, .light .clock-date,
-.light .gh-section, .light .qs-note, .light .notif-meta, .light .notif-body, .light .cell input, .light .cell-value, .light .cell select { color: rgba(60, 60, 67, 0.6); }
+.light .gh-section, .light .qs-note, .light .cmd-meta, .light .notif-meta, .light .notif-body, .light .cell input, .light .cell-value, .light .cell select { color: rgba(60, 60, 67, 0.6); }
 .light .tertiary, .light .ring-sub, .light .rem-check, .light .rem-del, .light .rem-item.done .rem-text,
 .light .notif-close { color: rgba(60, 60, 67, 0.3); }
 .light ::-webkit-input-placeholder { color: rgba(60, 60, 67, 0.3); }
@@ -811,6 +825,7 @@ input, textarea, select {
 .light .round-btn, .light .meet-btn { background: rgba(0, 0, 0, 0.07); color: #000; }
 .light .round-btn.on { background: #007aff; color: #fff; }
 .light .meet-btn.muted, .light .meet-btn.leave, .light .dock-btn.muted { background: #ff3b30; color: #fff; }
+.light .cmd-meta.failed { color: #ff3b30; }
 .light .list-item:after, .light .cell:after { background: rgba(60, 60, 67, 0.18); }
 .light .notif, .light .notif-icon { background-color: rgba(255, 255, 255, 0.6); }
 .light #notif-banner .notif, .light .toast { background: rgba(255, 255, 255, 0.96); color: #000; }

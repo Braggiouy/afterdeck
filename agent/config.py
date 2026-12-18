@@ -28,6 +28,7 @@ DEFAULT_PERMISSIONS = {
     'video': True,
     'football': True,
     'appearance': True,
+    'commands': True,
 }
 
 class Store:
