@@ -30,7 +30,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 - **Live**: music, volume, microphone, stats and notifications update the moment they change on the Mac.
 - **Meetings**: a countdown to your next meeting that turns into **Join**, opening Zoom, Teams, Meet or Webex on the Mac,
   switching Focus on until the meeting ends and pausing your music. Plus a big mute button for every app at once.
-- **Control the Mac**: volume, lock, sleep, open apps and sites, force quit, run your Shortcuts (HomeKit scenes included).
+- **Control the Mac**: volume, lock, sleep, keep awake, dark mode, open apps and sites, force quit, run your Shortcuts (HomeKit scenes included).
 - **Video**: play an MP4 file or a live or on-demand HLS stream in a widget, with a **Live** button to catch up. The Mac
   fetches it, so links whose certificates iOS 9 can't verify still play, and with a VPN on the Mac so do streams only
   available in another country.
@@ -58,6 +58,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **WhatsApp** | Open WhatsApp, or a favourite chat, on the Mac |
 | **Shortcuts** | Run the Shortcuts you put in a folder named **Afterdeck** |
 | **Mac Controls** | Volume, mute, lock, screen off, sleep |
+| **Quick Settings** | **Keep Awake** stops the Mac from sleeping for an hour, three hours or until you turn it off (the screen can still turn off), and **Dark Mode** switches the Mac's appearance |
 | **Launcher** | Open apps and sites, shown with their real icons |
 | **Running Apps** | Every open app, with force quit |
 | **Video** | An MP4 file or an HLS stream (`.m3u8`, live or on demand) from a link, with play, seek, a **Live** button and a loading spinner |
@@ -123,7 +124,7 @@ The first time a feature needs one, macOS asks the app that runs the agent (Term
 | Now Playing | Automation › Spotify and/or Music |
 | Calendar, Next Meeting | Calendars (full access) |
 | Reminders synced with Apple Reminders | Automation › Reminders |
-| Running Apps, force quit | Automation › System Events |
+| Running Apps, force quit, Dark Mode | Automation › System Events |
 | Lock screen, meeting mute and camera buttons | Accessibility (they press ⌃⌘Q, or the meeting's own shortcuts); for Google Meet also Automation › your browser |
 | iPad connections | Allow incoming connections if the firewall asks; on macOS 15+, also **Local Network** |
 
@@ -240,7 +241,7 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
     "stats": true, "weather": true, "music": true, "calendar": true, "processes": true, "processes.kill": true,
     "volume": true, "power": true, "open": true, "notes": true, "meeting": true,
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true,
-    "video": true, "football": true
+    "video": true, "football": true, "appearance": true
   },
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]
 }

@@ -60,6 +60,22 @@ def system_sleep():
     run(['pmset', 'sleepnow'])
 
 
+def stay_awake(seconds=None):
+    """A process that keeps the Mac from idle sleep for seconds (None: until stopped), and ends with the agent."""
+    args = ['caffeinate', '-i', '-w', str(os.getpid())] + (['-t', str(seconds)] if seconds else [])
+    return subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+# --- Appearance ------------------------------------------------------------
+
+def dark_mode():
+    return osascript('tell application "System Events" to tell appearance preferences to get dark mode') == 'true'
+
+
+def set_dark_mode(on):
+    osascript('tell application "System Events" to tell appearance preferences to set dark mode to %s' % ('true' if on else 'false'))
+
+
 # --- Opening links and apps (already checked by the caller) ----------------
 
 def open_url(url):

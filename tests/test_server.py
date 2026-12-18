@@ -106,6 +106,18 @@ class ServerTests(unittest.TestCase):
         self.assertAlmostEqual(data['clock']['now'] / 1000, time.time(), delta=5)
         self.assertIn('offset', data['clock'])
 
+    def test_quick_settings_routes_follow_their_permissions(self):
+        with mock.patch.object(host.system, 'dark_mode', return_value=True), \
+                mock.patch.object(host.system, 'set_dark_mode') as set_dark:
+            self.assertEqual(json.loads(self.request('GET', '/api/appearance')[1]), {'dark': True})
+            self.request('POST', '/api/appearance', {'dark': False})
+            set_dark.assert_called_once_with(False)
+            self.config['permissions']['appearance'] = False
+            self.assertEqual(self.request('POST', '/api/appearance', {'dark': True})[0], 403)
+        self.assertEqual(json.loads(self.request('GET', '/api/awake')[1]), {'on': False, 'until': None})
+        self.config['permissions']['power'] = False
+        self.assertEqual(self.request('POST', '/api/awake', {'on': True})[0], 403)
+
     def test_templates_fit_the_grid_and_use_known_widgets(self):
         with open(os.path.join(ROOT, 'agent', 'templates.json')) as f:
             templates = json.load(f)

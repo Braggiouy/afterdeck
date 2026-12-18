@@ -6,7 +6,7 @@ import time
 import unittest
 from unittest import mock
 
-from agent import actions, events, fetch, github, host, icons, weather
+from agent import actions, awake, events, fetch, github, host, icons, weather
 from agent.errors import CommandError
 from agent.mac import apps, meetings, music, system
 from agent.live import Hub
@@ -481,6 +481,68 @@ class GithubTests(unittest.TestCase):
         with mock.patch.object(github, '_gh', return_value='gh'), mock.patch.object(github, 'run', side_effect=error):
             with self.assertRaisesRegex(actions.ActionError, 'Sign in to GitHub'):
                 github.get_pulls()
+
+
+class FakeProcess:
+    def __init__(self):
+        self.running = True
+
+    def poll(self):
+        return None if self.running else 0
+
+    def terminate(self):
+        self.running = False
+
+    def wait(self):
+        return 0
+
+
+class AwakeTest(unittest.TestCase):
+    def test_on_for_a_while_off_again_and_on_until_turned_off(self):
+        started = []
+
+        def stay_awake(seconds=None):
+            started.append((seconds, FakeProcess()))
+            return started[-1][1]
+
+        keeper = awake.Awake()
+        with mock.patch.object(host.system, 'stay_awake', side_effect=stay_awake):
+            self.assertEqual(keeper.status(), {'on': False, 'until': None})
+            self.assertTrue(keeper.set(True, 60)['until'])
+            self.assertEqual(started[0][0], 3600)
+            self.assertEqual(keeper.set(True, 0), {'on': True, 'until': None})
+            self.assertFalse(started[0][1].running)  # the first one stopped when the second started
+            self.assertEqual(keeper.set(False), {'on': False, 'until': None})
+            self.assertFalse(started[1][1].running)
+            keeper.set(True, 10 ** 6)
+            self.assertEqual(started[2][0], awake.MAX_MINUTES * 60)
+            with self.assertRaises(actions.ActionError):
+                keeper.set(True, 'soon')
+
+    def test_caffeinate_ends_with_the_agent(self):
+        with mock.patch.object(system.subprocess, 'Popen') as popen:
+            system.stay_awake(600)
+        args = popen.call_args[0][0]
+        self.assertEqual(args[:2], ['caffeinate', '-i'])
+        self.assertEqual(args[args.index('-w') + 1], str(os.getpid()))
+        self.assertEqual(args[args.index('-t') + 1], '600')
+
+    def test_a_finished_caffeinate_shows_as_off(self):
+        process = FakeProcess()
+        keeper = awake.Awake()
+        with mock.patch.object(host.system, 'stay_awake', return_value=process):
+            keeper.set(True, 60)
+        process.running = False  # its time ran out
+        self.assertEqual(keeper.status(), {'on': False, 'until': None})
+
+
+class DarkModeTest(unittest.TestCase):
+    def test_reads_and_sets_the_appearance(self):
+        with mock.patch.object(system, 'osascript', return_value='true') as script:
+            self.assertTrue(system.dark_mode())
+            system.set_dark_mode(False)
+        self.assertIn('set dark mode to false', script.call_args[0][0])
+
 
 if __name__ == '__main__':
     unittest.main()
