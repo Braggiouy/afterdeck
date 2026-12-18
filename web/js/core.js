@@ -55,6 +55,7 @@
   var SLOW_REQUESTS = {
     '/api/shortcuts/run': 65000,
     '/api/commands/run': 35000,
+    '/api/speedtest/run': 65000,
     '/api/notifications': 125000, // setting up Focus signs two Shortcuts
     '/api/reminders': 25000,
     '/api/github': 25000,
@@ -418,6 +419,7 @@
     soccer: [['circle', { cx: 12, cy: 12, r: 9.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.7 }],
       fill('M12 8.3l3.5 2.5-1.3 4.1H9.8l-1.3-4.1z'), stroke('M12 8.3V3.2M15.5 10.8l4.8-1.6M14.2 14.9l3 4.1M9.8 14.9l-3 4.1M8.5 10.8L3.7 9.2', 1.4)],
     arrowDown: [stroke('M12 4.5v15M6 13.5l6 6 6-6', 2.2)],
+    arrowsUpDown: [stroke('M8 19.5V5M4 9l4-4 4 4M16 4.5V19M12 15l4 4 4-4', 2.2)],
     arrowUp: [stroke('M12 19.5v-15M6 10.5l6-6 6 6', 2.2)],
     chevronLeft: [stroke('M15 5l-7 7 7 7', 2.4)],
     chevronRight: [stroke('M9 5l7 7-7 7', 2.4)],

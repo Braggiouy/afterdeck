@@ -29,6 +29,7 @@ DEFAULT_PERMISSIONS = {
     'football': True,
     'appearance': True,
     'commands': True,
+    'speedtest': True,
 }
 
 class Store:
