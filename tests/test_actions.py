@@ -6,7 +6,7 @@ import time
 import unittest
 from unittest import mock
 
-from agent import actions, awake, commands, events, fetch, github, host, icons, weather
+from agent import actions, awake, commands, events, fetch, github, host, icons, speedtest, weather
 from agent.errors import CommandError
 from agent.mac import apps, meetings, music, system
 from agent.live import Hub
@@ -574,7 +574,7 @@ class CommandsTest(unittest.TestCase):
 
     def test_one_run_at_a_time(self):
         runner = commands.Commands(self.CONFIG)
-        runner.running.add('Disk')
+        runner.runs.running.add('Disk')
         with self.assertRaisesRegex(actions.ActionError, 'already running'):
             runner.run('Disk')
 
@@ -590,6 +590,32 @@ class CommandsTest(unittest.TestCase):
         with self.assertRaises(system.subprocess.TimeoutExpired):
             system.run_command('sleep 20', 0.5)
         self.assertLess(time.time() - started, 5)
+
+
+
+class SpeedTestTest(unittest.TestCase):
+    # Trimmed from a real `networkQuality -c` on macOS 27.
+    OUTPUT = json.dumps({'base_rtt': 35.02545928955078, 'dl_throughput': 505809248, 'ul_throughput': 46672960,
+                         'responsiveness': 105.80305480957031, 'interface_name': 'en0', 'il_tls_handshake': [43, 50]})
+
+    def test_reads_speeds_responsiveness_and_latency(self):
+        self.assertEqual(system.parse_network_quality(self.OUTPUT),
+                         {'download': 505809248, 'upload': 46672960, 'responsiveness': 106, 'latency': 35})
+
+    def test_a_test_without_results_is_an_error(self):
+        with self.assertRaisesRegex(CommandError, 'no network'):
+            system.parse_network_quality(json.dumps({'error_description': 'no network'}))
+
+    def test_the_last_result_is_kept_and_one_test_runs_at_a_time(self):
+        with mock.patch.object(host.system, 'speed_test', return_value={'download': 1}):
+            self.assertEqual(speedtest.run()['download'], 1)
+            self.assertEqual(speedtest.status()['last']['download'], 1)
+            speedtest._runs.running.add('speed')
+            try:
+                with self.assertRaisesRegex(actions.ActionError, 'already running'):
+                    speedtest.run()
+            finally:
+                speedtest._runs.running.discard('speed')
 
 
 if __name__ == '__main__':

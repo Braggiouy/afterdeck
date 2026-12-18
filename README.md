@@ -64,6 +64,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Video** | An MP4 file or an HLS stream (`.m3u8`, live or on demand) from a link, with play, seek, a **Live** button and a loading spinner |
 | **Football** | Live scores, fixtures and results for a competition, your team's next match and form, and the table. Tap a match for goals, cards, statistics and lineups. Goal alerts for your team |
 | **Command** | Runs a command you list in `config.json` on the Mac (`docker ps`, a disk check, a build status) and shows its output, when tapped or every few minutes |
+| **Internet Speed** | Download, upload, responsiveness and latency from macOS's own `networkQuality` test, run only when you tap **Test** |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
 ## 🚀 Quick start
@@ -242,7 +243,7 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
     "stats": true, "weather": true, "music": true, "calendar": true, "processes": true, "processes.kill": true,
     "volume": true, "power": true, "open": true, "notes": true, "meeting": true,
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true,
-    "video": true, "football": true, "appearance": true, "commands": true
+    "video": true, "football": true, "appearance": true, "commands": true, "speedtest": true
   },
   "commands": [{"name": "Disk", "run": "df -h /"}, {"name": "Containers", "run": "docker ps"}],
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]
@@ -308,7 +309,7 @@ A native app would also cost every user the Apple Developer Program or re-signin
 updates itself, and the Mac does the work anyway.
 
 **Does it need the internet?**
-Only for weather, location names, album art, site icons, football and the videos you add. Everything else stays between the iPad
+Only for weather, location names, album art, site icons, football, speed tests and the videos you add. Everything else stays between the iPad
 and the Mac.
 
 **Can I add my own widget?**

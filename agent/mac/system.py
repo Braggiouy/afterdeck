@@ -1,4 +1,5 @@
 """The Mac itself: sound, clipboard, power, opening links and apps, its network and name, and starting at login."""
+import json
 import os
 import plistlib
 import re
@@ -79,6 +80,26 @@ def run_command(command, timeout):
         proc.communicate()
         raise
     return proc.returncode, output
+
+
+def parse_network_quality(text):
+    """Download and upload (bits/s), responsiveness (round trips per minute under load) and idle latency (ms) from
+    `networkQuality -c`."""
+    data = json.loads(text)
+    if 'dl_throughput' not in data:
+        raise CommandError(data.get('error_description') or 'The speed test gave no result')
+
+    def number(key):
+        value = data.get(key)
+        return round(value) if isinstance(value, (int, float)) else None
+
+    return {'download': number('dl_throughput'), 'upload': number('ul_throughput'),
+            'responsiveness': number('responsiveness'), 'latency': number('base_rtt')}
+
+
+def speed_test():
+    """Apple's own network quality test (macOS 12+): about 20 seconds against Apple's servers."""
+    return parse_network_quality(run(['networkQuality', '-c'], timeout=60))
 
 
 # --- Appearance ------------------------------------------------------------

@@ -690,6 +690,13 @@ input, textarea, select {
   white-space: pre;
 }
 
+/* Internet Speed */
+.speed-figures { padding: 4px 0 8px; }
+.speed-label { font-size: 13px; color: rgba(235, 235, 245, 0.6); }
+.speed-label svg { margin-right: 4px; }
+.speed-value { font-size: 34px; font-weight: 300; line-height: 1.1; }
+.speed-meta { font-size: 13px; color: rgba(235, 235, 245, 0.6); }
+
 /* Quick Settings */
 .qs-row { font-size: 16px; }
 .qs-note { font-size: 13px; color: rgba(235, 235, 245, 0.6); }
@@ -805,7 +812,7 @@ input, textarea, select {
 .light .np, .light .wx { color: #fff; }
 .light .widget-title, .light .widget-msg, .light .empty-hint, .light .ring-label,
 .light .cal-day, .light .cal-time, .light .group-label, .light .group-footer, .light .round-label, .light .clock-date,
-.light .gh-section, .light .qs-note, .light .cmd-meta, .light .notif-meta, .light .notif-body, .light .cell input, .light .cell-value, .light .cell select { color: rgba(60, 60, 67, 0.6); }
+.light .gh-section, .light .qs-note, .light .cmd-meta, .light .speed-label, .light .speed-meta, .light .notif-meta, .light .notif-body, .light .cell input, .light .cell-value, .light .cell select { color: rgba(60, 60, 67, 0.6); }
 .light .tertiary, .light .ring-sub, .light .rem-check, .light .rem-del, .light .rem-item.done .rem-text,
 .light .notif-close { color: rgba(60, 60, 67, 0.3); }
 .light ::-webkit-input-placeholder { color: rgba(60, 60, 67, 0.3); }
