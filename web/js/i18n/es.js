@@ -401,6 +401,17 @@ LD.addStrings('es', {
   'Liga MX': 'Liga MX',
   'Copa Libertadores': 'Copa Libertadores',
   'World Cup': 'Mundial',
+  // Quick Settings
+  'Quick Settings': 'Ajustes rápidos',
+  'Keep Awake': 'Mantener despierto',
+  'Keep Awake For': 'Mantener despierto durante',
+  '1 Hour': '1 hora',
+  '3 Hours': '3 horas',
+  'Until Turned Off': 'Hasta desactivarlo',
+  'Until turned off': 'Hasta que lo desactives',
+  'Until {time}': 'Hasta las {time}',
+  'Sleeps as usual': 'Reposa como siempre',
+  'Dark Mode': 'Modo oscuro',
   // Messages from the agent (LD.errorText)
   'A notification needs a title': 'Una notificación necesita un título',
   'Allow calendar access on the Mac: {pane}': 'Permite el acceso a los calendarios en el Mac: {pane}',

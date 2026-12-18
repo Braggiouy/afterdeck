@@ -27,6 +27,7 @@ DEFAULT_PERMISSIONS = {
     'clipboard': True,
     'video': True,
     'football': True,
+    'appearance': True,
 }
 
 class Store:
