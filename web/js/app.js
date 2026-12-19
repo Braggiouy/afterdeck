@@ -14,7 +14,6 @@
   var permissions = {};
   var templates = [];
   var about = {};
-  var macOffset = null; // the Mac's UTC offset in s: the iPad's own time zone may be off
   var meetingLive = false;
   var micMuted = false;
   var audioOff = null;
@@ -100,7 +99,7 @@
       permissions = data.permissions;
       templates = data.templates;
       about = { version: data.version, host: data.host };
-      setMacClock(data.clock);
+      LD.setMacTime(data.clock.now, data.clock.offset);
       layout.settings = merge(DEFAULT_SETTINGS, merge({ hour24: hour24From(layout) }, layout.settings));
       LD.hour24 = layout.settings.hour24;
       pageIndex = clamp(pageIndex, 0, layout.pages.length - 1);
@@ -843,18 +842,8 @@
 
   // ---- Dimming and burn-in protection ----
 
-  function setMacClock(clock) {
-    LD.setMacTime(clock.now);
-    macOffset = clock.offset;
-  }
-
-  // The time on the Mac's clock, read with getUTCHours() and the like: the iPad's own clock and time zone may be off.
-  function macWall() {
-    var d = new Date();
-    return macOffset === null ? new Date(d.getTime() - d.getTimezoneOffset() * 60000) : LD.macDate(macOffset);
-  }
-
-  function macHour() { return macWall().getUTCHours(); }
+  // The hour on the Mac's clock: the iPad's own clock and time zone may be off.
+  function macHour() { return LD.macWall().getUTCHours(); }
 
   function isNight() {
     var s = layout.settings;
@@ -881,7 +870,7 @@
     }
     var darken = screen === 'dim' || screen === 'clock'; // the dim layer also softens the night clock
     dimEl.style.opacity = darken ? layout.settings.dimOpacity : 0;
-    LD.showAmbient(screen, macWall);
+    LD.showAmbient(screen);
     LD.setDimmed(screen !== '');
     dimEl.style.pointerEvents = darken ? 'auto' : 'none'; // the first tap only wakes, it never presses what's underneath
   }
@@ -966,7 +955,7 @@
   setInterval(function () { if (layout) { watchMeeting(); } }, 60000);
   // Hourly, so a change of time zone or daylight saving on the Mac reaches the night schedule.
   setInterval(function () {
-    LD.api('GET', '/api/time', null, function (err, data) { if (!err) { setMacClock(data); } });
+    LD.api('GET', '/api/time', null, function (err, data) { if (!err) { LD.setMacTime(data.now, data.offset); } });
   }, 3600000);
   setInterval(pixelShift, 120000);
   load();

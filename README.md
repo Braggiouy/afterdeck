@@ -72,6 +72,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Clipboard** | Both ways: bring the text copied on the Mac to the iPad, or type or paste on the iPad and send it to the Mac's clipboard |
 | **Unread Mail** | Unread count for each Apple Mail account and the newest unread messages; tap one to open it in Mail on the Mac. Only while Mail is open |
 | **Photo Frame** | A slideshow of the photos in **Pictures › Afterdeck** on the Mac, fading from one to the next. The Mac sends each one small and upright, HEIC included |
+| **Countdowns** | Days left until the dates you add, nearest first: a trip on 2027-01-15, or a birthday on 03-22 that comes round every year |
 | **Mac Screen** | A live view of the Mac's main display, every few seconds while its page is showing and the iPad isn't dimmed |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 

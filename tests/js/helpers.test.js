@@ -44,7 +44,7 @@ function load(extra = []) {
     },
     Image: class { constructor() { images.push(this); } },
     navigator: {},
-    Date: Object.assign(function (...a) { return new Date(...a); }, { now: () => now }),
+    Date: Object.assign(function (...a) { return new Date(...a); }, { now: () => now, UTC: Date.UTC }),
     setTimeout: (fn, ms) => add({ at: now + ms, fn }),
     clearTimeout: (t) => { if (timers.includes(t)) { timers.splice(timers.indexOf(t), 1); } },
     setInterval: (fn, ms) => add({ at: now + ms, fn, every: ms }),
@@ -190,4 +190,24 @@ test('the night clock names the next timed event, skipping all-day and past ones
   LD.setLanguage('es');
   assert.strictEqual(LD.nextEventText(data), 'Mañana 09:30 · Standup');
   assert.strictEqual(LD.nextEventText({ now: 1000, today: '2026-12-19', events: [] }), '');
+});
+
+test('countdowns count days to a date, or to the next one every year', () => {
+  const { LD } = load(['widgets/countdown.js']);
+  assert.strictEqual(LD.daysUntil('2026-12-31', '2026-12-19'), 12);
+  assert.strictEqual(LD.daysUntil('2026-12-19', '2026-12-19'), 0);
+  assert.strictEqual(LD.daysUntil('2026-12-01', '2026-12-19'), -18); // passed: not shown
+  assert.strictEqual(LD.daysUntil('12-25', '2026-12-19'), 6);
+  assert.strictEqual(LD.daysUntil('01-01', '2026-12-19'), 13); // next year's
+  assert.strictEqual(LD.daysUntil('3-1', '2027-02-27'), 2);
+  for (const bad of ['13-01', '2027-02-40', 'next friday', '']) { assert.strictEqual(LD.daysUntil(bad, '2026-12-19'), null); }
+});
+
+test("the Mac's wall time and day follow its own zone once known", () => {
+  const { LD } = load();
+  LD.setMacTime(Date.UTC(2026, 11, 19, 23, 30), 3600); // 00:30 on the 20th in a zone an hour ahead
+  assert.strictEqual(LD.macWall().getUTCHours(), 0);
+  assert.strictEqual(LD.isoDay(LD.macWall()), '2026-12-20');
+  LD.setMacTime(Date.UTC(2026, 11, 19, 23, 30)); // a clock answer without a zone keeps the zone
+  assert.strictEqual(LD.isoDay(LD.macWall()), '2026-12-20');
 });

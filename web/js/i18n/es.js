@@ -491,6 +491,13 @@ LD.addStrings('es', {
   '15 min': '15 min',
   'Add photos to {folder} on your Mac': 'Añade fotos a {folder} en tu Mac',
   'Couldn\'t load the photos from your Mac': 'No se pudieron cargar las fotos de tu Mac',
+  // Countdowns
+  'Countdowns': 'Cuentas atrás',
+  'Dates, one per line: Name | 2027-03-14, or Name | 03-14 for every year': 'Fechas, una por línea: Nombre | 2027-03-14, o Nombre | 03-14 para cada año',
+  'Tap to add dates': 'Toca para añadir fechas',
+  'Write the date as 2027-03-14, or 03-14 for every year': 'Escribe la fecha como 2027-03-14, o 03-14 para cada año',
+  'day': 'día',
+  'days': 'días',
   // Messages from the agent (LD.errorText)
   'A notification needs a title': 'Una notificación necesita un título',
   'A speed test is already running': 'Ya se está midiendo la velocidad',
