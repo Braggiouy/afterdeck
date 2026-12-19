@@ -723,6 +723,11 @@ input, textarea, select {
 .sky-times svg { display: inline-block; vertical-align: -1px; }
 .sky-moon { -webkit-box-align: center; align-items: center; }
 .sky-moon svg { margin-right: 10px; }
+.world-row { -webkit-box-align: center; align-items: center; }
+.world-day, .world-night { width: 28px; }
+.world-day { color: #ffd60a; }
+.world-night { color: rgba(235, 235, 245, 0.6); }
+.world-time { margin-left: 10px; font-size: 26px; font-weight: 300; }
 .count { margin-left: 10px; text-align: right; }
 .count-num { font-size: 30px; font-weight: 300; line-height: 1; }
 .count-today { margin-left: 10px; font-size: 17px; font-weight: 600; color: #ff375f; }
@@ -846,7 +851,7 @@ input, textarea, select {
 .light .np, .light .wx { color: #fff; }
 .light .widget-title, .light .widget-msg, .light .empty-hint, .light .ring-label,
 .light .cal-day, .light .cal-time, .light .group-label, .light .group-footer, .light .round-label, .light .clock-date,
-.light .gh-section, .light .qs-note, .light .cmd-meta, .light .speed-label, .light .speed-meta, .light .bt-level, .light .backup-state, .light .item-meta, .light .notif-meta, .light .notif-body, .light .cell input, .light .cell-value, .light .cell select { color: rgba(60, 60, 67, 0.6); }
+.light .gh-section, .light .qs-note, .light .cmd-meta, .light .speed-label, .light .speed-meta, .light .bt-level, .light .backup-state, .light .item-meta, .light .world-night, .light .notif-meta, .light .notif-body, .light .cell input, .light .cell-value, .light .cell select { color: rgba(60, 60, 67, 0.6); }
 .light .tertiary, .light .ring-sub, .light .rem-check, .light .rem-del, .light .rem-item.done .rem-text,
 .light .notif-close { color: rgba(60, 60, 67, 0.3); }
 .light ::-webkit-input-placeholder { color: rgba(60, 60, 67, 0.3); }

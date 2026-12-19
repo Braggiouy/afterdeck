@@ -232,3 +232,13 @@ test('the moon phase, part lit and name', () => {
   assert.strictEqual(LD.moonPhase(Date.UTC(2026, 11, 13)).name, 'Waxing Crescent');
   assert.strictEqual(LD.moonPhase(Date.UTC(2026, 11, 31)).name, 'Last Quarter');
 });
+
+test("world clocks say how far each city's clock is from the Mac's", () => {
+  const { LD } = load(['widgets/clock.js']);
+  assert.strictEqual(LD.timeDifference(180), '+3 h');
+  assert.strictEqual(LD.timeDifference(-270), '−4:30 h');
+  assert.strictEqual(LD.timeDifference(330), '+5:30 h');
+  assert.strictEqual(LD.timeDifference(0), 'Same time');
+  LD.setLanguage('es');
+  assert.strictEqual(LD.timeDifference(0), 'Misma hora');
+});
