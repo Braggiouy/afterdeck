@@ -1,4 +1,5 @@
 """System stats from macOS's stock command-line tools. Sizes are in bytes."""
+import json
 import os
 import re
 import shutil
@@ -112,3 +113,28 @@ def battery():
 
 def network_bytes():
     return parse_netstat(run(['netstat', '-ibn']))
+
+
+# Battery fields of Apple devices in system_profiler: one level, or one per earbud and the case for AirPods.
+BATTERY_FIELDS = {'device_batteryLevelMain': 'main', 'device_batteryLevelLeft': 'left',
+                  'device_batteryLevelRight': 'right', 'device_batteryLevelCase': 'case'}
+
+
+def parse_bluetooth(text):
+    """Connected Bluetooth devices as {'name', 'levels': {'main' or 'left', 'right', 'case': percent}}. Most
+    non-Apple devices don't tell macOS their battery level, so their levels are empty."""
+    devices = []
+    for controller in json.loads(text).get('SPBluetoothDataType') or []:
+        for entry in controller.get('device_connected') or []:
+            for name, props in entry.items():
+                levels = {}
+                for field, part in BATTERY_FIELDS.items():
+                    match = re.match(r'(\d+)%', str(props.get(field, '')))
+                    if match:
+                        levels[part] = int(match.group(1))
+                devices.append({'name': name, 'levels': levels})
+    return devices
+
+
+def bluetooth_devices():
+    return parse_bluetooth(run(['system_profiler', 'SPBluetoothDataType', '-json'], timeout=20))

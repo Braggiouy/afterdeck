@@ -6,9 +6,9 @@ import time
 import unittest
 from unittest import mock
 
-from agent import actions, awake, commands, events, fetch, github, host, icons, speedtest, weather
+from agent import actions, awake, bluetooth, commands, events, fetch, github, host, icons, speedtest, weather
 from agent.errors import CommandError
-from agent.mac import apps, meetings, music, system
+from agent.mac import apps, meetings, music, stats, system
 from agent.live import Hub
 
 
@@ -333,6 +333,22 @@ class NotificationsTest(unittest.TestCase):
         centre.check()
         self.assertEqual(len(centre.snapshot()['items']), 2)
 
+    def test_low_bluetooth_batteries_alert_once_per_device(self):
+        from agent.notifications import Notifications
+
+        found = [{'name': 'Magic Mouse', 'levels': {'main': 10}}, {'name': 'AirPods', 'levels': {'left': 60, 'right': 12}}]
+        centre = Notifications(Hub(), {'permissions': {'stats': False, 'calendar': False, 'bluetooth': True}}, None)
+        with mock.patch.object(bluetooth, 'devices', side_effect=lambda: {'devices': found}):
+            centre.check()
+            centre.check()
+            self.assertEqual([n['title'] for n in centre.snapshot()['items']], ['AirPods battery low', 'Magic Mouse battery low'])
+            found[0]['levels']['main'] = 100
+            centre.check()
+            found[0]['levels']['main'] = 14
+            centre.check()
+        self.assertEqual(len(centre.snapshot()['items']), 3)
+        self.assertEqual(centre.snapshot()['items'][0]['i18n']['title'], ['{device} battery low', {'device': 'Magic Mouse'}])
+
     def test_meeting_alert_carries_the_event_to_join(self):
         from agent.notifications import Notifications
 
@@ -351,10 +367,10 @@ class NotificationsTest(unittest.TestCase):
 
         centre = Notifications(Hub(), {'permissions': {'stats': False, 'calendar': True}}, None)
         centre.focus_ready = True
-        centre.alerted = {('Old', time.time() - 2 * 86400), ('Recent', time.time() - 3600), 'battery'}
+        centre.alerted = {('Old', time.time() - 2 * 86400), ('Recent', time.time() - 3600)}
         with mock.patch.object(events, 'get_events', return_value={'events': []}):
             centre.check()
-        self.assertEqual({k if k == 'battery' else k[0] for k in centre.alerted}, {'Recent', 'battery'})
+        self.assertEqual({k[0] for k in centre.alerted}, {'Recent'})
 
     def _store(self):
         import tempfile
@@ -616,6 +632,30 @@ class SpeedTestTest(unittest.TestCase):
                     speedtest.run()
             finally:
                 speedtest._runs.running.discard('speed')
+
+
+class BluetoothTest(unittest.TestCase):
+    # Trimmed from `system_profiler SPBluetoothDataType -json`, with the battery fields Apple devices add.
+    OUTPUT = json.dumps({'SPBluetoothDataType': [{
+        'controller_properties': {'controller_state': 'attrib_on'},
+        'device_connected': [
+            {'MX Master 3S': {'device_address': 'AA:BB', 'device_minorType': 'Mouse'}},
+            {'AirPods Pro': {'device_batteryLevelLeft': '80%', 'device_batteryLevelRight': '12%',
+                             'device_batteryLevelCase': '55%', 'device_minorType': 'Headphones'}},
+            {'Magic Keyboard': {'device_batteryLevelMain': '64%', 'device_minorType': 'Keyboard'}}],
+        'device_not_connected': [{'Old Speaker': {'device_batteryLevelMain': '5%'}}]}]})
+
+    def test_reads_the_levels_of_connected_devices(self):
+        self.assertEqual(stats.parse_bluetooth(self.OUTPUT), [
+            {'name': 'MX Master 3S', 'levels': {}},
+            {'name': 'AirPods Pro', 'levels': {'left': 80, 'right': 12, 'case': 55}},
+            {'name': 'Magic Keyboard', 'levels': {'main': 64}}])
+
+    def test_lowest_battery_first_and_devices_without_a_level_last(self):
+        bluetooth._cache.clear()
+        with mock.patch.object(host.stats, 'bluetooth_devices', return_value=stats.parse_bluetooth(self.OUTPUT)):
+            self.assertEqual([d['name'] for d in bluetooth.devices()['devices']], ['AirPods Pro', 'Magic Keyboard', 'MX Master 3S'])
+        bluetooth._cache.clear()
 
 
 if __name__ == '__main__':
