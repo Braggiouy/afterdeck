@@ -49,6 +49,11 @@ def clipboard_text():
     return osascript('get the clipboard as text')
 
 
+def set_clipboard_text(text):
+    # Not pbcopy: run without a UTF-8 locale (as a login item), it garbles accented text.
+    osascript('on run argv\nset the clipboard to (item 1 of argv)\nend run', text)
+
+
 # --- Power -----------------------------------------------------------------
 
 def lock_screen():

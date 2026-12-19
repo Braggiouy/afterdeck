@@ -206,6 +206,20 @@ class ClipboardTest(unittest.TestCase):
                 actions.clipboard_text()
 
 
+class SetClipboardTest(unittest.TestCase):
+    def test_text_goes_to_the_macs_clipboard_as_an_argument(self):
+        with mock.patch.object(system, 'osascript') as osascript:
+            actions.set_clipboard('Café "quoted" end tell')
+        self.assertEqual(osascript.call_args.args[1:], ('Café "quoted" end tell',))
+
+    def test_empty_or_long_text_is_refused(self):
+        with mock.patch.object(host.system, 'set_clipboard_text') as set_text:
+            for text in ('', '  ', None, 'x' * (actions.MAX_CLIPBOARD + 1)):
+                with self.assertRaises(actions.ActionError):
+                    actions.set_clipboard(text)
+        set_text.assert_not_called()
+
+
 class RouterAddressTest(unittest.TestCase):
     WIFI = 'State:/Network/Service/WIFI/IPv4'
     VPN = 'State:/Network/Service/VPN/IPv4'

@@ -69,6 +69,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Time Machine** | When the last backup ran, the progress of one running now, and **Back Up Now** |
 | **Downloads** | The newest files in your Downloads folder, with size and when they arrived. Tap one to open it on the Mac, or **Show** it in Finder |
 | **Drives** | The startup disk, external disks, disk images and network shares with their free space, and **Eject** for all but the startup disk |
+| **Clipboard** | Both ways: bring the text copied on the Mac to the iPad, or type or paste on the iPad and send it to the Mac's clipboard |
 | **Mac Screen** | A live view of the Mac's main display, every few seconds while its page is showing and the iPad isn't dimmed |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 

@@ -166,6 +166,13 @@ class ServerTests(unittest.TestCase):
         self.config['permissions']['drives'] = False
         self.assertEqual(self.request('POST', '/api/drives/eject', {'name': 'Backup'})[0], 403)
 
+    def test_the_clipboard_goes_both_ways_with_its_permission(self):
+        with mock.patch.object(host.system, 'set_clipboard_text') as set_text:
+            self.assertEqual(self.request('POST', '/api/clipboard', {'text': 'hello'})[0], 200)
+        set_text.assert_called_once_with('hello')
+        self.config['permissions']['clipboard'] = False
+        self.assertEqual(self.request('POST', '/api/clipboard', {'text': 'hello'})[0], 403)
+
     def test_templates_fit_the_grid_and_use_known_widgets(self):
         with open(os.path.join(ROOT, 'agent', 'templates.json')) as f:
             templates = json.load(f)

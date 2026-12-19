@@ -467,6 +467,12 @@ LD.addStrings('es', {
   'Drives': 'Discos',
   '{free} free of {total}': '{free} libres de {total}',
   '{name} was ejected': 'Se expulsó {name}',
+  // Clipboard
+  'Clipboard': 'Portapapeles',
+  'Copied on your Mac': 'Copiado en tu Mac',
+  'From Mac': 'Desde el Mac',
+  'To Mac': 'Al Mac',
+  'Type or paste here, or get the text copied on the Mac': 'Escribe o pega aquí, o trae el texto copiado en el Mac',
   // Messages from the agent (LD.errorText)
   'A notification needs a title': 'Una notificación necesita un título',
   'A speed test is already running': 'Ya se está midiendo la velocidad',
@@ -508,6 +514,7 @@ LD.addStrings('es', {
   'Saved lists are full: remove some items': 'Las listas guardadas están llenas: quita algunos elementos',
   'Sign in to GitHub first: run gh auth login on the Mac': 'Inicia sesión en GitHub primero: ejecuta gh auth login en el Mac',
   'That app is not running': 'Esa app no está abierta',
+  'That is too much text to send': 'Es demasiado texto para enviar',
   'The Mac\'s clipboard has no text': 'El portapapeles del Mac no tiene texto',
   'The Mac\'s clipboard holds too much text to paste': 'El portapapeles del Mac tiene demasiado texto para pegarlo',
   'The Mac\'s clipboard is empty': 'El portapapeles del Mac está vacío',
@@ -515,6 +522,7 @@ LD.addStrings('es', {
   'This event has no meeting link': 'Este evento no tiene enlace de reunión',
   'Time Machine isn\'t set up on this Mac': 'Time Machine no está configurado en este Mac',
   'Too many saved lists': 'Demasiadas listas guardadas',
+  'Type or paste some text first': 'Primero escribe o pega algún texto',
   'Unknown competition: {league}': 'Competición desconocida: {league}',
   'Unknown music command': 'Orden de música desconocida',
   'Unknown player': 'Reproductor desconocido',

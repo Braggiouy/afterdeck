@@ -297,6 +297,7 @@ ROUTES = {
         'shortcuts': actions.list_shortcuts(), 'folder': actions.SHORTCUTS_FOLDER}),
     ('POST', '/api/shortcuts/run'): ('shortcuts', lambda app, q, b: {'name': actions.run_shortcut(b.get('id'))}),
     ('GET', '/api/clipboard'): ('clipboard', lambda app, q, b: actions.clipboard_text()),
+    ('POST', '/api/clipboard'): ('clipboard', lambda app, q, b: actions.set_clipboard(b.get('text'))),
     ('GET', '/api/video'): ('video', None),  # streamed, so Handler._video answers it
     ('GET', '/api/video/problem'): ('video', lambda app, q, b: video.problem(q.get('url', ''))),
     ('GET', '/api/football/scores'): ('football', lambda app, q, b: football.scores(q.get('league'), q.get('team'))),
