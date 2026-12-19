@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, backup, bluetooth, commands, events, football, github, host, speedtest, tls, video, weather
+from . import __version__, actions, backup, bluetooth, commands, downloads, events, football, github, host, speedtest, tls, video, weather
 from . import icons
 from .icons import IconCache
 from .awake import Awake
@@ -312,6 +312,9 @@ ROUTES = {
     ('GET', '/api/bluetooth'): ('bluetooth', lambda app, q, b: bluetooth.devices()),
     ('GET', '/api/backup'): ('backup', lambda app, q, b: backup.status()),
     ('POST', '/api/backup'): ('backup', lambda app, q, b: backup.start()),
+    ('GET', '/api/downloads'): ('downloads', lambda app, q, b: downloads.recent()),
+    ('POST', '/api/downloads/open'): ('downloads', lambda app, q, b: downloads.open_file(b.get('name'))),
+    ('POST', '/api/downloads/reveal'): ('downloads', lambda app, q, b: downloads.reveal(b.get('name'))),
     ('GET', '/api/screen'): ('screen', lambda app, q, b: Raw(host.system.screenshot(), 'image/jpeg', 'no-store')),
     ('GET', '/api/awake'): ('power', lambda app, q, b: app.awake.status()),
     ('POST', '/api/awake'): ('power', lambda app, q, b: app.awake.set(bool(b.get('on')), b.get('minutes'))),

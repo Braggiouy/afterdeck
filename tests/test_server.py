@@ -154,6 +154,12 @@ class ServerTests(unittest.TestCase):
         self.config['permissions']['screen'] = False
         self.assertEqual(self.request('GET', '/api/screen')[0], 403)
 
+    def test_downloads_follow_their_permission(self):
+        with mock.patch('agent.downloads.recent', return_value={'files': [], 'today': '2026-12-19'}):
+            self.assertEqual(json.loads(self.request('GET', '/api/downloads')[1])['files'], [])
+        self.config['permissions']['downloads'] = False
+        self.assertEqual(self.request('POST', '/api/downloads/open', {'name': 'a.pdf'})[0], 403)
+
     def test_templates_fit_the_grid_and_use_known_widgets(self):
         with open(os.path.join(ROOT, 'agent', 'templates.json')) as f:
             templates = json.load(f)

@@ -67,6 +67,15 @@ test('day labels name today, tomorrow, yesterday, then the weekday', () => {
   assert.strictEqual(LD.dayLabel('2026-12-14', '2026-12-13'), 'Mañana');
 });
 
+test('when something happened: day and time this week, the date before', () => {
+  const { LD } = load();
+  assert.strictEqual(LD.dayTime('2026-12-13', '09:05', '2026-12-13'), 'Today 09:05');
+  assert.strictEqual(LD.dayTime('2026-12-07', '21:30', '2026-12-13'), 'Monday 21:30');
+  assert.strictEqual(LD.dayTime('2026-12-06', '21:30', '2026-12-13'), 'December 6');
+  LD.setLanguage('es');
+  assert.strictEqual(LD.dayTime('2026-12-06', '21:30', '2026-12-13'), '6 de diciembre');
+});
+
 test('times follow the 24-hour setting', () => {
   const { LD } = load();
   assert.strictEqual(LD.clockTime('21:05'), '21:05');

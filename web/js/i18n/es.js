@@ -104,6 +104,7 @@ LD.addStrings('es', {
   'July': 'julio', 'August': 'agosto', 'September': 'septiembre', 'October': 'octubre', 'November': 'noviembre',
   'December': 'diciembre',
   '{weekday}, {month} {date}': '{weekday}, {date} de {month}',
+  '{month} {date}': '{date} de {month}',
   'AM': 'a. m.',
   'PM': 'p. m.',
   'Today': 'Hoy',
@@ -459,11 +460,15 @@ LD.addStrings('es', {
   // Mac Screen
   'Mac Screen': 'Pantalla del Mac',
   'Couldn\'t capture the screen. Allow Screen Recording for the app running the agent.': 'No se pudo capturar la pantalla. Permite la grabación de pantalla a la app que ejecuta el agente.',
+  // Downloads
+  'Downloads': 'Descargas',
+  'Nothing in Downloads': 'No hay nada en Descargas',
   // Messages from the agent (LD.errorText)
   'A notification needs a title': 'Una notificación necesita un título',
   'A speed test is already running': 'Ya se está midiendo la velocidad',
   'Allow calendar access on the Mac: {pane}': 'Permite el acceso a los calendarios en el Mac: {pane}',
   'No command named "{name}" in config.json': 'No hay ningún comando llamado "{name}" en config.json',
+  'Open {name} on the Mac itself: it would run': 'Abre {name} en el propio Mac: se ejecutaría',
   'System Settings > Privacy & Security > Calendars': 'Ajustes del Sistema > Privacidad y seguridad > Calendarios',
   'System Preferences > Security & Privacy > Privacy > Calendars': 'Preferencias del Sistema > Seguridad y privacidad > Privacidad > Calendarios',
   'Artwork too large': 'La carátula es demasiado grande',
@@ -514,5 +519,6 @@ LD.addStrings('es', {
   'Unknown time zone: {zone}': 'Zona horaria desconocida: {zone}',
   'Use the app name, not a path': 'Usa el nombre de la app, no una ruta',
   'Use the full number with its country code, e.g. +44 7700 900123': 'Usa el número completo con el prefijo del país, p. ej. +34 600 123 456',
-  '{name} is already running': '{name} ya se está ejecutando'
+  '{name} is already running': '{name} ya se está ejecutando',
+  '{name} is no longer in Downloads': '{name} ya no está en Descargas'
 });

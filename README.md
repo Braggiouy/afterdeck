@@ -67,6 +67,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Internet Speed** | Download, upload, responsiveness and latency from macOS's own `networkQuality` test, run only when you tap **Test** |
 | **Bluetooth Batteries** | Battery levels of connected Bluetooth devices, lowest first, with each AirPod and the case. Most non-Apple devices don't share their level with macOS |
 | **Time Machine** | When the last backup ran, the progress of one running now, and **Back Up Now** |
+| **Downloads** | The newest files in your Downloads folder, with size and when they arrived. Tap one to open it on the Mac, or **Show** it in Finder |
 | **Mac Screen** | A live view of the Mac's main display, every few seconds while its page is showing and the iPad isn't dimmed |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
@@ -132,6 +133,7 @@ The first time a feature needs one, macOS asks the app that runs the agent (Term
 | Running Apps, force quit, Dark Mode | Automation › System Events |
 | Lock screen, meeting mute and camera buttons | Accessibility (they press ⌃⌘Q, or the meeting's own shortcuts); for Google Meet also Automation › your browser |
 | Mac Screen | Screen Recording |
+| Downloads | Files and Folders › Downloads Folder (macOS asks the first time) |
 | iPad connections | Allow incoming connections if the firewall asks; on macOS 15+, also **Local Network** |
 
 </details>
@@ -248,7 +250,8 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
     "volume": true, "power": true, "open": true, "notes": true, "meeting": true,
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true,
     "video": true, "football": true, "appearance": true, "commands": true, "speedtest": true,
-    "bluetooth": true, "backup": true, "screen": true
+    "bluetooth": true, "backup": true, "screen": true,
+    "downloads": true
   },
   "commands": [{"name": "Disk", "run": "df -h /"}, {"name": "Containers", "run": "docker ps"}],
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]
@@ -281,6 +284,7 @@ Set `AFTERDECK_HOME` to use another config folder.
 - **Limited**: the iPad can only use the features switched on in `permissions`. It can't send commands or scripts of its
   own: it opens apps by name, http(s) links, meeting links from your own calendar, WhatsApp chats by number, runs only
   the commands you list in `config.json` and only the Shortcuts you put in the **Afterdeck** folder. Force quit only accepts apps from the running-apps list.
+  Downloads only opens files that are in the folder, and never apps, installers or scripts: those it only shows in Finder.
   Mac Screen shows whatever is on the display: switch off the `screen` permission if the iPad sits where others can see it.
 - **Contained**: site icons are only fetched from public addresses, never from the Mac or your local network. Video links
   are fetched by the Mac too (only `http` and `https`, never the Mac itself, checked on every redirect; switch it off with

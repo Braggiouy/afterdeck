@@ -172,6 +172,15 @@ def open_app(name):
     run(['open', '-a', name])
 
 
+def open_file(path):
+    run(['open', path])
+
+
+def reveal(path):
+    """Shows the file selected in a Finder window."""
+    run(['open', '-R', path])
+
+
 def open_whatsapp(digits=None):
     """Bring WhatsApp forward, or open the chat with a phone number given as digits with its country code."""
     run(['open', 'whatsapp://send?phone=' + digits] if digits else ['open', '-b', 'net.whatsapp.WhatsApp'])

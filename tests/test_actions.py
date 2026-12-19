@@ -7,7 +7,7 @@ import unittest
 from datetime import datetime, timezone
 from unittest import mock
 
-from agent import actions, awake, backup, bluetooth, commands, events, fetch, github, host, icons, speedtest, weather
+from agent import actions, awake, backup, bluetooth, commands, downloads, events, fetch, github, host, icons, speedtest, weather
 from agent.errors import CommandError
 from agent.mac import apps, meetings, music, stats, system
 from agent.live import Hub
@@ -691,6 +691,43 @@ class TimeMachineTest(unittest.TestCase):
             last = backup.status()['last']
         self.assertEqual(last['days'], 3)
         self.assertRegex(last['time'], r'^\d\d:\d\d$')
+
+
+class DownloadsTest(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        for i, name in enumerate(['old.pdf', 'Tool.app', 'photos', '.DS_Store', 'movie.mp4.crdownload', 'new.zip']):
+            path = os.path.join(tmp.name, name)
+            if '.' in name and not name.endswith('.app'):
+                with open(path, 'w') as f:
+                    f.write('x' * 10)
+            else:
+                os.mkdir(path)
+            time.sleep(0.01)  # each arrives after the last
+        patcher = mock.patch.object(downloads, 'FOLDER', tmp.name)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_newest_first_without_hidden_or_unfinished_files(self):
+        files = downloads.recent()['files']
+        self.assertEqual([f['name'] for f in files], ['new.zip', 'photos', 'Tool.app', 'old.pdf'])
+        self.assertEqual([(f['folder'], f['size'], f['runnable']) for f in files],
+                         [(False, 10, False), (True, None, False), (False, mock.ANY, True), (False, 10, False)])
+
+    def test_only_files_in_the_folder_open_and_apps_only_show(self):
+        with mock.patch.object(host.system, 'open_file') as open_file, mock.patch.object(host.system, 'reveal') as reveal:
+            downloads.open_file('new.zip')
+            open_file.assert_called_once_with(os.path.join(downloads.FOLDER, 'new.zip'))
+            with self.assertRaisesRegex(actions.ActionError, 'it would run'):
+                downloads.open_file('Tool.app')
+            downloads.reveal('Tool.app')
+            reveal.assert_called_once_with(os.path.join(downloads.FOLDER, 'Tool.app'))
+            for name in ('../.ssh/id_rsa', '/etc/hosts', '.DS_Store', None):
+                with self.assertRaises(actions.ActionError):
+                    downloads.open_file(name)
+            self.assertEqual(open_file.call_count, 1)
 
 
 if __name__ == '__main__':
