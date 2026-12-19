@@ -473,6 +473,11 @@ LD.addStrings('es', {
   'From Mac': 'Desde el Mac',
   'To Mac': 'Al Mac',
   'Type or paste here, or get the text copied on the Mac': 'Escribe o pega aquí, o trae el texto copiado en el Mac',
+  // Unread Mail
+  'Unread Mail': 'Correo sin leer',
+  'Mail isn\'t open on your Mac': 'Mail no está abierto en tu Mac',
+  'No unread mail': 'No hay correo sin leer',
+  'No subject': 'Sin asunto',
   // Messages from the agent (LD.errorText)
   'A notification needs a title': 'Una notificación necesita un título',
   'A speed test is already running': 'Ya se está midiendo la velocidad',
@@ -515,6 +520,7 @@ LD.addStrings('es', {
   'Sign in to GitHub first: run gh auth login on the Mac': 'Inicia sesión en GitHub primero: ejecuta gh auth login en el Mac',
   'That app is not running': 'Esa app no está abierta',
   'That is too much text to send': 'Es demasiado texto para enviar',
+  'That message is no longer unread': 'Ese mensaje ya no está sin leer',
   'The Mac\'s clipboard has no text': 'El portapapeles del Mac no tiene texto',
   'The Mac\'s clipboard holds too much text to paste': 'El portapapeles del Mac tiene demasiado texto para pegarlo',
   'The Mac\'s clipboard is empty': 'El portapapeles del Mac está vacío',

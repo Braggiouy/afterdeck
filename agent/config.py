@@ -35,6 +35,7 @@ DEFAULT_PERMISSIONS = {
     'screen': True,
     'downloads': True,
     'drives': True,
+    'mail': True,
 }
 
 class Store:
