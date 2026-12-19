@@ -463,6 +463,10 @@ LD.addStrings('es', {
   // Downloads
   'Downloads': 'Descargas',
   'Nothing in Downloads': 'No hay nada en Descargas',
+  // Drives
+  'Drives': 'Discos',
+  '{free} free of {total}': '{free} libres de {total}',
+  '{name} was ejected': 'Se expulsó {name}',
   // Messages from the agent (LD.errorText)
   'A notification needs a title': 'Una notificación necesita un título',
   'A speed test is already running': 'Ya se está midiendo la velocidad',
@@ -520,5 +524,6 @@ LD.addStrings('es', {
   'Use the app name, not a path': 'Usa el nombre de la app, no una ruta',
   'Use the full number with its country code, e.g. +44 7700 900123': 'Usa el número completo con el prefijo del país, p. ej. +34 600 123 456',
   '{name} is already running': '{name} ya se está ejecutando',
-  '{name} is no longer in Downloads': '{name} ya no está en Descargas'
+  '{name} is no longer in Downloads': '{name} ya no está en Descargas',
+  '{name} is not connected': '{name} no está conectado'
 });

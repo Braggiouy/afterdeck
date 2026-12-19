@@ -34,6 +34,7 @@ DEFAULT_PERMISSIONS = {
     'backup': True,
     'screen': True,
     'downloads': True,
+    'drives': True,
 }
 
 class Store:

@@ -27,11 +27,11 @@
 
       function row(file, today) {
         var item = LD.el('div', 'list-item row');
-        var text = LD.el('div', 'grow dl-text');
+        var text = LD.el('div', 'grow item-text');
         var meta = [LD.dayTime(file.day, file.time, today)];
         if (file.size !== null) { meta.unshift(LD.formatBytes(file.size)); }
         text.appendChild(LD.el('div', 'ellipsis', file.name));
-        text.appendChild(LD.el('div', 'dl-meta ellipsis', meta.join(' · ')));
+        text.appendChild(LD.el('div', 'item-meta ellipsis', meta.join(' · ')));
         item.appendChild(text);
         // Apps, installers and scripts would run, so they are only shown in Finder.
         if (!file.runnable) { LD.onTap(text, function () { act('/api/downloads/open', file); }); }
