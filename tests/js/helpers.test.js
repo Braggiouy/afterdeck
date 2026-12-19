@@ -211,3 +211,24 @@ test("the Mac's wall time and day follow its own zone once known", () => {
   LD.setMacTime(Date.UTC(2026, 11, 19, 23, 30)); // a clock answer without a zone keeps the zone
   assert.strictEqual(LD.isoDay(LD.macWall()), '2026-12-20');
 });
+
+test('sunrise and sunset by the sunrise equation, and the days the sun never rises or sets', () => {
+  const { LD } = load(['widgets/sky.js']);
+  const hhmm = (ms, hours) => new Date(ms + hours * 3600000).toISOString().slice(11, 16);
+  const london = LD.sunTimes('2026-06-21', 51.5074, -0.1278);
+  assert.deepStrictEqual([hhmm(london.rise, 1), hhmm(london.set, 1)], ['04:43', '21:21']); // published: 04:43, 21:21 BST
+  const winter = LD.sunTimes('2026-12-19', 51.5074, -0.1278);
+  assert.deepStrictEqual([hhmm(winter.rise, 0), hhmm(winter.set, 0)], ['08:02', '15:52']);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(LD.sunTimes('2026-12-19', 69.65, 18.96))), { always: 'down' }); // Tromsø
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(LD.sunTimes('2026-06-21', 69.65, 18.96))), { always: 'up' });
+});
+
+test('the moon phase, part lit and name', () => {
+  const { LD } = load(['widgets/sky.js']);
+  const full = LD.moonPhase(Date.UTC(2026, 11, 24, 1, 28));
+  assert.strictEqual(full.name, 'Full Moon');
+  assert.ok(full.lit > 0.99);
+  assert.strictEqual(LD.moonPhase(Date.UTC(2026, 11, 9, 0, 52)).name, 'New Moon');
+  assert.strictEqual(LD.moonPhase(Date.UTC(2026, 11, 13)).name, 'Waxing Crescent');
+  assert.strictEqual(LD.moonPhase(Date.UTC(2026, 11, 31)).name, 'Last Quarter');
+});
