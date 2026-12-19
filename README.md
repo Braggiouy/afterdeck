@@ -71,6 +71,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Drives** | The startup disk, external disks, disk images and network shares with their free space, and **Eject** for all but the startup disk |
 | **Clipboard** | Both ways: bring the text copied on the Mac to the iPad, or type or paste on the iPad and send it to the Mac's clipboard |
 | **Unread Mail** | Unread count for each Apple Mail account and the newest unread messages; tap one to open it in Mail on the Mac. Only while Mail is open |
+| **Photo Frame** | A slideshow of the photos in **Pictures › Afterdeck** on the Mac, fading from one to the next. The Mac sends each one small and upright, HEIC included |
 | **Mac Screen** | A live view of the Mac's main display, every few seconds while its page is showing and the iPad isn't dimmed |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
@@ -117,7 +118,7 @@ Safari gives web pages no way to keep the screen awake, so this is set on the iP
 1. **Settings › General › Auto-Lock › Never** (on later iPadOS: **Settings › Display & Brightness**). Keep the iPad on a charger.
 2. Optional: **Settings › General › Accessibility › Guided Access** locks the iPad to Afterdeck. Triple-click the Home
    button to start and stop it.
-3. In Afterdeck, **Edit › Settings › Dimming** sets the night dimming hours, which follow the Mac's clock (an old iPad's may be off). The moon button dims straight away, and **Dim When Mac Is Idle** dims after a few minutes away from the Mac (never during a meeting). When dimmed, a tap wakes the screen for 5 minutes.
+3. In Afterdeck, **Edit › Settings › Dimming** sets the night dimming hours, which follow the Mac's clock (an old iPad's may be off). The moon button dims straight away, and **Dim When Mac Is Idle** dims after a few minutes away from the Mac (never during a meeting). Set **While Idle, Show** to **Photo Frame** and the iPad becomes a photo frame with the time instead. When dimmed, a tap wakes the screen for 5 minutes.
 4. Afterdeck looks after itself: it reloads when the agent is updated and restarted, once a night while dimmed (old Safari
    slowly leaks memory on a page that never closes), and reconnects its live updates if they go quiet after Wi-Fi drops.
 
@@ -255,8 +256,9 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true,
     "video": true, "football": true, "appearance": true, "commands": true, "speedtest": true,
     "bluetooth": true, "backup": true, "screen": true,
-    "downloads": true, "drives": true, "mail": true
+    "downloads": true, "drives": true, "mail": true, "photos": true
   },
+  "photos_folder": "~/Pictures/Afterdeck",
   "commands": [{"name": "Disk", "run": "df -h /"}, {"name": "Containers", "run": "docker ps"}],
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]
 }
@@ -266,6 +268,7 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
 - **commands**: what the Command widget can run, each with a name. The iPad picks one by name and can't add or change
   them. A command runs in your login shell (so it finds what Terminal finds), gets 30 seconds, and shows the end of its
   output.
+- **photos_folder**: where the Photo Frame finds its photos (default `~/Pictures/Afterdeck`).
 - **https**: `false` goes back to plain HTTP, for example if an iPad can't install the certificate.
 - **trusted_networks**: added by `--trust` (see Security).
 
@@ -289,6 +292,7 @@ Set `AFTERDECK_HOME` to use another config folder.
   own: it opens apps by name, http(s) links, meeting links from your own calendar, WhatsApp chats by number, runs only
   the commands you list in `config.json` and only the Shortcuts you put in the **Afterdeck** folder. Force quit only accepts apps from the running-apps list.
   Downloads only opens files that are in the folder, and never apps, installers or scripts: those it only shows in Finder.
+  The Photo Frame only sends photos that are in its folder.
   Mac Screen shows whatever is on the display: switch off the `screen` permission if the iPad sits where others can see it.
 - **Contained**: site icons are only fetched from public addresses, never from the Mac or your local network. Video links
   are fetched by the Mac too (only `http` and `https`, never the Mac itself, checked on every redirect; switch it off with

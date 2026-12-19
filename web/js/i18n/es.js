@@ -69,8 +69,10 @@ LD.addStrings('es', {
   'After 5 min': 'Tras 5 min',
   'After 15 min': 'Tras 15 min',
   'After 30 min': 'Tras 30 min',
-  'Same start and end turns night dimming off. Idle dimming waits while a meeting is on. When dimmed, a tap wakes the screen for 5 minutes.':
-    'Si el inicio y el fin coinciden, la atenuación nocturna se desactiva. La atenuación por inactividad espera mientras hay una reunión. Con la pantalla atenuada, un toque la despierta durante 5 minutos.',
+  'While Idle, Show': 'Durante la inactividad, mostrar',
+  'Dimmed Dashboard': 'Panel atenuado',
+  'Same start and end turns night dimming off. Idle dimming waits while a meeting is on. The Photo Frame shows the photos in Pictures/Afterdeck on the Mac. When dimmed, a tap wakes the screen for 5 minutes.':
+    'Si el inicio y el fin coinciden, la atenuación nocturna se desactiva. La atenuación por inactividad espera mientras hay una reunión. El marco de fotos muestra las fotos de Imágenes/Afterdeck en el Mac. Con la pantalla atenuada, un toque la despierta durante 5 minutos.',
   'General': 'General',
   'Language': 'Idioma',
   'Notification Banners': 'Avisos de notificaciones',
@@ -478,6 +480,15 @@ LD.addStrings('es', {
   'Mail isn\'t open on your Mac': 'Mail no está abierto en tu Mac',
   'No unread mail': 'No hay correo sin leer',
   'No subject': 'Sin asunto',
+  // Photo Frame
+  'Photo Frame': 'Marco de fotos',
+  'Change Every': 'Cambiar cada',
+  '15 s': '15 s',
+  '1 min': '1 min',
+  '5 min': '5 min',
+  '15 min': '15 min',
+  'Add photos to {folder} on your Mac': 'Añade fotos a {folder} en tu Mac',
+  'Couldn\'t load the photos from your Mac': 'No se pudieron cargar las fotos de tu Mac',
   // Messages from the agent (LD.errorText)
   'A notification needs a title': 'Una notificación necesita un título',
   'A speed test is already running': 'Ya se está midiendo la velocidad',
@@ -539,5 +550,6 @@ LD.addStrings('es', {
   'Use the full number with its country code, e.g. +44 7700 900123': 'Usa el número completo con el prefijo del país, p. ej. +34 600 123 456',
   '{name} is already running': '{name} ya se está ejecutando',
   '{name} is no longer in Downloads': '{name} ya no está en Descargas',
+  '{name} is no longer in the photo folder': '{name} ya no está en la carpeta de fotos',
   '{name} is not connected': '{name} no está conectado'
 });

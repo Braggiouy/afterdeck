@@ -5,7 +5,7 @@
   var COLS = 6;
   var ROWS = 4;
   var WALLPAPERS = ['dusk', 'ocean', 'forest', 'graphite'];
-  var DEFAULT_SETTINGS = { nightStart: 22, nightEnd: 7, dimOpacity: 0.7, pixelShift: true, wallpaper: 'dusk', theme: 'dark', banners: true, idleDim: 0, language: 'en' };
+  var DEFAULT_SETTINGS = { nightStart: 22, nightEnd: 7, dimOpacity: 0.7, pixelShift: true, wallpaper: 'dusk', theme: 'dark', banners: true, idleDim: 0, idleScreen: 'dim', language: 'en' };
   // Small orbit the whole UI moves along, one step every 2 minutes.
   var SHIFTS = [[0, 0], [2, 0], [2, 2], [0, 2], [-2, 2], [-2, 0], [-2, -2], [0, -2], [2, -2]];
   var TAP_SLOP = 10;
@@ -728,9 +728,12 @@
           ] },
           { key: 'idleDim', label: 'Dim When Mac Is Idle', type: 'select', options: [
             { value: 0, label: 'Off' }, { value: 5, label: 'After 5 min' }, { value: 15, label: 'After 15 min' }, { value: 30, label: 'After 30 min' }
+          ] },
+          { key: 'idleScreen', label: 'While Idle, Show', type: 'select', options: [
+            { value: 'dim', label: 'Dimmed Dashboard' }, { value: 'photos', label: 'Photo Frame' }
           ] }
         ]),
-        LD.el('div', 'group-footer', LD.t('Same start and end turns night dimming off. Idle dimming waits while a meeting is on. When dimmed, a tap wakes the screen for 5 minutes.'))
+        LD.el('div', 'group-footer', LD.t('Same start and end turns night dimming off. Idle dimming waits while a meeting is on. The Photo Frame shows the photos in Pictures/Afterdeck on the Mac. When dimmed, a tap wakes the screen for 5 minutes.'))
       ] },
       { label: 'General', parts: [
         form([
@@ -842,10 +845,13 @@
     macOffset = clock.offset;
   }
 
-  // The hour on the Mac's clock: the iPad's own clock and time zone may be off.
-  function macHour() {
-    return macOffset === null ? new Date().getHours() : LD.macDate(macOffset).getUTCHours();
+  // The time on the Mac's clock, read with getUTCHours() and the like: the iPad's own clock and time zone may be off.
+  function macWall() {
+    var d = new Date();
+    return macOffset === null ? new Date(d.getTime() - d.getTimezoneOffset() * 60000) : LD.macDate(macOffset);
   }
+
+  function macHour() { return macWall().getUTCHours(); }
 
   function isNight() {
     var s = layout.settings;
@@ -864,11 +870,16 @@
     var theme = layout.settings.theme;
     LD.setTheme(theme === 'light' || (theme === 'auto' && !night));
     var idle = layout.settings.idleDim > 0 && macIdle >= layout.settings.idleDim && !meetingLive;
-    var dim = (dimOverride === null ? night : dimOverride) || idle;
-    if (Date.now() < wakeUntil) { dim = false; }
-    dimEl.style.opacity = dim ? layout.settings.dimOpacity : 0;
-    LD.setDimmed(dim);
-    dimEl.style.pointerEvents = dim ? 'auto' : 'none'; // the first tap only wakes, it never presses what's underneath
+    var screen = ''; // '' shows the dashboard; 'dim' darkens it; 'photos' covers it with the screensaver
+    if (Date.now() >= wakeUntil && (dimOverride === null ? night : dimOverride)) {
+      screen = 'dim';
+    } else if (Date.now() >= wakeUntil && idle) {
+      screen = layout.settings.idleScreen === 'photos' && permissions.photos ? 'photos' : 'dim';
+    }
+    dimEl.style.opacity = screen === 'dim' ? layout.settings.dimOpacity : 0;
+    LD.showAmbient(screen, macWall);
+    LD.setDimmed(screen !== '');
+    dimEl.style.pointerEvents = screen === 'dim' ? 'auto' : 'none'; // the first tap only wakes, it never presses what's underneath
   }
 
   function wake() {
@@ -936,6 +947,7 @@
 
   LD.onTap(notifEl, hideBanner);
   LD.onTap(dimEl, wake);
+  LD.onTap(document.getElementById('ambient'), wake);
   LD.onStatus(function (status) {
     document.getElementById('banner-text').textContent = LD.t('Mac unreachable') + ' \u00B7 ' + LD.t('Reconnecting\u2026');
     bannerEl.className = status === 'offline' ? '' : 'hidden';
