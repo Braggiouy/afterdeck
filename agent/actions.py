@@ -46,7 +46,7 @@ def clipboard_text():
     try:
         text = host.system.clipboard_text()
     except CommandError:  # an image or a file, say
-        raise ActionError('The Mac\'s clipboard has no text')
+        raise ActionError('The Mac\'s clipboard has no text')  # the iPad says PC on Windows
     if not text:
         raise ActionError('The Mac\'s clipboard is empty')
     if len(text) > MAX_CLIPBOARD:

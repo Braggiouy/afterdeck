@@ -2,6 +2,7 @@
 
 [![iPad](https://img.shields.io/badge/iPad-iOS%209.3.5%2B-000000?style=flat-square&logo=apple)](#-which-ipads)
 [![Mac agent](https://img.shields.io/badge/Mac%20agent-Python%203%20stdlib-3776AB?style=flat-square&logo=python&logoColor=white)](#-quick-start)
+[![Windows agent](https://img.shields.io/badge/Windows%20agent-preview-0078D4?style=flat-square&logo=windows&logoColor=white)](#-on-a-windows-pc-preview)
 [![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen?style=flat-square)](#-built-with)
 [![Checks](https://img.shields.io/github/actions/workflow/status/Braggiouy/afterdeck/ci.yml?branch=main&style=flat-square&label=checks)](https://github.com/Braggiouy/afterdeck/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
@@ -11,7 +12,7 @@
 **Turn any iPad, even one stuck on iOS 9, into an Apple-style desk dashboard and control deck for your Mac.**
 
 Afterdeck is a free, open-source web app for the iPad plus a small agent for the Mac. The agent uses only the Python standard
-library, so there is nothing to `pip install`, nothing to build and nothing to install on the iPad. Everything stays on your own network.
+library, so there is nothing to `pip install`, nothing to build and nothing to install on the iPad. Everything stays on your own network. A Windows PC works too, in preview: see [On a Windows PC](#-on-a-windows-pc-preview).
 
 <p align="center">
   <img src=".github/assets/desk.jpg" width="85%" alt="The Desk page: clock, weather, Mac stats, Now Playing and a countdown to the next meeting" />
@@ -110,6 +111,34 @@ python3 -m agent --uninstall   # undo
 ```
 
 macOS asks for its permissions again, this time for Python.
+
+### 🪟 On a Windows PC (preview)
+
+The agent also runs on Windows 10 and 11, and the iPad then takes on a Windows 11 look and says "PC" where it says
+"Mac". It has tests for its own logic but hasn't yet been checked on many real PCs, so reports are very welcome.
+
+1. Install [Python 3](https://www.python.org/downloads/windows/) (tick **Add python.exe to PATH**) and
+   [Git for Windows](https://git-scm.com/download/win), which brings the OpenSSL the agent needs for HTTPS.
+2. In a terminal: `git clone https://github.com/Braggiouy/afterdeck.git`, then `cd afterdeck` and `python -m agent`.
+   Allow Python on private networks when Windows Defender Firewall asks.
+3. Carry on from step 2 above with the address the agent prints. `python -m agent --install` starts it at sign-in,
+   with no console window.
+
+What's different on a PC:
+
+- **The look** follows Windows 11: the dock becomes a taskbar along the bottom, with the pages in the middle and the
+  PC's time and date on the right. Settings opens as a Windows dialog with **Done** and **Cancel** at the bottom and a
+  card for each setting, switches and sliders look like Windows' own, notifications and messages slide in at the
+  bottom right, and edit mode outlines each widget instead of making it wobble. Light and dark appearance both apply.
+- **Now Playing** shows whatever is in Windows' media controls (Spotify, Media Player, a browser tab), and its volume is the PC's.
+- **Calendar** and **Next Meeting** read classic Outlook's calendar. The new Outlook for Windows has no way in yet.
+- **Meeting** buttons work with Teams (new and classic), Zoom and Webex. Google Meet can't be found in a browser on Windows.
+- **Shortcuts**, **Reminders** synced with Apple Reminders, and the **Focus** switch need a Mac, so they show greyed out.
+  So do **Quick Settings**, **Command**, **Internet Speed**, **Bluetooth Batteries**, **Time Machine**, **Mac Screen**,
+  **Downloads**, **Drives**, **Unread Mail** and the **Photo Frame**, which have no Windows version yet. **Clipboard** works both ways,
+  and the Night Clock, Countdowns, Sky and World Clocks work the same as on a Mac.
+
+Before a release, go through [docs/windows-test-checklist.md](docs/windows-test-checklist.md) on a real PC.
 
 ## 📖 Guides
 
@@ -347,6 +376,7 @@ No frameworks, no build step, no dependencies:
   Live updates use server-sent events, which Safari has supported since iOS 4.
 - **Mac**: the Python 3 standard library calling macOS tools such as AppleScript and JXA (`osascript`), `shortcuts`,
   `pmset`, `vm_stat` and `openssl`.
+- **Windows**: the same standard library, with `ctypes` calls into Windows and Windows PowerShell 5.1 for the rest.
 - **Development**: ESLint, configured to forbid what Safari 9 lacks, `unittest`, and Node's test runner for the iPad's helpers.
 
 ## 👨‍💻 Development
@@ -361,10 +391,11 @@ npm run check    # both (GitHub Actions runs it on every pull request)
 ```
 agent/        the Mac agent: server.py (routes, HTTPS, live events), actions.py, events.py, notifications.py, tls.py…
 agent/mac/    everything that talks to macOS (AppleScript, JXA, pmset…), reached only through agent/host.py
+agent/windows/ the same modules for Windows (ctypes and PowerShell), picked by agent/host.py on a PC
 web/          what the iPad loads: index.html, setup.html, css/, js/core.js (UI kit), js/app.js, js/widgets/,
               js/i18n.js and js/i18n/es.js (translations)
 tests/        python3 -m unittest; tests/js: node --test
-docs/         widget guide and the manual iPad test checklist
+docs/         widget guide and the manual iPad and Windows test checklists
 ```
 
 No browser emulates iOS 9 reliably, so before each release go through [docs/ipad-test-checklist.md](docs/ipad-test-checklist.md)
