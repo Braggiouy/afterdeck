@@ -514,6 +514,15 @@ LD.addStrings('es', {
   'Waning Gibbous': 'Menguante gibosa',
   'Last Quarter': 'Cuarto menguante',
   'Waning Crescent': 'Luna menguante',
+  // World Clocks
+  'World Clocks': 'Relojes del mundo',
+  'City 1': 'Ciudad 1',
+  'City 2': 'Ciudad 2',
+  'City 3': 'Ciudad 3',
+  'City 4': 'Ciudad 4',
+  'None': 'Ninguna',
+  'Same time': 'Misma hora',
+  'Tap to choose cities': 'Toca para elegir ciudades',
   // Messages from the agent (LD.errorText)
   'A notification needs a title': 'Una notificación necesita un título',
   'A speed test is already running': 'Ya se está midiendo la velocidad',

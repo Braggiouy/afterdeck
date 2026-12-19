@@ -85,6 +85,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Photo Frame: with photos in Pictures/Afterdeck it fades to a new one at the chosen interval, portrait photos upright and HEIC photos shown; an empty folder says where to add photos
 - [ ] Countdowns: dates are listed nearest first with the days left; today's says Today; an every-year date (12-25) rolls over to next year once passed; a past one-off date disappears; a date written wrong explains the format; the count changes at midnight on the Mac's clock
 - [ ] Sky: the place name, sunrise and sunset within a couple of minutes of a weather app, the sun on its arc during the day and gone after sunset, and the moon phase and percent lit matching a moon calendar
+- [ ] World Clocks: each chosen city's time, a sun by day and a moon by night, Today/Tomorrow/Yesterday and the difference from the Mac (+5:30 h for Mumbai); None hides a row; no cities explains how to choose them
 - [ ] Quick Settings: Keep Awake shows "Until" the right time and the Mac doesn't sleep until then (`pmset -g assertions` lists caffeinate); turning it off, or stopping the agent, lets it sleep again. Dark Mode switches the Mac's appearance, and a change made on the Mac shows within 30 seconds
 - [ ] Launcher: app buttons open apps, URL buttons open in the Mac's default browser
 - [ ] Checklist: add (button and Return key), tick, delete, Clear done; survives a reload

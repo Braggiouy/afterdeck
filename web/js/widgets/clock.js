@@ -173,4 +173,105 @@
       };
     }
   });
+
+  // ---- World Clocks: the time in up to four cities, next to the Mac's ----
+
+  var CITY_OPTIONS = [{ value: '', label: 'None' }].concat(ZONE_OPTIONS.slice(1)); // all but "This Mac"
+  var OFFSETS_MS = 1800000; // daylight saving moves an offset at most twice a year
+
+  /** How far a city's clock is from the Mac's, from the difference in minutes: "+3 h", "−4:30 h" or "Same time". */
+  LD.timeDifference = function (minutes) {
+    if (!minutes) { return LD.t('Same time'); }
+    var abs = Math.abs(minutes);
+    return (minutes > 0 ? '+' : '−') + Math.floor(abs / 60) + (abs % 60 ? ':' + LD.pad2(abs % 60) : '') + ' h';
+  };
+
+  LD.registerWidget({
+    type: 'worldclock',
+    name: 'World Clocks',
+    icon: 'globe',
+    color: '#5e5ce6',
+    size: { w: 2, h: 2 },
+    refresh: 10,
+    permissions: [],
+    settings: [
+      { key: 'city1', label: 'City 1', type: 'select', 'default': 'Europe/London', options: CITY_OPTIONS },
+      { key: 'city2', label: 'City 2', type: 'select', 'default': 'America/New_York', options: CITY_OPTIONS },
+      { key: 'city3', label: 'City 3', type: 'select', 'default': 'Asia/Tokyo', options: CITY_OPTIONS },
+      { key: 'city4', label: 'City 4', type: 'select', 'default': '', options: CITY_OPTIONS }
+    ],
+    create: function (ctx) {
+      var s = ctx.settings;
+      var zones = [s.city1, s.city2, s.city3, s.city4].filter(function (z) { return z; });
+      var offsets = {}; // zone -> seconds east of UTC, from the Mac (Safari 9 has no Intl)
+      var nextFetch = 0;
+      var root = LD.el('div', 'col fill');
+      var list = LD.el('div', 'list grow');
+      root.appendChild(LD.el('div', 'widget-title', LD.t('World Clocks')));
+      root.appendChild(list);
+      ctx.el.appendChild(root);
+      LD.onTap(ctx.el, ctx.openSettings);
+
+      function row(zone, wall, here) {
+        var h = wall.getUTCHours();
+        var day = h >= 7 && h < 19;
+        var item = LD.el('div', 'list-item row world-row');
+        var icon = LD.el('div', day ? 'world-day' : 'world-night');
+        var text = LD.el('div', 'grow item-text');
+        icon.appendChild(LD.icon(day ? 'sun' : 'moon', 18));
+        text.appendChild(LD.el('div', 'ellipsis', LD.t(ZONE_NAMES[zone] || zone)));
+        text.appendChild(LD.el('div', 'item-meta ellipsis', LD.dayLabel(LD.isoDay(wall), LD.isoDay(here)) + ', ' +
+          LD.timeDifference(Math.round((wall - here) / 60000))));
+        item.appendChild(icon);
+        item.appendChild(text);
+        item.appendChild(LD.el('div', 'world-time', LD.clockTime(LD.pad2(h) + ':' + LD.pad2(wall.getUTCMinutes()))));
+        return item;
+      }
+
+      function render() {
+        var here = LD.macWall();
+        LD.clear(list);
+        LD.each(zones, function (zone) {
+          if (offsets[zone] !== undefined) { list.appendChild(row(zone, LD.macDate(offsets[zone]), here)); }
+        });
+      }
+
+      function fetchOffsets(done) {
+        var waiting = zones.length;
+        var failed = null;
+        nextFetch = Date.now() + OFFSETS_MS;
+        LD.each(zones, function (zone) {
+          ctx.api('GET', '/api/time?tz=' + encodeURIComponent(zone), null, function (err, data) {
+            if (err) {
+              failed = err;
+              nextFetch = Date.now() + 30000;
+            } else {
+              offsets[zone] = data.offset;
+              LD.setMacTime(data.now);
+            }
+            waiting -= 1;
+            if (!waiting) {
+              render();
+              if (!list.firstChild && failed) { LD.message(list, failed); }
+              done();
+            }
+          });
+        });
+      }
+
+      return {
+        refresh: function (done) {
+          if (!zones.length) {
+            LD.message(list, LD.t('Tap to choose cities'));
+            done();
+          } else if (Date.now() > nextFetch) {
+            fetchOffsets(done);
+          } else {
+            render();
+            done();
+          }
+        }
+      };
+    }
+  });
 })();
