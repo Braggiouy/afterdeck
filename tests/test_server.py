@@ -160,6 +160,12 @@ class ServerTests(unittest.TestCase):
         self.config['permissions']['downloads'] = False
         self.assertEqual(self.request('POST', '/api/downloads/open', {'name': 'a.pdf'})[0], 403)
 
+    def test_drives_follow_their_permission(self):
+        with mock.patch.object(host.stats, 'volumes', return_value=[]):
+            self.assertEqual(json.loads(self.request('GET', '/api/drives')[1]), {'drives': []})
+        self.config['permissions']['drives'] = False
+        self.assertEqual(self.request('POST', '/api/drives/eject', {'name': 'Backup'})[0], 403)
+
     def test_templates_fit_the_grid_and_use_known_widgets(self):
         with open(os.path.join(ROOT, 'agent', 'templates.json')) as f:
             templates = json.load(f)

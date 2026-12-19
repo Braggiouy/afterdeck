@@ -107,6 +107,25 @@ def disk():
     return du.total, du.total - du.free
 
 
+def volumes():
+    """The startup disk, then each volume mounted in /Volumes (external disks, disk images, network shares), as
+    {'name', 'path', 'total', 'free', 'ejectable'}."""
+    total, used = disk()
+    startup = {'name': 'Macintosh HD', 'path': '/', 'total': total, 'free': total - used, 'ejectable': False}
+    found = []
+    for name in sorted(os.listdir('/Volumes'), key=str.lower):
+        path = os.path.join('/Volumes', name)
+        if os.path.realpath(path) == '/':  # the startup disk's own name
+            startup['name'] = name
+        elif os.path.ismount(path):
+            try:
+                usage = shutil.disk_usage(path)
+            except OSError:  # a share that just went away
+                continue
+            found.append({'name': name, 'path': path, 'total': usage.total, 'free': usage.free, 'ejectable': True})
+    return [startup] + found
+
+
 def battery():
     return parse_pmset(run(['pmset', '-g', 'batt']))
 

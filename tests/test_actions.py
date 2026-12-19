@@ -7,7 +7,7 @@ import unittest
 from datetime import datetime, timezone
 from unittest import mock
 
-from agent import actions, awake, backup, bluetooth, commands, downloads, events, fetch, github, host, icons, speedtest, weather
+from agent import actions, awake, backup, bluetooth, commands, downloads, drives, events, fetch, github, host, icons, speedtest, weather
 from agent.errors import CommandError
 from agent.mac import apps, meetings, music, stats, system
 from agent.live import Hub
@@ -728,6 +728,29 @@ class DownloadsTest(unittest.TestCase):
                 with self.assertRaises(actions.ActionError):
                     downloads.open_file(name)
             self.assertEqual(open_file.call_count, 1)
+
+
+class DrivesTest(unittest.TestCase):
+    VOLUMES = [{'name': 'Macintosh HD', 'path': '/', 'total': 100, 'free': 40, 'ejectable': False},
+               {'name': 'Backup', 'path': '/Volumes/Backup', 'total': 50, 'free': 5, 'ejectable': True}]
+
+    def test_the_ipad_sees_names_and_space_but_no_paths(self):
+        with mock.patch.object(host.stats, 'volumes', return_value=self.VOLUMES):
+            self.assertEqual(drives.drives()['drives'][1], {'name': 'Backup', 'total': 50, 'free': 5, 'ejectable': True})
+
+    def test_only_a_connected_ejectable_drive_is_ejected(self):
+        with mock.patch.object(host.stats, 'volumes', return_value=self.VOLUMES), \
+                mock.patch.object(host.system, 'eject') as eject:
+            drives.eject('Backup')
+            for name in ('Macintosh HD', 'Gone', '/Volumes/Backup', None):
+                with self.assertRaisesRegex(actions.ActionError, 'is not connected'):
+                    drives.eject(name)
+        eject.assert_called_once_with('/Volumes/Backup')
+
+    def test_a_share_that_isnt_a_disk_is_unmounted(self):
+        with mock.patch.object(system, 'run', side_effect=[CommandError('not a disk'), '']) as run:
+            system.eject('/Volumes/share')
+        self.assertEqual([c.args[0][:2] for c in run.call_args_list], [['diskutil', 'eject'], ['diskutil', 'unmount']])
 
 
 if __name__ == '__main__':

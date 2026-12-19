@@ -68,6 +68,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Bluetooth Batteries** | Battery levels of connected Bluetooth devices, lowest first, with each AirPod and the case. Most non-Apple devices don't share their level with macOS |
 | **Time Machine** | When the last backup ran, the progress of one running now, and **Back Up Now** |
 | **Downloads** | The newest files in your Downloads folder, with size and when they arrived. Tap one to open it on the Mac, or **Show** it in Finder |
+| **Drives** | The startup disk, external disks, disk images and network shares with their free space, and **Eject** for all but the startup disk |
 | **Mac Screen** | A live view of the Mac's main display, every few seconds while its page is showing and the iPad isn't dimmed |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
@@ -251,7 +252,7 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true,
     "video": true, "football": true, "appearance": true, "commands": true, "speedtest": true,
     "bluetooth": true, "backup": true, "screen": true,
-    "downloads": true
+    "downloads": true, "drives": true
   },
   "commands": [{"name": "Disk", "run": "df -h /"}, {"name": "Containers", "run": "docker ps"}],
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]

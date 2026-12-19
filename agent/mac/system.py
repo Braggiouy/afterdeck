@@ -1,4 +1,4 @@
-"""The Mac itself: sound, clipboard, power, Time Machine, the screen, opening links and apps, its network and name, and starting at login."""
+"""The Mac itself: sound, clipboard, power, drives, Time Machine, the screen, opening links and apps, its network and name, and starting at login."""
 import json
 import os
 import plistlib
@@ -112,6 +112,16 @@ def dark_mode():
 
 def set_dark_mode(on):
     osascript('tell application "System Events" to tell appearance preferences to set dark mode to %s' % ('true' if on else 'false'))
+
+
+# --- Drives ----------------------------------------------------------------
+
+def eject(path):
+    """Ejects a disk so it can be unplugged. A network share isn't a disk of its own, so it is unmounted instead."""
+    try:
+        run(['diskutil', 'eject', path], timeout=30)
+    except CommandError:
+        run(['diskutil', 'unmount', path], timeout=30)
 
 
 # --- Time Machine ----------------------------------------------------------
