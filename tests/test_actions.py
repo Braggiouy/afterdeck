@@ -7,8 +7,8 @@ import unittest
 from datetime import datetime, timezone
 from unittest import mock
 
-from agent import actions, awake, backup, bluetooth, commands, downloads, drives, mail, events, fetch, github, host, icons, speedtest, weather
-from agent.errors import CommandError
+from agent import actions, awake, backup, bluetooth, commands, downloads, drives, mail, events, fetch, github, host, icons, photos, speedtest, weather
+from agent.errors import CommandError, NotFound
 from agent.mac import apps, meetings, music, stats, system
 from agent.mac import mail as mac_mail
 from agent.live import Hub
@@ -743,6 +743,56 @@ class DownloadsTest(unittest.TestCase):
                 with self.assertRaises(actions.ActionError):
                     downloads.open_file(name)
             self.assertEqual(open_file.call_count, 1)
+
+
+class PhotosTest(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = os.path.join(tmp.name, 'Frame')
+        self.home = os.path.join(tmp.name, 'home')
+        os.mkdir(self.folder)
+        for name in ['beach.JPG', 'dog.heic', '.hidden.jpg', 'notes.txt']:
+            with open(os.path.join(self.folder, name), 'w') as f:
+                f.write(name)
+        os.mkdir(os.path.join(self.folder, 'album.jpg'))
+        self.config = {'photos_folder': self.folder}
+        patcher = mock.patch.object(host.system, 'resize_photo', side_effect=self.resize)
+        self.resize_photo = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    @staticmethod
+    def resize(src, dest, size):
+        with open(dest, 'wb') as f:
+            f.write(b'small ' + os.path.basename(src).encode())
+
+    def test_lists_the_photos_in_the_folder_only(self):
+        self.assertEqual(photos.photos(self.config), {'photos': ['beach.JPG', 'dog.heic'], 'folder': self.folder})
+        self.assertEqual(photos.photos({'photos_folder': os.path.join(self.folder, 'missing')})['photos'], [])
+        self.assertEqual(photos.folder({}), '~/Pictures/Afterdeck')
+
+    def test_a_photo_is_made_small_once_and_never_from_outside_the_folder(self):
+        self.assertEqual(photos.photo(self.config, self.home, 'beach.JPG'), b'small beach.JPG')
+        self.assertEqual(photos.photo(self.config, self.home, 'beach.JPG'), b'small beach.JPG')
+        self.resize_photo.assert_called_once_with(os.path.join(self.folder, 'beach.JPG'), mock.ANY, photos.SIZE)
+        for name in ['../Frame/beach.JPG', 'notes.txt', '.hidden.jpg', 'album.jpg', None]:
+            with self.assertRaises(NotFound):
+                photos.photo(self.config, self.home, name)
+
+    def test_copies_of_removed_or_changed_photos_are_dropped(self):
+        photos.photo(self.config, self.home, 'beach.JPG')
+        photos.photo(self.config, self.home, 'dog.heic')
+        os.remove(os.path.join(self.folder, 'dog.heic'))
+        os.utime(os.path.join(self.folder, 'beach.JPG'), (1, 1))
+        self.assertEqual(photos.photo(self.config, self.home, 'beach.JPG'), b'small beach.JPG')
+        self.assertEqual(len(os.listdir(os.path.join(self.home, photos.CACHE))), 1)
+
+    def test_a_photo_the_mac_cannot_read_leaves_nothing_behind(self):
+        self.resize_photo.side_effect = CommandError('Could not read dog.heic')
+        with self.assertRaises(CommandError):
+            photos.photo(self.config, self.home, 'dog.heic')
+        self.assertEqual(os.listdir(os.path.join(self.home, photos.CACHE)), [])
 
 
 class DrivesTest(unittest.TestCase):

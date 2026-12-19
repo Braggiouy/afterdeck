@@ -36,6 +36,7 @@ DEFAULT_PERMISSIONS = {
     'downloads': True,
     'drives': True,
     'mail': True,
+    'photos': True,
 }
 
 class Store:

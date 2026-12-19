@@ -8,12 +8,19 @@ const vm = require('vm');
 
 const WEB = path.join(__dirname, '..', '..', 'web', 'js');
 
-function load() {
+function load(extra = []) {
   const timers = [];
   const streams = [];
   const requests = [];
+  const images = [];
   let now = 0;
-  const el = () => ({ style: {}, className: '', appendChild() {}, setAttribute() {}, addEventListener() {} });
+  const add = (t) => { timers.push(t); return t; };
+  const el = () => ({
+    style: {}, className: '', textContent: '', children: [], setAttribute() {}, addEventListener() {},
+    appendChild(child) { this.children.push(child); },
+    removeChild(child) { this.children.splice(this.children.indexOf(child), 1); },
+    querySelector(selector) { return this.children.find((c) => '.' + c.className === selector) || null; },
+  });
   class FakeEventSource {
     constructor(url) { this.url = url; this.readyState = 1; this.listeners = {}; streams.push(this); }
     addEventListener(type, fn) { this.listeners[type] = fn; }
@@ -30,16 +37,21 @@ function load() {
       open(method, url) { this.url = url; }
       setRequestHeader() {}
       send() {}
+      respond(data) {
+        Object.assign(this, { readyState: 4, status: 200, responseText: JSON.stringify(data) });
+        this.onreadystatechange();
+      }
     },
+    Image: class { constructor() { images.push(this); } },
     navigator: {},
     Date: Object.assign(function (...a) { return new Date(...a); }, { now: () => now }),
-    setTimeout: (fn, ms) => timers.push({ at: now + ms, fn }),
-    clearTimeout() {},
-    setInterval: (fn, ms) => timers.push({ at: now + ms, fn, every: ms }),
+    setTimeout: (fn, ms) => add({ at: now + ms, fn }),
+    clearTimeout: (t) => { if (timers.includes(t)) { timers.splice(timers.indexOf(t), 1); } },
+    setInterval: (fn, ms) => add({ at: now + ms, fn, every: ms }),
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  for (const file of ['core.js', 'i18n.js', 'i18n/es.js']) {
+  for (const file of ['core.js', 'i18n.js', 'i18n/es.js'].concat(extra)) {
     vm.runInContext(fs.readFileSync(path.join(WEB, file), 'utf8'), sandbox, { filename: file });
   }
   function advance(ms) {
@@ -54,7 +66,7 @@ function load() {
     }
     now = end;
   }
-  return { LD: sandbox.LD, streams, requests, advance };
+  return { LD: sandbox.LD, streams, requests, images, advance, el };
 }
 
 test('day labels name today, tomorrow, yesterday, then the weekday', () => {
@@ -145,4 +157,24 @@ test('requests the Mac may take long over wait longer than the rest', () => {
   LD.api('GET', '/api/reminders?list=', null);
   LD.api('GET', '/api/stats', null);
   assert.deepStrictEqual(requests.map((r) => r.timeout), [65000, 25000, 10000]);
+});
+
+test('the slideshow fades through every photo, skips one that fails and says when the folder is empty', () => {
+  const { LD, requests, images, advance, el } = load(['ambient.js']);
+  const frame = el();
+  const stop = LD.slideshow(frame, 60);
+  requests[0].respond({ photos: ['a.jpg', 'b.jpg'], folder: '~/Pictures/Afterdeck' });
+  images[0].onload();
+  const layers = frame.children;
+  assert.deepStrictEqual([layers[0].style.opacity, layers[1].style.opacity], [0, 1]);
+  assert.strictEqual(layers[1].style.backgroundImage, 'url("' + images[0].src + '")');
+  advance(60000);
+  images[1].onerror();
+  assert.deepStrictEqual(images.map((i) => i.src.split('name=')[1]).sort(), ['a.jpg', 'b.jpg']);
+  advance(2000); // both shown: a new shuffle
+  requests[1].respond({ photos: [], folder: '~/Pictures/Afterdeck' });
+  assert.strictEqual(frame.querySelector('.widget-msg').textContent, 'Add photos to ~/Pictures/Afterdeck on your Mac');
+  stop();
+  advance(120000);
+  assert.strictEqual(requests.length, 2);
 });
