@@ -40,6 +40,7 @@
 
   // The agent's own alerts, which the iPad translates (see LD.notificationCard). Listed so tests/test_i18n.py checks them.
   LD.N('Mac battery low');
+  LD.N('{device} battery low');
   LD.N('{percent}% remaining');
   LD.N('Starts at {time}');
   LD.N('Starts at {time} \u00B7 {location}');
