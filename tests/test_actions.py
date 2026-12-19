@@ -4,11 +4,12 @@ import socket
 import threading
 import time
 import unittest
+from datetime import datetime, timezone
 from unittest import mock
 
-from agent import actions, events, fetch, github, host, icons, weather
+from agent import actions, awake, backup, bluetooth, commands, events, fetch, github, host, icons, speedtest, weather
 from agent.errors import CommandError
-from agent.mac import apps, meetings, music, system
+from agent.mac import apps, meetings, music, stats, system
 from agent.live import Hub
 
 
@@ -333,6 +334,22 @@ class NotificationsTest(unittest.TestCase):
         centre.check()
         self.assertEqual(len(centre.snapshot()['items']), 2)
 
+    def test_low_bluetooth_batteries_alert_once_per_device(self):
+        from agent.notifications import Notifications
+
+        found = [{'name': 'Magic Mouse', 'levels': {'main': 10}}, {'name': 'AirPods', 'levels': {'left': 60, 'right': 12}}]
+        centre = Notifications(Hub(), {'permissions': {'stats': False, 'calendar': False, 'bluetooth': True}}, None)
+        with mock.patch.object(bluetooth, 'devices', side_effect=lambda: {'devices': found}):
+            centre.check()
+            centre.check()
+            self.assertEqual([n['title'] for n in centre.snapshot()['items']], ['AirPods battery low', 'Magic Mouse battery low'])
+            found[0]['levels']['main'] = 100
+            centre.check()
+            found[0]['levels']['main'] = 14
+            centre.check()
+        self.assertEqual(len(centre.snapshot()['items']), 3)
+        self.assertEqual(centre.snapshot()['items'][0]['i18n']['title'], ['{device} battery low', {'device': 'Magic Mouse'}])
+
     def test_meeting_alert_carries_the_event_to_join(self):
         from agent.notifications import Notifications
 
@@ -351,10 +368,10 @@ class NotificationsTest(unittest.TestCase):
 
         centre = Notifications(Hub(), {'permissions': {'stats': False, 'calendar': True}}, None)
         centre.focus_ready = True
-        centre.alerted = {('Old', time.time() - 2 * 86400), ('Recent', time.time() - 3600), 'battery'}
+        centre.alerted = {('Old', time.time() - 2 * 86400), ('Recent', time.time() - 3600)}
         with mock.patch.object(events, 'get_events', return_value={'events': []}):
             centre.check()
-        self.assertEqual({k if k == 'battery' else k[0] for k in centre.alerted}, {'Recent', 'battery'})
+        self.assertEqual({k[0] for k in centre.alerted}, {'Recent'})
 
     def _store(self):
         import tempfile
@@ -481,6 +498,200 @@ class GithubTests(unittest.TestCase):
         with mock.patch.object(github, '_gh', return_value='gh'), mock.patch.object(github, 'run', side_effect=error):
             with self.assertRaisesRegex(actions.ActionError, 'Sign in to GitHub'):
                 github.get_pulls()
+
+
+class FakeProcess:
+    def __init__(self):
+        self.running = True
+
+    def poll(self):
+        return None if self.running else 0
+
+    def terminate(self):
+        self.running = False
+
+    def wait(self):
+        return 0
+
+
+class AwakeTest(unittest.TestCase):
+    def test_on_for_a_while_off_again_and_on_until_turned_off(self):
+        started = []
+
+        def stay_awake(seconds=None):
+            started.append((seconds, FakeProcess()))
+            return started[-1][1]
+
+        keeper = awake.Awake()
+        with mock.patch.object(host.system, 'stay_awake', side_effect=stay_awake):
+            self.assertEqual(keeper.status(), {'on': False, 'until': None})
+            self.assertTrue(keeper.set(True, 60)['until'])
+            self.assertEqual(started[0][0], 3600)
+            self.assertEqual(keeper.set(True, 0), {'on': True, 'until': None})
+            self.assertFalse(started[0][1].running)  # the first one stopped when the second started
+            self.assertEqual(keeper.set(False), {'on': False, 'until': None})
+            self.assertFalse(started[1][1].running)
+            keeper.set(True, 10 ** 6)
+            self.assertEqual(started[2][0], awake.MAX_MINUTES * 60)
+            with self.assertRaises(actions.ActionError):
+                keeper.set(True, 'soon')
+
+    def test_caffeinate_ends_with_the_agent(self):
+        with mock.patch.object(system.subprocess, 'Popen') as popen:
+            system.stay_awake(600)
+        args = popen.call_args[0][0]
+        self.assertEqual(args[:2], ['caffeinate', '-i'])
+        self.assertEqual(args[args.index('-w') + 1], str(os.getpid()))
+        self.assertEqual(args[args.index('-t') + 1], '600')
+
+    def test_a_finished_caffeinate_shows_as_off(self):
+        process = FakeProcess()
+        keeper = awake.Awake()
+        with mock.patch.object(host.system, 'stay_awake', return_value=process):
+            keeper.set(True, 60)
+        process.running = False  # its time ran out
+        self.assertEqual(keeper.status(), {'on': False, 'until': None})
+
+
+class DarkModeTest(unittest.TestCase):
+    def test_reads_and_sets_the_appearance(self):
+        with mock.patch.object(system, 'osascript', return_value='true') as script:
+            self.assertTrue(system.dark_mode())
+            system.set_dark_mode(False)
+        self.assertIn('set dark mode to false', script.call_args[0][0])
+
+
+
+class CommandsTest(unittest.TestCase):
+    CONFIG = {'commands': [{'name': 'Disk', 'run': 'df -h /'}, {'name': 'Disk', 'run': 'ignored'}, {'name': ' '},
+                           {'run': 'no name'}, 'junk', {'name': 'Slow', 'run': 'sleep 99'}]}
+
+    def test_only_well_formed_commands_are_offered(self):
+        self.assertEqual(commands.configured(self.CONFIG), {'Disk': 'df -h /', 'Slow': 'sleep 99'})
+        self.assertEqual(commands.configured({}), {})
+
+    def test_a_run_keeps_its_result_and_the_iPad_can_only_name_a_command(self):
+        runner = commands.Commands(self.CONFIG)
+        with mock.patch.object(host.system, 'run_command', return_value=(1, '\x1b[31mfull\x1b[0m\n')) as run:
+            result = runner.run('Disk')
+            with self.assertRaisesRegex(actions.ActionError, 'No command named'):
+                runner.run('rm -rf /')
+        run.assert_called_once_with('df -h /', commands.TIMEOUT)
+        self.assertEqual((result['code'], result['output'], result['stopped']), (1, 'full', False))
+        listed = runner.list()['commands']
+        self.assertEqual([c['name'] for c in listed], ['Disk', 'Slow'])
+        self.assertEqual(listed[0]['last']['output'], 'full')
+        self.assertIsNone(listed[1]['last'])
+
+    def test_a_command_that_runs_too_long_is_reported_as_stopped(self):
+        timeout = commands.subprocess.TimeoutExpired('sleep', 30)
+        with mock.patch.object(host.system, 'run_command', side_effect=timeout):
+            result = commands.Commands(self.CONFIG).run('Slow')
+        self.assertEqual((result['code'], result['stopped']), (None, True))
+
+    def test_one_run_at_a_time(self):
+        runner = commands.Commands(self.CONFIG)
+        runner.runs.running.add('Disk')
+        with self.assertRaisesRegex(actions.ActionError, 'already running'):
+            runner.run('Disk')
+
+    def test_long_output_keeps_its_end(self):
+        output = commands.tidy('x' * commands.MAX_OUTPUT + 'END')
+        self.assertTrue(output.endswith('END'))
+        self.assertEqual(len(output), commands.MAX_OUTPUT + 1)
+
+    @unittest.skipUnless(os.path.exists('/bin/zsh'), 'needs the Mac\'s shell')
+    def test_the_mac_runs_it_in_the_login_shell_and_stops_it_in_time(self):
+        self.assertEqual(system.run_command('echo out; echo err >&2; exit 3', 10), (3, 'out\nerr\n'))
+        started = time.time()
+        with self.assertRaises(system.subprocess.TimeoutExpired):
+            system.run_command('sleep 20', 0.5)
+        self.assertLess(time.time() - started, 5)
+
+
+
+class SpeedTestTest(unittest.TestCase):
+    # Trimmed from a real `networkQuality -c` on macOS 27.
+    OUTPUT = json.dumps({'base_rtt': 35.02545928955078, 'dl_throughput': 505809248, 'ul_throughput': 46672960,
+                         'responsiveness': 105.80305480957031, 'interface_name': 'en0', 'il_tls_handshake': [43, 50]})
+
+    def test_reads_speeds_responsiveness_and_latency(self):
+        self.assertEqual(system.parse_network_quality(self.OUTPUT),
+                         {'download': 505809248, 'upload': 46672960, 'responsiveness': 106, 'latency': 35})
+
+    def test_a_test_without_results_is_an_error(self):
+        with self.assertRaisesRegex(CommandError, 'no network'):
+            system.parse_network_quality(json.dumps({'error_description': 'no network'}))
+
+    def test_the_last_result_is_kept_and_one_test_runs_at_a_time(self):
+        with mock.patch.object(host.system, 'speed_test', return_value={'download': 1}):
+            self.assertEqual(speedtest.run()['download'], 1)
+            self.assertEqual(speedtest.status()['last']['download'], 1)
+            speedtest._runs.running.add('speed')
+            try:
+                with self.assertRaisesRegex(actions.ActionError, 'already running'):
+                    speedtest.run()
+            finally:
+                speedtest._runs.running.discard('speed')
+
+
+class BluetoothTest(unittest.TestCase):
+    # Trimmed from `system_profiler SPBluetoothDataType -json`, with the battery fields Apple devices add.
+    OUTPUT = json.dumps({'SPBluetoothDataType': [{
+        'controller_properties': {'controller_state': 'attrib_on'},
+        'device_connected': [
+            {'MX Master 3S': {'device_address': 'AA:BB', 'device_minorType': 'Mouse'}},
+            {'AirPods Pro': {'device_batteryLevelLeft': '80%', 'device_batteryLevelRight': '12%',
+                             'device_batteryLevelCase': '55%', 'device_minorType': 'Headphones'}},
+            {'Magic Keyboard': {'device_batteryLevelMain': '64%', 'device_minorType': 'Keyboard'}}],
+        'device_not_connected': [{'Old Speaker': {'device_batteryLevelMain': '5%'}}]}]})
+
+    def test_reads_the_levels_of_connected_devices(self):
+        self.assertEqual(stats.parse_bluetooth(self.OUTPUT), [
+            {'name': 'MX Master 3S', 'levels': {}},
+            {'name': 'AirPods Pro', 'levels': {'left': 80, 'right': 12, 'case': 55}},
+            {'name': 'Magic Keyboard', 'levels': {'main': 64}}])
+
+    def test_lowest_battery_first_and_devices_without_a_level_last(self):
+        bluetooth._cache.clear()
+        with mock.patch.object(host.stats, 'bluetooth_devices', return_value=stats.parse_bluetooth(self.OUTPUT)):
+            self.assertEqual([d['name'] for d in bluetooth.devices()['devices']], ['AirPods Pro', 'Magic Keyboard', 'MX Master 3S'])
+        bluetooth._cache.clear()
+
+
+class TimeMachineTest(unittest.TestCase):
+    PREFS = {'Destinations': [{'SnapshotDates': [datetime(2026, 12, 17, 9, 0), datetime(2026, 12, 18, 21, 30)]},
+                              {'SnapshotDates': [datetime(2026, 12, 18, 8, 0)]}]}
+
+    def test_reads_the_newest_backup_across_destinations(self):
+        state = system.parse_backup({'Running': False, 'Percent': -1}, self.PREFS)
+        self.assertEqual(state, {'configured': True, 'running': False, 'percent': None,
+                                 'last': datetime(2026, 12, 18, 21, 30, tzinfo=timezone.utc).timestamp()})
+
+    def test_a_running_backup_shows_its_progress(self):
+        state = system.parse_backup({'Running': True, 'BackupPhase': 'Copying', 'Percent': 0.4237}, self.PREFS)
+        self.assertEqual((state['running'], state['percent']), (True, 42))
+        self.assertIsNone(system.parse_backup({'Running': True, 'Percent': -1}, self.PREFS)['percent'])
+
+    def test_no_destination_means_not_set_up(self):
+        self.assertEqual(system.parse_backup({'Running': False}, {'PreferencesVersion': 6}),
+                         {'configured': False, 'running': False, 'percent': None, 'last': None})
+
+    def test_backing_up_without_a_destination_is_refused(self):
+        state = {'configured': False, 'running': False, 'percent': None, 'last': None}
+        with mock.patch.object(host.system, 'backup_status', return_value=state), \
+                mock.patch.object(host.system, 'start_backup') as start:
+            with self.assertRaisesRegex(actions.ActionError, "isn't set up"):
+                backup.start()
+        start.assert_not_called()
+
+    def test_the_last_backup_is_given_on_the_macs_clock(self):
+        state = {'configured': True, 'running': False, 'percent': None, 'last': time.time() - 3 * 86400 - 60}
+        with mock.patch.object(host.system, 'backup_status', return_value=state):
+            last = backup.status()['last']
+        self.assertEqual(last['days'], 3)
+        self.assertRegex(last['time'], r'^\d\d:\d\d$')
+
 
 if __name__ == '__main__':
     unittest.main()

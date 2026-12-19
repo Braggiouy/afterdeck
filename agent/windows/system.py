@@ -9,7 +9,7 @@ import sys
 import uuid
 from ctypes import wintypes
 
-from ..errors import CommandError
+from ..errors import ActionError, CommandError
 from ..process import run
 from .script import powershell
 
@@ -213,3 +213,12 @@ def uninstall():
     except CommandError:
         pass
     print('Uninstalled the login task.')
+
+
+# --- Not on Windows yet (their permissions are in UNSUPPORTED) ---------------
+
+def _mac_only(*args, **kwargs):
+    raise ActionError('This only works on macOS for now')
+
+
+stay_awake = run_command = speed_test = dark_mode = set_dark_mode = backup_status = start_backup = screenshot = _mac_only

@@ -57,6 +57,8 @@
   // Requests the Mac may take longer to answer: its own time limit for the work, plus a few seconds.
   var SLOW_REQUESTS = {
     '/api/shortcuts/run': 65000,
+    '/api/commands/run': 35000,
+    '/api/speedtest/run': 65000,
     '/api/notifications': 125000, // setting up Focus signs two Shortcuts
     '/api/reminders': 25000,
     '/api/github': 25000,
@@ -415,11 +417,13 @@
     micSlash: MIC.concat([stroke('M4 3.5l16 17', 2.4)]),
     phoneDown: [fill('M2.6 13.4c5.2-4.6 13.6-4.6 18.8 0 .5.5.6 1.2.2 1.8l-1.5 2c-.4.5-1 .6-1.5.3l-2.4-1.3c-.4-.2-.6-.6-.6-1.1v-1.8a10 10 0 0 0-5.2 0v1.8c0 .5-.2.9-.6 1.1l-2.4 1.3c-.5.3-1.1.2-1.5-.3l-1.5-2c-.4-.6-.3-1.3.2-1.8z')],
     video: [fill('M2.5 8a2.2 2.2 0 0 1 2.2-2.2h8.6A2.2 2.2 0 0 1 15.5 8v8a2.2 2.2 0 0 1-2.2 2.2H4.7A2.2 2.2 0 0 1 2.5 16z'), fill('M16.8 10.3l4.7-3v9.4l-4.7-3z')],
+    battery: [stroke('M3.5 8.2A1.7 1.7 0 0 1 5.2 6.5h11.6a1.7 1.7 0 0 1 1.7 1.7v7.6a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7zM21 10.5v3', 1.8), fill('M6 9h8v6H6z')],
     bell: [fill('M12 2.5a1.2 1.2 0 0 0-1.2 1.2v.6A6 6 0 0 0 6 10.2v4.3l-1.7 2.2c-.4.5 0 1.3.6 1.3h14.2c.6 0 1-.8.6-1.3L18 14.5v-4.3a6 6 0 0 0-4.8-5.9v-.6A1.2 1.2 0 0 0 12 2.5zM9.5 19.3a2.5 2.5 0 0 0 5 0z')],
     location: [fill('M20.6 3.4L3.6 10.5c-.5.2-.4.9.1 1l6.9 1.9 1.9 6.9c.1.5.8.6 1 .1l7.1-17c.2-.4-.2-.8-.6-.6z')],
     soccer: [['circle', { cx: 12, cy: 12, r: 9.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.7 }],
       fill('M12 8.3l3.5 2.5-1.3 4.1H9.8l-1.3-4.1z'), stroke('M12 8.3V3.2M15.5 10.8l4.8-1.6M14.2 14.9l3 4.1M9.8 14.9l-3 4.1M8.5 10.8L3.7 9.2', 1.4)],
     arrowDown: [stroke('M12 4.5v15M6 13.5l6 6 6-6', 2.2)],
+    arrowsUpDown: [stroke('M8 19.5V5M4 9l4-4 4 4M16 4.5V19M12 15l4 4 4-4', 2.2)],
     arrowUp: [stroke('M12 19.5v-15M6 10.5l6-6 6 6', 2.2)],
     chevronLeft: [stroke('M15 5l-7 7 7 7', 2.4)],
     chevronRight: [stroke('M9 5l7 7-7 7', 2.4)],
@@ -427,6 +431,7 @@
     chevronDown: [stroke('M5 9l7 7 7-7', 2.4)],
     trash: [stroke('M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1l1-13')],
     grid: [fill('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')],
+    timeMachine: [stroke('M4.2 12a7.8 7.8 0 1 0 2.3-5.5M4 4v4h4M12 8v4.3l3 1.8')],
     clock: [['circle', { cx: 12, cy: 12, r: 9, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }], stroke('M12 7v5.2l3.4 2.1')],
     cloud: [fill('M7.4 19.5h10.2a4.3 4.3 0 0 0 .5-8.6 6 6 0 0 0-11.4 1.3 3.7 3.7 0 0 0 .7 7.3z')],
     gauge: [stroke('M4 16.5a8 8 0 1 1 16 0'), stroke('M12 16.5l3.8-4.6'), ['circle', { cx: 12, cy: 16.5, r: 1.8, fill: 'currentColor' }]],
@@ -440,6 +445,7 @@
       ['circle', { cx: 6, cy: 18.5, r: 2.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }],
       ['circle', { cx: 18, cy: 18.5, r: 2.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }],
       stroke('M6 7.8v8.4M18 16.2V9.5a3 3 0 0 0-3-3h-3.5M13.5 4l-2.5 2.5 2.5 2.5')],
+    terminal: [stroke('M4.5 4.5h15a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V6a1.5 1.5 0 0 1 1.5-1.5zM7 9.5l3 2.5-3 2.5M12.5 15h4.5')],
     checklist: [stroke('M3.8 6.5l1.6 1.6 2.9-3M3.8 12.5l1.6 1.6 2.9-3M3.8 18.5l1.6 1.6 2.9-3M11.5 7h8.5M11.5 13h8.5M11.5 19h8.5')],
     xmarkCircle: [['circle', { cx: 12, cy: 12, r: 10, fill: 'currentColor' }],
       ['path', { d: 'M8.5 8.5l7 7M15.5 8.5l-7 7', fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round' }]]

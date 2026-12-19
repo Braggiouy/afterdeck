@@ -1,9 +1,13 @@
-"""The Mac itself: sound, clipboard, power, opening links and apps, its network and name, and starting at login."""
+"""The Mac itself: sound, clipboard, power, Time Machine, the screen, opening links and apps, its network and name, and starting at login."""
+import json
 import os
 import plistlib
 import re
+import signal
 import subprocess
 import sys
+import tempfile
+from datetime import timezone
 
 from ..errors import CommandError
 from ..process import run
@@ -58,6 +62,104 @@ def display_sleep():
 
 def system_sleep():
     run(['pmset', 'sleepnow'])
+
+
+def stay_awake(seconds=None):
+    """A process that keeps the Mac from idle sleep for seconds (None: until stopped), and ends with the agent."""
+    args = ['caffeinate', '-i', '-w', str(os.getpid())] + (['-t', str(seconds)] if seconds else [])
+    return subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def run_command(command, timeout):
+    """(exit code, output) of a command from config.json, run by the login shell so it finds what Terminal finds. On a
+    timeout, it and everything it started are stopped, and subprocess.TimeoutExpired is raised."""
+    proc = subprocess.Popen(['/bin/zsh', '-lc', command], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, errors='replace', start_new_session=True)
+    try:
+        output = proc.communicate(timeout=timeout)[0]
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.communicate()
+        raise
+    return proc.returncode, output
+
+
+def parse_network_quality(text):
+    """Download and upload (bits/s), responsiveness (round trips per minute under load) and idle latency (ms) from
+    `networkQuality -c`."""
+    data = json.loads(text)
+    if 'dl_throughput' not in data:
+        raise CommandError(data.get('error_description') or 'The speed test gave no result')
+
+    def number(key):
+        value = data.get(key)
+        return round(value) if isinstance(value, (int, float)) else None
+
+    return {'download': number('dl_throughput'), 'upload': number('ul_throughput'),
+            'responsiveness': number('responsiveness'), 'latency': number('base_rtt')}
+
+
+def speed_test():
+    """Apple's own network quality test (macOS 12+): about 20 seconds against Apple's servers."""
+    return parse_network_quality(run(['networkQuality', '-c'], timeout=60))
+
+
+# --- Appearance ------------------------------------------------------------
+
+def dark_mode():
+    return osascript('tell application "System Events" to tell appearance preferences to get dark mode') == 'true'
+
+
+def set_dark_mode(on):
+    osascript('tell application "System Events" to tell appearance preferences to set dark mode to %s' % ('true' if on else 'false'))
+
+
+# --- Time Machine ----------------------------------------------------------
+
+TIME_MACHINE_PREFS = '/Library/Preferences/com.apple.TimeMachine.plist'
+
+
+def parse_backup(status, prefs):
+    """{'configured', 'running', 'percent' (while it runs, when known), 'last' (timestamp of the newest backup, or
+    None)} from `tmutil status -X` and Time Machine's preferences."""
+    destinations = prefs.get('Destinations') or []
+    dates = [d for dest in destinations for d in dest.get('SnapshotDates') or []]
+    running = bool(status.get('Running'))
+    percent = status.get('Percent')
+    known = running and isinstance(percent, (int, float)) and percent >= 0
+    return {'configured': bool(destinations), 'running': running, 'percent': round(percent * 100) if known else None,
+            # plistlib gives dates as UTC without a zone
+            'last': max(dates).replace(tzinfo=timezone.utc).timestamp() if dates else None}
+
+
+def backup_status():
+    status = plistlib.loads(run(['tmutil', 'status', '-X']).encode())
+    try:
+        with open(TIME_MACHINE_PREFS, 'rb') as f:
+            prefs = plistlib.load(f)
+    except (OSError, plistlib.InvalidFileException):
+        prefs = {}
+    return parse_backup(status, prefs)
+
+
+def start_backup():
+    run(['tmutil', 'startbackup'])
+
+
+# --- Screen ----------------------------------------------------------------
+
+def screenshot(width=1280):
+    """The main display as a JPEG at most width pixels across. Needs Screen Recording permission for the app running the
+    agent (e.g. Terminal)."""
+    fd, path = tempfile.mkstemp(suffix='.jpg')
+    os.close(fd)
+    try:
+        run(['screencapture', '-x', '-m', '-t', 'jpg', path])
+        run(['sips', '-Z', str(width), '-s', 'formatOptions', '60', path])
+        with open(path, 'rb') as f:
+            return f.read()
+    finally:
+        os.remove(path)
 
 
 # --- Opening links and apps (already checked by the caller) ----------------

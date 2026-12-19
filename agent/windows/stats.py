@@ -134,3 +134,8 @@ def network_bytes():
     count = wintypes.DWORD.from_buffer(table).value
     rows = (MIB_IFROW * count).from_buffer(table, ctypes.sizeof(wintypes.DWORD))
     return sum_interfaces((bytes(r.bPhysAddr[:r.dwPhysAddrLen]), r.dwType, r.dwInOctets, r.dwOutOctets) for r in rows)
+
+
+def bluetooth_devices():
+    """Windows has no simple way to read Bluetooth battery levels yet, so none are reported."""
+    return []

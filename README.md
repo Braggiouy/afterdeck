@@ -31,7 +31,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 - **Live**: music, volume, microphone, stats and notifications update the moment they change on the Mac.
 - **Meetings**: a countdown to your next meeting that turns into **Join**, opening Zoom, Teams, Meet or Webex on the Mac,
   switching Focus on until the meeting ends and pausing your music. Plus a big mute button for every app at once.
-- **Control the Mac**: volume, lock, sleep, open apps and sites, force quit, run your Shortcuts (HomeKit scenes included).
+- **Control the Mac**: volume, lock, sleep, keep awake, dark mode, open apps and sites, force quit, run your Shortcuts (HomeKit scenes included).
 - **Video**: play an MP4 file or a live or on-demand HLS stream in a widget, with a **Live** button to catch up. The Mac
   fetches it, so links whose certificates iOS 9 can't verify still play, and with a VPN on the Mac so do streams only
   available in another country.
@@ -54,15 +54,21 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **System Stats** | CPU, memory, disk, battery and network |
 | **Now Playing** | Spotify or Apple Music with album art, progress, controls and volume |
 | **Meeting** | Microphone mute for every app at once, and the mute, camera and leave buttons of Teams, Zoom, Webex or Google Meet |
-| **Notifications** | Meeting and battery alerts (tap a meeting's to join it), anything your scripts send, and a Focus switch |
+| **Notifications** | Meeting, battery and Bluetooth battery alerts (tap a meeting's to join it), anything your scripts send, and a Focus switch |
 | **Reminders** | A simple list, or synced with a list in Apple Reminders |
 | **WhatsApp** | Open WhatsApp, or a favourite chat, on the Mac |
 | **Shortcuts** | Run the Shortcuts you put in a folder named **Afterdeck** |
 | **Mac Controls** | Volume, mute, lock, screen off, sleep |
+| **Quick Settings** | **Keep Awake** stops the Mac from sleeping for an hour, three hours or until you turn it off (the screen can still turn off), and **Dark Mode** switches the Mac's appearance |
 | **Launcher** | Open apps and sites, shown with their real icons |
 | **Running Apps** | Every open app, with force quit |
 | **Video** | An MP4 file or an HLS stream (`.m3u8`, live or on demand) from a link, with play, seek, a **Live** button and a loading spinner |
 | **Football** | Live scores, fixtures and results for a competition, your team's next match and form, and the table. Tap a match for goals, cards, statistics and lineups. Goal alerts for your team |
+| **Command** | Runs a command you list in `config.json` on the Mac (`docker ps`, a disk check, a build status) and shows its output, when tapped or every few minutes |
+| **Internet Speed** | Download, upload, responsiveness and latency from macOS's own `networkQuality` test, run only when you tap **Test** |
+| **Bluetooth Batteries** | Battery levels of connected Bluetooth devices, lowest first, with each AirPod and the case. Most non-Apple devices don't share their level with macOS |
+| **Time Machine** | When the last backup ran, the progress of one running now, and **Back Up Now** |
+| **Mac Screen** | A live view of the Mac's main display, every few seconds while its page is showing and the iPad isn't dimmed |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
 ## 🚀 Quick start
@@ -120,6 +126,8 @@ What's different on a PC:
 - **Calendar** and **Next Meeting** read classic Outlook's calendar. The new Outlook for Windows has no way in yet.
 - **Meeting** buttons work with Teams (new and classic), Zoom and Webex. Google Meet can't be found in a browser on Windows.
 - **Shortcuts**, **Reminders** synced with Apple Reminders, and the **Focus** switch need a Mac, so they show greyed out.
+  So do **Quick Settings**, **Command**, **Internet Speed**, **Bluetooth Batteries**, **Time Machine** and **Mac Screen**,
+  which have no Windows version yet.
 
 Before a release, go through [docs/windows-test-checklist.md](docs/windows-test-checklist.md) on a real PC.
 
@@ -149,8 +157,9 @@ The first time a feature needs one, macOS asks the app that runs the agent (Term
 | Now Playing | Automation › Spotify and/or Music |
 | Calendar, Next Meeting | Calendars (full access) |
 | Reminders synced with Apple Reminders | Automation › Reminders |
-| Running Apps, force quit | Automation › System Events |
+| Running Apps, force quit, Dark Mode | Automation › System Events |
 | Lock screen, meeting mute and camera buttons | Accessibility (they press ⌃⌘Q, or the meeting's own shortcuts); for Google Meet also Automation › your browser |
+| Mac Screen | Screen Recording |
 | iPad connections | Allow incoming connections if the firewall asks; on macOS 15+, also **Local Network** |
 
 </details>
@@ -159,7 +168,7 @@ The first time a feature needs one, macOS asks the app that runs the agent (Term
 <summary><b>Notifications and Focus</b></summary>
 
 Afterdeck shows its own notifications, in the iPad's language, and keeps them when the agent restarts: 5 minutes before
-each meeting, when the Mac's battery drops to 15%, and anything you send:
+each meeting, when the Mac's or a Bluetooth device's battery drops to 15%, and anything you send:
 
 ```sh
 python3 -m agent --notify "Build finished" --body "All tests passed"
@@ -266,13 +275,18 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
     "stats": true, "weather": true, "music": true, "calendar": true, "processes": true, "processes.kill": true,
     "volume": true, "power": true, "open": true, "notes": true, "meeting": true,
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true,
-    "video": true, "football": true
+    "video": true, "football": true, "appearance": true, "commands": true, "speedtest": true,
+    "bluetooth": true, "backup": true, "screen": true
   },
+  "commands": [{"name": "Disk", "run": "df -h /"}, {"name": "Containers", "run": "docker ps"}],
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]
 }
 ```
 
 - **permissions**: switch off anything you don't want the iPad to do. Widgets that need it show a notice instead.
+- **commands**: what the Command widget can run, each with a name. The iPad picks one by name and can't add or change
+  them. A command runs in your login shell (so it finds what Terminal finds), gets 30 seconds, and shows the end of its
+  output.
 - **https**: `false` goes back to plain HTTP, for example if an iPad can't install the certificate.
 - **trusted_networks**: added by `--trust` (see Security).
 
@@ -292,9 +306,10 @@ Set `AFTERDECK_HOME` to use another config folder.
   TLS 1.2, so the agent makes its own certificate authority, signs a certificate for your Mac, and **deletes the authority's
   key**. The certificate the iPad trusts can never vouch for any other site.
 - **Authenticated**: every API call needs the token (about 50 random bits; run `--new-token` if it's ever seen).
-- **Limited**: the iPad can only use the features switched on in `permissions`. It can't run commands or scripts: it opens
-  apps by name, http(s) links, meeting links from your own calendar, WhatsApp chats by number, and only the Shortcuts you
-  put in the **Afterdeck** folder. Force quit only accepts apps from the running-apps list.
+- **Limited**: the iPad can only use the features switched on in `permissions`. It can't send commands or scripts of its
+  own: it opens apps by name, http(s) links, meeting links from your own calendar, WhatsApp chats by number, runs only
+  the commands you list in `config.json` and only the Shortcuts you put in the **Afterdeck** folder. Force quit only accepts apps from the running-apps list.
+  Mac Screen shows whatever is on the display: switch off the `screen` permission if the iPad sits where others can see it.
 - **Contained**: site icons are only fetched from public addresses, never from the Mac or your local network. Video links
   are fetched by the Mac too (only `http` and `https`, never the Mac itself, checked on every redirect; switch it off with
   the `video` permission); idle connections are closed after 20 seconds and each
@@ -328,7 +343,7 @@ A native app would also cost every user the Apple Developer Program or re-signin
 updates itself, and the Mac does the work anyway.
 
 **Does it need the internet?**
-Only for weather, location names, album art, site icons, football and the videos you add. Everything else stays between the iPad
+Only for weather, location names, album art, site icons, football, speed tests and the videos you add. Everything else stays between the iPad
 and the Mac.
 
 **Can I add my own widget?**

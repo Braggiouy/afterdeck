@@ -16,9 +16,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, events, football, github, host, tls, video, weather
+from . import __version__, actions, backup, bluetooth, commands, events, football, github, host, speedtest, tls, video, weather
 from . import icons
 from .icons import IconCache
+from .awake import Awake
 from .live import Hub
 from .i18n import fill
 from .notifications import Notifications
@@ -41,7 +42,7 @@ CONTENT_TYPES = {
     '.json': 'application/json',
 }
 
-Raw = collections.namedtuple('Raw', 'data ctype')
+Raw = collections.namedtuple('Raw', 'data ctype cache', defaults=('max-age=3600',))
 
 
 class App:
@@ -55,6 +56,8 @@ class App:
         self.data_lock = threading.Lock()
         self.paused = False  # set while the Mac is on an untrusted network
         self.icons = IconCache(store.base_dir)
+        self.awake = Awake()
+        self.commands = commands.Commands(config)
         self.hub = Hub()
         self.notifications = Notifications(self.hub, config, stats, store)
         self.hub.add('music', host.music.status, lambda d: 2 if d.get('state') == 'playing' else 5, 'music')
@@ -190,6 +193,11 @@ def power(app, query, body):
     return {'ok': True}
 
 
+def set_appearance(app, query, body):
+    host.system.set_dark_mode(bool(body.get('dark')))
+    return {'dark': host.system.dark_mode()}
+
+
 def open_target(app, query, body):
     if body.get('url'):
         actions.open_url(body['url'])
@@ -298,6 +306,18 @@ ROUTES = {
     ('GET', '/api/football/match'): ('football', lambda app, q, b: football.match_detail(q.get('league'), q.get('id'))),
     ('GET', '/api/football/logo'): ('football', football_logo),
     ('POST', '/api/power'): ('power', power),
+    ('GET', '/api/commands'): ('commands', lambda app, q, b: app.commands.list()),
+    ('POST', '/api/commands/run'): ('commands', lambda app, q, b: app.commands.run(b.get('name'))),
+    ('GET', '/api/speedtest'): ('speedtest', lambda app, q, b: speedtest.status()),
+    ('POST', '/api/speedtest/run'): ('speedtest', lambda app, q, b: speedtest.run()),
+    ('GET', '/api/bluetooth'): ('bluetooth', lambda app, q, b: bluetooth.devices()),
+    ('GET', '/api/backup'): ('backup', lambda app, q, b: backup.status()),
+    ('POST', '/api/backup'): ('backup', lambda app, q, b: backup.start()),
+    ('GET', '/api/screen'): ('screen', lambda app, q, b: Raw(host.system.screenshot(), 'image/jpeg', 'no-store')),
+    ('GET', '/api/awake'): ('power', lambda app, q, b: app.awake.status()),
+    ('POST', '/api/awake'): ('power', lambda app, q, b: app.awake.set(bool(b.get('on')), b.get('minutes'))),
+    ('GET', '/api/appearance'): ('appearance', lambda app, q, b: {'dark': host.system.dark_mode()}),
+    ('POST', '/api/appearance'): ('appearance', set_appearance),
     ('POST', '/api/open'): ('open', open_target),
     ('GET', '/api/data'): ('notes', get_data),
     ('POST', '/api/data'): ('notes', set_data),
@@ -359,7 +379,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json(500, {'error': str(e)})
 
         if isinstance(result, Raw):
-            self._send(200, result.ctype, result.data, cache='max-age=3600')
+            self._send(200, result.ctype, result.data, cache=result.cache)
         else:
             self._send_json(200, result)
 

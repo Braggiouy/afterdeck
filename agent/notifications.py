@@ -7,11 +7,12 @@ import collections
 import threading
 import time
 
-from . import clock, events, host
+from . import bluetooth, clock, events, host
 from .errors import ActionError, CommandError
 from .i18n import fill
 
 MEETING_LEAD = 5 * 60
+LOW_BATTERY = 15  # percent
 STATE_FILE = 'notifications.json'
 
 
@@ -27,7 +28,8 @@ class Notifications:
         self.focus_ready = False
         self.focus_end = None  # when Join's Focus turns off again; saved, so a restart can't leave Focus on
         self.focus_timer = None
-        self.alerted = set()  # meeting start keys and 'battery', so each alert fires once
+        self.alerted = set()  # (title, start) of meetings already announced
+        self.low_batteries = set()  # batteries already announced as low: 'computer', or ('bluetooth', name)
         self.watchers = []  # more alert sources (football), each a function called on every check
         self.watching = False  # a run of the watchers is under way
         self.lock = threading.Lock()
@@ -156,6 +158,15 @@ class Notifications:
 
         threading.Thread(target=run, name='alerts', daemon=True).start()
 
+    def _low_battery(self, key, percent, title, app):
+        """Alert once when a battery runs low, and again only after it has been charged. percent is None while charging."""
+        if percent is None or percent > LOW_BATTERY:
+            self.low_batteries.discard(key)
+        elif key not in self.low_batteries:
+            self.low_batteries.add(key)
+            body = ['{percent}% remaining', {'percent': percent}]
+            self.add(fill(*title), fill(*body), app, None, {'title': title, 'body': body})
+
     def check(self):
         """Live source: raises meeting and battery alerts while someone is listening."""
         if not self.focus_ready:
@@ -168,7 +179,7 @@ class Notifications:
                 upcoming = []
             now = time.time()
             # Forget meetings that started over a day ago, so the set doesn't grow for as long as the agent runs.
-            self.alerted = {k for k in self.alerted if k == 'battery' or k[1] > now - 86400}
+            self.alerted = {k for k in self.alerted if k[1] > now - 86400}
             for e in upcoming:
                 key = (e['title'], e['start'])
                 if not e['allDay'] and 0 <= e['start'] - now <= MEETING_LEAD and key not in self.alerted:
@@ -181,12 +192,16 @@ class Notifications:
                     self.add(e['title'], fill(*body), 'Calendar', e['id'] if e['link'] else None, {'body': body})
         self._run_watchers()
         battery = self.stats.battery() if permissions.get('stats') else None
-        if battery and battery['state'] == 'discharging' and battery['percent'] <= 15:
-            if 'battery' not in self.alerted:
-                self.alerted.add('battery')
-                title = ['Mac battery low', {}]
-                body = ['{percent}% remaining', {'percent': battery['percent']}]
-                self.add('%s battery low' % host.NAME, fill(*body), 'Battery', None, {'title': title, 'body': body})
-        elif battery:
-            self.alerted.discard('battery')
+        if battery:
+            discharging = battery['state'] == 'discharging'
+            title = ['{device} battery low', {'device': host.NAME}]
+            self._low_battery('computer', battery['percent'] if discharging else None, title, 'Battery')
+        if permissions.get('bluetooth'):
+            try:
+                devices = bluetooth.devices()['devices']
+            except (CommandError, OSError, ValueError):
+                devices = []
+            for d in devices:
+                self._low_battery(('bluetooth', d['name']), bluetooth.lowest(d), ['{device} battery low', {'device': d['name']}],
+                                  'Bluetooth')
         return self.snapshot()

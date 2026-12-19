@@ -113,6 +113,54 @@ class ServerTests(unittest.TestCase):
         self.assertFalse(data['permissions']['shortcuts'])
         self.assertTrue(data['permissions']['music'])
 
+    def test_quick_settings_routes_follow_their_permissions(self):
+        with mock.patch.object(host.system, 'dark_mode', return_value=True), \
+                mock.patch.object(host.system, 'set_dark_mode') as set_dark:
+            self.assertEqual(json.loads(self.request('GET', '/api/appearance')[1]), {'dark': True})
+            self.request('POST', '/api/appearance', {'dark': False})
+            set_dark.assert_called_once_with(False)
+            self.config['permissions']['appearance'] = False
+            self.assertEqual(self.request('POST', '/api/appearance', {'dark': True})[0], 403)
+        self.assertEqual(json.loads(self.request('GET', '/api/awake')[1]), {'on': False, 'until': None})
+        self.config['permissions']['power'] = False
+        self.assertEqual(self.request('POST', '/api/awake', {'on': True})[0], 403)
+
+    def test_commands_come_from_config_json_only(self):
+        self.config['commands'] = [{'name': 'Disk', 'run': 'df -h /'}]
+        with mock.patch.object(host.system, 'run_command', return_value=(0, 'ok')) as run:
+            status, body = self.request('POST', '/api/commands/run', {'name': 'Disk'})
+            self.assertEqual((status, json.loads(body)['output']), (200, 'ok'))
+            self.assertEqual(self.request('POST', '/api/commands/run', {'name': 'whoami'})[0], 400)
+        run.assert_called_once_with('df -h /', mock.ANY)
+        self.assertEqual(json.loads(self.request('GET', '/api/commands')[1])['commands'][0]['name'], 'Disk')
+        self.config['permissions']['commands'] = False
+        self.assertEqual(self.request('GET', '/api/commands')[0], 403)
+
+    def test_bluetooth_batteries_follow_their_permission(self):
+        from agent import bluetooth
+        bluetooth._cache.clear()
+        with mock.patch.object(host.stats, 'bluetooth_devices', return_value=[{'name': 'AirPods', 'levels': {'left': 50}}]):
+            self.assertEqual(json.loads(self.request('GET', '/api/bluetooth')[1])['devices'][0]['name'], 'AirPods')
+        bluetooth._cache.clear()
+        self.config['permissions']['bluetooth'] = False
+        self.assertEqual(self.request('GET', '/api/bluetooth')[0], 403)
+
+    def test_time_machine_follows_its_permission(self):
+        state = {'configured': True, 'running': True, 'percent': 10, 'last': None}
+        with mock.patch.object(host.system, 'backup_status', return_value=state):
+            self.assertEqual(json.loads(self.request('GET', '/api/backup')[1])['percent'], 10)
+        self.config['permissions']['backup'] = False
+        self.assertEqual(self.request('POST', '/api/backup', {})[0], 403)
+
+    def test_the_screen_is_never_cached_and_follows_its_permission(self):
+        with mock.patch.object(host.system, 'screenshot', return_value=b'\xff\xd8\xffjpeg'):
+            req = urllib.request.Request(self.base + '/api/screen?t=' + self.config['token'])
+            with urllib.request.urlopen(req) as resp:
+                self.assertEqual((resp.headers['Content-Type'], resp.headers['Cache-Control']), ('image/jpeg', 'no-store'))
+                self.assertEqual(resp.read(), b'\xff\xd8\xffjpeg')
+        self.config['permissions']['screen'] = False
+        self.assertEqual(self.request('GET', '/api/screen')[0], 403)
+
     def test_templates_fit_the_grid_and_use_known_widgets(self):
         with open(os.path.join(ROOT, 'agent', 'templates.json')) as f:
             templates = json.load(f)

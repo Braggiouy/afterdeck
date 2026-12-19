@@ -27,6 +27,12 @@ DEFAULT_PERMISSIONS = {
     'clipboard': True,
     'video': True,
     'football': True,
+    'appearance': True,
+    'commands': True,
+    'speedtest': True,
+    'bluetooth': True,
+    'backup': True,
+    'screen': True,
 }
 
 class Store:
