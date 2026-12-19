@@ -428,6 +428,7 @@
     chevronDown: [stroke('M5 9l7 7 7-7', 2.4)],
     trash: [stroke('M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1l1-13')],
     grid: [fill('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')],
+    timeMachine: [stroke('M4.2 12a7.8 7.8 0 1 0 2.3-5.5M4 4v4h4M12 8v4.3l3 1.8')],
     clock: [['circle', { cx: 12, cy: 12, r: 9, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }], stroke('M12 7v5.2l3.4 2.1')],
     cloud: [fill('M7.4 19.5h10.2a4.3 4.3 0 0 0 .5-8.6 6 6 0 0 0-11.4 1.3 3.7 3.7 0 0 0 .7 7.3z')],
     gauge: [stroke('M4 16.5a8 8 0 1 1 16 0'), stroke('M12 16.5l3.8-4.6'), ['circle', { cx: 12, cy: 16.5, r: 1.8, fill: 'currentColor' }]],

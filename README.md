@@ -66,6 +66,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Command** | Runs a command you list in `config.json` on the Mac (`docker ps`, a disk check, a build status) and shows its output, when tapped or every few minutes |
 | **Internet Speed** | Download, upload, responsiveness and latency from macOS's own `networkQuality` test, run only when you tap **Test** |
 | **Bluetooth Batteries** | Battery levels of connected Bluetooth devices, lowest first, with each AirPod and the case. Most non-Apple devices don't share their level with macOS |
+| **Time Machine** | When the last backup ran, the progress of one running now, and **Back Up Now** |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
 ## 🚀 Quick start
@@ -245,7 +246,7 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
     "volume": true, "power": true, "open": true, "notes": true, "meeting": true,
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true,
     "video": true, "football": true, "appearance": true, "commands": true, "speedtest": true,
-    "bluetooth": true
+    "bluetooth": true, "backup": true
   },
   "commands": [{"name": "Disk", "run": "df -h /"}, {"name": "Containers", "run": "docker ps"}],
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]

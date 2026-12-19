@@ -447,6 +447,15 @@ LD.addStrings('es', {
   'No battery level': 'Sin nivel de batería',
   'Left': 'Izq.',
   'Right': 'Der.',
+  // Time Machine
+  'Time Machine': 'Time Machine',
+  'Back Up Now': 'Hacer copia ahora',
+  'Backing up…': 'Haciendo copia…',
+  'Backing up… {percent}%': 'Haciendo copia… {percent}%',
+  'Backup started': 'Copia iniciada',
+  'Last backup {days} days ago': 'Última copia hace {days} días',
+  'Last backup {day} at {time}': 'Última copia: {day} a las {time}',
+  'No backups yet': 'Aún no hay copias',
   // Messages from the agent (LD.errorText)
   'A notification needs a title': 'Una notificación necesita un título',
   'A speed test is already running': 'Ya se está midiendo la velocidad',
@@ -492,6 +501,7 @@ LD.addStrings('es', {
   'The Mac\'s clipboard is empty': 'El portapapeles del Mac está vacío',
   'This competition has no table right now': 'Esta competición no tiene clasificación ahora mismo',
   'This event has no meeting link': 'Este evento no tiene enlace de reunión',
+  'Time Machine isn\'t set up on this Mac': 'Time Machine no está configurado en este Mac',
   'Too many saved lists': 'Demasiadas listas guardadas',
   'Unknown competition: {league}': 'Competición desconocida: {league}',
   'Unknown music command': 'Orden de música desconocida',

@@ -31,6 +31,7 @@ DEFAULT_PERMISSIONS = {
     'commands': True,
     'speedtest': True,
     'bluetooth': True,
+    'backup': True,
 }
 
 class Store:
