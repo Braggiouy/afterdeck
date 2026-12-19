@@ -53,7 +53,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **System Stats** | CPU, memory, disk, battery and network |
 | **Now Playing** | Spotify or Apple Music with album art, progress, controls and volume |
 | **Meeting** | Microphone mute for every app at once, and the mute, camera and leave buttons of Teams, Zoom, Webex or Google Meet |
-| **Notifications** | Meeting and battery alerts (tap a meeting's to join it), anything your scripts send, and a Focus switch |
+| **Notifications** | Meeting, battery and Bluetooth battery alerts (tap a meeting's to join it), anything your scripts send, and a Focus switch |
 | **Reminders** | A simple list, or synced with a list in Apple Reminders |
 | **WhatsApp** | Open WhatsApp, or a favourite chat, on the Mac |
 | **Shortcuts** | Run the Shortcuts you put in a folder named **Afterdeck** |
@@ -65,6 +65,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Football** | Live scores, fixtures and results for a competition, your team's next match and form, and the table. Tap a match for goals, cards, statistics and lineups. Goal alerts for your team |
 | **Command** | Runs a command you list in `config.json` on the Mac (`docker ps`, a disk check, a build status) and shows its output, when tapped or every few minutes |
 | **Internet Speed** | Download, upload, responsiveness and latency from macOS's own `networkQuality` test, run only when you tap **Test** |
+| **Bluetooth Batteries** | Battery levels of connected Bluetooth devices, lowest first, with each AirPod and the case. Most non-Apple devices don't share their level with macOS |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
 ## 🚀 Quick start
@@ -136,7 +137,7 @@ The first time a feature needs one, macOS asks the app that runs the agent (Term
 <summary><b>Notifications and Focus</b></summary>
 
 Afterdeck shows its own notifications, in the iPad's language, and keeps them when the agent restarts: 5 minutes before
-each meeting, when the Mac's battery drops to 15%, and anything you send:
+each meeting, when the Mac's or a Bluetooth device's battery drops to 15%, and anything you send:
 
 ```sh
 python3 -m agent --notify "Build finished" --body "All tests passed"
@@ -243,7 +244,8 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
     "stats": true, "weather": true, "music": true, "calendar": true, "processes": true, "processes.kill": true,
     "volume": true, "power": true, "open": true, "notes": true, "meeting": true,
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true,
-    "video": true, "football": true, "appearance": true, "commands": true, "speedtest": true
+    "video": true, "football": true, "appearance": true, "commands": true, "speedtest": true,
+    "bluetooth": true
   },
   "commands": [{"name": "Disk", "run": "df -h /"}, {"name": "Containers", "run": "docker ps"}],
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]

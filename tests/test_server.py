@@ -129,6 +129,15 @@ class ServerTests(unittest.TestCase):
         self.config['permissions']['commands'] = False
         self.assertEqual(self.request('GET', '/api/commands')[0], 403)
 
+    def test_bluetooth_batteries_follow_their_permission(self):
+        from agent import bluetooth
+        bluetooth._cache.clear()
+        with mock.patch.object(host.stats, 'bluetooth_devices', return_value=[{'name': 'AirPods', 'levels': {'left': 50}}]):
+            self.assertEqual(json.loads(self.request('GET', '/api/bluetooth')[1])['devices'][0]['name'], 'AirPods')
+        bluetooth._cache.clear()
+        self.config['permissions']['bluetooth'] = False
+        self.assertEqual(self.request('GET', '/api/bluetooth')[0], 403)
+
     def test_templates_fit_the_grid_and_use_known_widgets(self):
         with open(os.path.join(ROOT, 'agent', 'templates.json')) as f:
             templates = json.load(f)

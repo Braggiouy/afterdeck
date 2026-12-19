@@ -91,6 +91,7 @@ LD.addStrings('es', {
   'Music paused': 'Música en pausa',
   'Tap to join': 'Toca para unirte',
   'Mac battery low': 'Batería del Mac baja',
+  '{device} battery low': 'Batería de {device} baja',
   '{percent}% remaining': 'Queda un {percent}%',
   'Starts at {time}': 'Empieza a las {time}',
   'Starts at {time} · {location}': 'Empieza a las {time} · {location}',
@@ -439,6 +440,13 @@ LD.addStrings('es', {
   'Testing… about 20 seconds': 'Midiendo… unos 20 segundos',
   'Not tested yet': 'Aún sin medir',
   'Tested at {time}': 'Medido a las {time}',
+  // Bluetooth Batteries
+  'Bluetooth Batteries': 'Baterías Bluetooth',
+  'Case': 'Estuche',
+  'No Bluetooth devices connected': 'No hay dispositivos Bluetooth conectados',
+  'No battery level': 'Sin nivel de batería',
+  'Left': 'Izq.',
+  'Right': 'Der.',
   // Messages from the agent (LD.errorText)
   'A notification needs a title': 'Una notificación necesita un título',
   'A speed test is already running': 'Ya se está midiendo la velocidad',

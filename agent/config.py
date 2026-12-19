@@ -30,6 +30,7 @@ DEFAULT_PERMISSIONS = {
     'appearance': True,
     'commands': True,
     'speedtest': True,
+    'bluetooth': True,
 }
 
 class Store:

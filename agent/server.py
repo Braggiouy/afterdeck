@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, commands, events, football, github, host, speedtest, tls, video, weather
+from . import __version__, actions, bluetooth, commands, events, football, github, host, speedtest, tls, video, weather
 from . import icons
 from .icons import IconCache
 from .awake import Awake
@@ -309,6 +309,7 @@ ROUTES = {
     ('POST', '/api/commands/run'): ('commands', lambda app, q, b: app.commands.run(b.get('name'))),
     ('GET', '/api/speedtest'): ('speedtest', lambda app, q, b: speedtest.status()),
     ('POST', '/api/speedtest/run'): ('speedtest', lambda app, q, b: speedtest.run()),
+    ('GET', '/api/bluetooth'): ('bluetooth', lambda app, q, b: bluetooth.devices()),
     ('GET', '/api/awake'): ('power', lambda app, q, b: app.awake.status()),
     ('POST', '/api/awake'): ('power', lambda app, q, b: app.awake.set(bool(b.get('on')), b.get('minutes'))),
     ('GET', '/api/appearance'): ('appearance', lambda app, q, b: {'dark': host.system.dark_mode()}),
