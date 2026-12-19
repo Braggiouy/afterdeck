@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, backup, bluetooth, commands, downloads, drives, events, football, github, host, speedtest, tls, video, weather
+from . import __version__, actions, backup, bluetooth, commands, downloads, drives, events, football, github, host, mail, speedtest, tls, video, weather
 from . import icons
 from .icons import IconCache
 from .awake import Awake
@@ -318,6 +318,8 @@ ROUTES = {
     ('POST', '/api/downloads/reveal'): ('downloads', lambda app, q, b: downloads.reveal(b.get('name'))),
     ('GET', '/api/drives'): ('drives', lambda app, q, b: drives.drives()),
     ('POST', '/api/drives/eject'): ('drives', lambda app, q, b: drives.eject(b.get('name'))),
+    ('GET', '/api/mail'): ('mail', lambda app, q, b: mail.unread()),
+    ('POST', '/api/mail/open'): ('mail', lambda app, q, b: mail.open_message(b.get('id'))),
     ('GET', '/api/screen'): ('screen', lambda app, q, b: Raw(host.system.screenshot(), 'image/jpeg', 'no-store')),
     ('GET', '/api/awake'): ('power', lambda app, q, b: app.awake.status()),
     ('POST', '/api/awake'): ('power', lambda app, q, b: app.awake.set(bool(b.get('on')), b.get('minutes'))),

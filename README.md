@@ -70,6 +70,7 @@ library, so there is nothing to `pip install`, nothing to build and nothing to i
 | **Downloads** | The newest files in your Downloads folder, with size and when they arrived. Tap one to open it on the Mac, or **Show** it in Finder |
 | **Drives** | The startup disk, external disks, disk images and network shares with their free space, and **Eject** for all but the startup disk |
 | **Clipboard** | Both ways: bring the text copied on the Mac to the iPad, or type or paste on the iPad and send it to the Mac's clipboard |
+| **Unread Mail** | Unread count for each Apple Mail account and the newest unread messages; tap one to open it in Mail on the Mac. Only while Mail is open |
 | **Mac Screen** | A live view of the Mac's main display, every few seconds while its page is showing and the iPad isn't dimmed |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
@@ -135,6 +136,7 @@ The first time a feature needs one, macOS asks the app that runs the agent (Term
 | Running Apps, force quit, Dark Mode | Automation › System Events |
 | Lock screen, meeting mute and camera buttons | Accessibility (they press ⌃⌘Q, or the meeting's own shortcuts); for Google Meet also Automation › your browser |
 | Mac Screen | Screen Recording |
+| Unread Mail | Automation › Mail |
 | Downloads | Files and Folders › Downloads Folder (macOS asks the first time) |
 | iPad connections | Allow incoming connections if the firewall asks; on macOS 15+, also **Local Network** |
 
@@ -253,7 +255,7 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true,
     "video": true, "football": true, "appearance": true, "commands": true, "speedtest": true,
     "bluetooth": true, "backup": true, "screen": true,
-    "downloads": true, "drives": true
+    "downloads": true, "drives": true, "mail": true
   },
   "commands": [{"name": "Disk", "run": "df -h /"}, {"name": "Containers", "run": "docker ps"}],
   "trusted_networks": [{"id": "12:34:56:78:9a:bc", "name": "Home"}]

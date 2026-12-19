@@ -7,9 +7,10 @@ import unittest
 from datetime import datetime, timezone
 from unittest import mock
 
-from agent import actions, awake, backup, bluetooth, commands, downloads, drives, events, fetch, github, host, icons, speedtest, weather
+from agent import actions, awake, backup, bluetooth, commands, downloads, drives, mail, events, fetch, github, host, icons, speedtest, weather
 from agent.errors import CommandError
 from agent.mac import apps, meetings, music, stats, system
+from agent.mac import mail as mac_mail
 from agent.live import Hub
 
 
@@ -765,6 +766,41 @@ class DrivesTest(unittest.TestCase):
         with mock.patch.object(system, 'run', side_effect=[CommandError('not a disk'), '']) as run:
             system.eject('/Volumes/share')
         self.assertEqual([c.args[0][:2] for c in run.call_args_list], [['diskutil', 'eject'], ['diskutil', 'unmount']])
+
+
+class MailTest(unittest.TestCase):
+    UNREAD = {'running': True, 'accounts': [{'name': 'Work', 'unread': 3}, {'name': 'Home', 'unread': 1}],
+              'latest': [{'id': 'a1@example.com', 'sender': '"Ana Pérez" <ana@example.com>', 'subject': 'Lunch?',
+                          'account': 'Home', 'at': time.time()}]}
+
+    def setUp(self):
+        mail._cache.clear()
+        self.addCleanup(mail._cache.clear)
+
+    def test_sender_names(self):
+        self.assertEqual(mail.sender_name('Ana Pérez <ana@example.com>'), 'Ana Pérez')
+        self.assertEqual(mail.sender_name('"Pérez, Ana" <ana@example.com>'), 'Pérez, Ana')
+        self.assertEqual(mail.sender_name('<ana@example.com>'), 'ana@example.com')
+        self.assertEqual(mail.sender_name('ana@example.com'), 'ana@example.com')
+
+    def test_unread_totals_and_messages(self):
+        with mock.patch.object(host.mail, 'unread', return_value=self.UNREAD):
+            data = mail.unread()
+        self.assertEqual((data['total'], data['latest'][0]['sender']), (4, 'Ana Pérez'))
+        self.assertEqual(set(data['latest'][0]), {'id', 'sender', 'subject', 'account', 'day', 'time'})
+
+    def test_mail_that_isnt_open_isnt_launched(self):
+        with mock.patch.object(host.mail, 'unread', return_value={'running': False}):
+            self.assertEqual(mail.unread(), {'running': False})
+
+    def test_only_a_listed_message_opens(self):
+        with mock.patch.object(host.mail, 'unread', return_value=self.UNREAD), \
+                mock.patch.object(mac_mail, 'run') as run:
+            with self.assertRaisesRegex(actions.ActionError, 'no longer unread'):
+                mail.open_message('a1@example.com')  # not listed yet
+            mail.unread()
+            mail.open_message('a1@example.com')
+        run.assert_called_once_with(['open', 'message://%3Ca1@example.com%3E'])
 
 
 if __name__ == '__main__':

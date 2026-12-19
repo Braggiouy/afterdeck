@@ -173,6 +173,15 @@ class ServerTests(unittest.TestCase):
         self.config['permissions']['clipboard'] = False
         self.assertEqual(self.request('POST', '/api/clipboard', {'text': 'hello'})[0], 403)
 
+    def test_mail_follows_its_permission(self):
+        with mock.patch.object(host.mail, 'unread', return_value={'running': False}):
+            from agent import mail
+            mail._cache.clear()
+            self.assertEqual(json.loads(self.request('GET', '/api/mail')[1]), {'running': False})
+            mail._cache.clear()
+        self.config['permissions']['mail'] = False
+        self.assertEqual(self.request('GET', '/api/mail')[0], 403)
+
     def test_templates_fit_the_grid_and_use_known_widgets(self):
         with open(os.path.join(ROOT, 'agent', 'templates.json')) as f:
             templates = json.load(f)
