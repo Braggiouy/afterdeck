@@ -118,7 +118,7 @@ Safari gives web pages no way to keep the screen awake, so this is set on the iP
 1. **Settings › General › Auto-Lock › Never** (on later iPadOS: **Settings › Display & Brightness**). Keep the iPad on a charger.
 2. Optional: **Settings › General › Accessibility › Guided Access** locks the iPad to Afterdeck. Triple-click the Home
    button to start and stop it.
-3. In Afterdeck, **Edit › Settings › Dimming** sets the night dimming hours, which follow the Mac's clock (an old iPad's may be off). The moon button dims straight away, and **Dim When Mac Is Idle** dims after a few minutes away from the Mac (never during a meeting). Set **While Idle, Show** to **Photo Frame** and the iPad becomes a photo frame with the time instead. When dimmed, a tap wakes the screen for 5 minutes.
+3. In Afterdeck, **Edit › Settings › Dimming** sets the night dimming hours, which follow the Mac's clock (an old iPad's may be off). The moon button dims straight away, and **Dim When Mac Is Idle** dims after a few minutes away from the Mac (never during a meeting). Set **At Night, Show** to **Night Clock** for a nightstand: a large, soft amber clock with your next event, as bright as **Strength** allows. Set **While Idle, Show** to **Photo Frame** and the iPad becomes a photo frame with the time instead. When dimmed, a tap wakes the screen for 5 minutes.
 4. Afterdeck looks after itself: it reloads when the agent is updated and restarted, once a night while dimmed (old Safari
    slowly leaks memory on a page that never closes), and reconnects its live updates if they go quiet after Wi-Fi drops.
 

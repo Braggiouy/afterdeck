@@ -60,6 +60,8 @@ LD.addStrings('es', {
   'Dimming': 'Atenuación',
   'Dim from': 'Atenuar desde',
   'Until': 'Hasta',
+  'At Night, Show': 'De noche, mostrar',
+  'Night Clock': 'Reloj nocturno',
   'Strength': 'Intensidad',
   'Low': 'Baja',
   'Medium': 'Media',
@@ -71,8 +73,8 @@ LD.addStrings('es', {
   'After 30 min': 'Tras 30 min',
   'While Idle, Show': 'Durante la inactividad, mostrar',
   'Dimmed Dashboard': 'Panel atenuado',
-  'Same start and end turns night dimming off. Idle dimming waits while a meeting is on. The Photo Frame shows the photos in Pictures/Afterdeck on the Mac. When dimmed, a tap wakes the screen for 5 minutes.':
-    'Si el inicio y el fin coinciden, la atenuación nocturna se desactiva. La atenuación por inactividad espera mientras hay una reunión. El marco de fotos muestra las fotos de Imágenes/Afterdeck en el Mac. Con la pantalla atenuada, un toque la despierta durante 5 minutos.',
+  'Same start and end turns night dimming off. The Night Clock shows the time and your next event in soft amber, as bright as Strength allows. Idle dimming waits while a meeting is on. The Photo Frame shows the photos in Pictures/Afterdeck on the Mac. When dimmed, a tap wakes the screen for 5 minutes.':
+    'Si el inicio y el fin coinciden, la atenuación nocturna se desactiva. El reloj nocturno muestra la hora y tu próximo evento en ámbar suave, con el brillo que permita la intensidad. La atenuación por inactividad espera mientras hay una reunión. El marco de fotos muestra las fotos de Imágenes/Afterdeck en el Mac. Con la pantalla atenuada, un toque la despierta durante 5 minutos.',
   'General': 'General',
   'Language': 'Idioma',
   'Notification Banners': 'Avisos de notificaciones',

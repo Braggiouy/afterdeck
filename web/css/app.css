@@ -170,6 +170,9 @@ svg { display: block; }
 .ambient-clock { position: absolute; left: 40px; bottom: 60px; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6); }
 .ambient-time { font-size: 104px; font-weight: 200; line-height: 1; }
 .ambient-date { margin-top: 6px; font-size: 26px; font-weight: 500; }
+#ambient.clock .ambient-clock { top: 26%; left: 0; right: 0; bottom: auto; color: #ff9f0a; text-align: center; text-shadow: none; }
+#ambient.clock .ambient-time { font-size: 200px; }
+.ambient-next { margin-top: 22px; font-size: 22px; opacity: 0.75; }
 
 /* ---- Buttons ---- */
 button {

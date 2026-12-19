@@ -5,7 +5,7 @@
   var COLS = 6;
   var ROWS = 4;
   var WALLPAPERS = ['dusk', 'ocean', 'forest', 'graphite'];
-  var DEFAULT_SETTINGS = { nightStart: 22, nightEnd: 7, dimOpacity: 0.7, pixelShift: true, wallpaper: 'dusk', theme: 'dark', banners: true, idleDim: 0, idleScreen: 'dim', language: 'en' };
+  var DEFAULT_SETTINGS = { nightStart: 22, nightEnd: 7, dimOpacity: 0.7, pixelShift: true, wallpaper: 'dusk', theme: 'dark', banners: true, idleDim: 0, idleScreen: 'dim', nightScreen: 'dim', language: 'en' };
   // Small orbit the whole UI moves along, one step every 2 minutes.
   var SHIFTS = [[0, 0], [2, 0], [2, 2], [0, 2], [-2, 2], [-2, 0], [-2, -2], [0, -2], [2, -2]];
   var TAP_SLOP = 10;
@@ -723,6 +723,9 @@
         form([
           { key: 'nightStart', label: 'Dim from', type: 'select', options: hours },
           { key: 'nightEnd', label: 'Until', type: 'select', options: hours },
+          { key: 'nightScreen', label: 'At Night, Show', type: 'select', options: [
+            { value: 'dim', label: 'Dimmed Dashboard' }, { value: 'clock', label: 'Night Clock' }
+          ] },
           { key: 'dimOpacity', label: 'Strength', type: 'select', options: [
             { value: 0.5, label: 'Low' }, { value: 0.7, label: 'Medium' }, { value: 0.85, label: 'High' }
           ] },
@@ -733,7 +736,7 @@
             { value: 'dim', label: 'Dimmed Dashboard' }, { value: 'photos', label: 'Photo Frame' }
           ] }
         ]),
-        LD.el('div', 'group-footer', LD.t('Same start and end turns night dimming off. Idle dimming waits while a meeting is on. The Photo Frame shows the photos in Pictures/Afterdeck on the Mac. When dimmed, a tap wakes the screen for 5 minutes.'))
+        LD.el('div', 'group-footer', LD.t('Same start and end turns night dimming off. The Night Clock shows the time and your next event in soft amber, as bright as Strength allows. Idle dimming waits while a meeting is on. The Photo Frame shows the photos in Pictures/Afterdeck on the Mac. When dimmed, a tap wakes the screen for 5 minutes.'))
       ] },
       { label: 'General', parts: [
         form([
@@ -870,16 +873,17 @@
     var theme = layout.settings.theme;
     LD.setTheme(theme === 'light' || (theme === 'auto' && !night));
     var idle = layout.settings.idleDim > 0 && macIdle >= layout.settings.idleDim && !meetingLive;
-    var screen = ''; // '' shows the dashboard; 'dim' darkens it; 'photos' covers it with the screensaver
+    var screen = ''; // '' shows the dashboard; 'dim' darkens it; 'photos' and 'clock' cover it
     if (Date.now() >= wakeUntil && (dimOverride === null ? night : dimOverride)) {
-      screen = 'dim';
+      screen = layout.settings.nightScreen === 'clock' ? 'clock' : 'dim';
     } else if (Date.now() >= wakeUntil && idle) {
       screen = layout.settings.idleScreen === 'photos' && permissions.photos ? 'photos' : 'dim';
     }
-    dimEl.style.opacity = screen === 'dim' ? layout.settings.dimOpacity : 0;
+    var darken = screen === 'dim' || screen === 'clock'; // the dim layer also softens the night clock
+    dimEl.style.opacity = darken ? layout.settings.dimOpacity : 0;
     LD.showAmbient(screen, macWall);
     LD.setDimmed(screen !== '');
-    dimEl.style.pointerEvents = screen === 'dim' ? 'auto' : 'none'; // the first tap only wakes, it never presses what's underneath
+    dimEl.style.pointerEvents = darken ? 'auto' : 'none'; // the first tap only wakes, it never presses what's underneath
   }
 
   function wake() {

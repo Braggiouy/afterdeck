@@ -1,4 +1,4 @@
-/* Afterdeck ambient screens: the photo slideshow, and the screensaver shown over the dashboard. ES5 only. */
+/* Afterdeck ambient screens: the photo slideshow, and the screensaver and night clock shown over the dashboard. ES5 only. */
 (function () {
   'use strict';
 
@@ -102,38 +102,73 @@
     };
   };
 
-  // ---- Screensaver: photos with the time, over the dashboard ----
+  // ---- Screens over the dashboard: photos with the time, or the night clock ----
 
   var screenEl = document.getElementById('ambient');
-  var stopSlides = null;
-  var clockTimer = null;
+  var shown = '';
+  var stops = []; // what the shown screen keeps running, stopped when it goes
 
-  function renderClock(clock, wall) {
-    var d = wall();
-    var time = LD.clockTime(LD.pad2(d.getUTCHours()) + ':' + LD.pad2(d.getUTCMinutes()));
-    if (clock.firstChild.textContent === time) { return; }
-    clock.firstChild.textContent = time;
-    clock.lastChild.textContent = LD.longDate(d.getUTCDay(), d.getUTCMonth(), d.getUTCDate());
-    // Nudged a little each minute, so the same pixels never stay lit.
-    clock.style.webkitTransform = 'translate(' + Math.round(Math.random() * 24) + 'px,' + Math.round(Math.random() * -24) + 'px)';
+  function every(ms, fn) {
+    fn();
+    var timer = setInterval(fn, ms);
+    stops.push(function () { clearInterval(timer); });
   }
 
-  /** Shows the screensaver ('photos') or hides it (''). wall() is the Mac's time, read with getUTCHours() and the like. */
+  function clockFace(wall) {
+    var face = LD.el('div', 'ambient-clock');
+    var time = LD.el('div', 'ambient-time');
+    var date = LD.el('div', 'ambient-date');
+    face.appendChild(time);
+    face.appendChild(date);
+    every(10000, function () {
+      var d = wall();
+      var text = LD.clockTime(LD.pad2(d.getUTCHours()) + ':' + LD.pad2(d.getUTCMinutes()));
+      if (time.textContent === text) { return; }
+      time.textContent = text;
+      date.textContent = LD.longDate(d.getUTCDay(), d.getUTCMonth(), d.getUTCDate());
+      // Nudged a little each minute, so the same pixels never stay lit.
+      face.style.webkitTransform = 'translate(' + Math.round(Math.random() * 24) + 'px,' + Math.round(Math.random() * -24) + 'px)';
+    });
+    return face;
+  }
+
+  /** The next timed event on the Mac's calendar as "Tomorrow 09:30 · Standup", or '' when there is none. */
+  LD.nextEventText = function (data) {
+    for (var i = 0; i < data.events.length; i += 1) {
+      var e = data.events[i];
+      if (!e.allDay && e.start > data.now) { return LD.dayLabel(e.day, data.today) + ' ' + LD.clockTime(e.from) + ' \u00B7 ' + e.title; }
+    }
+    return '';
+  };
+
+  // Left empty without calendar access.
+  function nextEvent() {
+    var line = LD.el('div', 'ambient-next');
+    every(600000, function () {
+      LD.api('GET', '/api/calendar?days=2', null, function (err, data) {
+        line.textContent = err ? '' : LD.nextEventText(data);
+      });
+    });
+    return line;
+  }
+
+  /** Covers the dashboard with the photo screensaver ('photos') or the night clock ('clock'); any other mode uncovers it.
+   *  wall() is the Mac's time, read with getUTCHours() and the like. */
   LD.showAmbient = function (mode, wall) {
-    var on = mode === 'photos';
-    if (on === !!stopSlides) { return; }
-    clearInterval(clockTimer);
-    if (stopSlides) { stopSlides(); }
-    stopSlides = null;
+    if (mode !== 'photos' && mode !== 'clock') { mode = ''; }
+    if (mode === shown) { return; }
+    shown = mode;
+    LD.each(stops, function (stop) { stop(); });
+    stops = [];
     LD.clear(screenEl);
-    screenEl.className = on ? '' : 'hidden';
-    if (!on) { return; }
-    var clock = LD.el('div', 'ambient-clock');
-    clock.appendChild(LD.el('div', 'ambient-time'));
-    clock.appendChild(LD.el('div', 'ambient-date'));
-    stopSlides = LD.slideshow(screenEl, SCREENSAVER_SECONDS);
-    screenEl.appendChild(clock);
-    renderClock(clock, wall);
-    clockTimer = setInterval(function () { renderClock(clock, wall); }, 10000);
+    screenEl.className = mode || 'hidden';
+    if (!mode) { return; }
+    var face = clockFace(wall);
+    if (mode === 'photos') {
+      stops.push(LD.slideshow(screenEl, SCREENSAVER_SECONDS));
+    } else {
+      face.appendChild(nextEvent());
+    }
+    screenEl.appendChild(face);
   };
 })();
