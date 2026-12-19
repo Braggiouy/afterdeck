@@ -178,3 +178,16 @@ test('the slideshow fades through every photo, skips one that fails and says whe
   advance(120000);
   assert.strictEqual(requests.length, 2);
 });
+
+test('the night clock names the next timed event, skipping all-day and past ones', () => {
+  const { LD } = load(['ambient.js']);
+  const data = { now: 1000, today: '2026-12-19', events: [
+    { allDay: false, start: 900, day: '2026-12-19', from: '08:00', title: 'Gym' },
+    { allDay: true, start: 1100, day: '2026-12-20', from: '00:00', title: 'Holiday' },
+    { allDay: false, start: 1200, day: '2026-12-20', from: '09:30', title: 'Standup' }
+  ] };
+  assert.strictEqual(LD.nextEventText(data), 'Tomorrow 09:30 · Standup');
+  LD.setLanguage('es');
+  assert.strictEqual(LD.nextEventText(data), 'Mañana 09:30 · Standup');
+  assert.strictEqual(LD.nextEventText({ now: 1000, today: '2026-12-19', events: [] }), '');
+});
