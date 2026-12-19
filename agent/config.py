@@ -33,6 +33,7 @@ DEFAULT_PERMISSIONS = {
     'bluetooth': True,
     'backup': True,
     'screen': True,
+    'downloads': True,
 }
 
 class Store:
