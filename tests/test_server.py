@@ -145,6 +145,15 @@ class ServerTests(unittest.TestCase):
         self.config['permissions']['backup'] = False
         self.assertEqual(self.request('POST', '/api/backup', {})[0], 403)
 
+    def test_the_screen_is_never_cached_and_follows_its_permission(self):
+        with mock.patch.object(host.system, 'screenshot', return_value=b'\xff\xd8\xffjpeg'):
+            req = urllib.request.Request(self.base + '/api/screen?t=' + self.config['token'])
+            with urllib.request.urlopen(req) as resp:
+                self.assertEqual((resp.headers['Content-Type'], resp.headers['Cache-Control']), ('image/jpeg', 'no-store'))
+                self.assertEqual(resp.read(), b'\xff\xd8\xffjpeg')
+        self.config['permissions']['screen'] = False
+        self.assertEqual(self.request('GET', '/api/screen')[0], 403)
+
     def test_templates_fit_the_grid_and_use_known_widgets(self):
         with open(os.path.join(ROOT, 'agent', 'templates.json')) as f:
             templates = json.load(f)

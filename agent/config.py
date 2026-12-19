@@ -32,6 +32,7 @@ DEFAULT_PERMISSIONS = {
     'speedtest': True,
     'bluetooth': True,
     'backup': True,
+    'screen': True,
 }
 
 class Store:

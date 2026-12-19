@@ -42,7 +42,7 @@ CONTENT_TYPES = {
     '.json': 'application/json',
 }
 
-Raw = collections.namedtuple('Raw', 'data ctype')
+Raw = collections.namedtuple('Raw', 'data ctype cache', defaults=('max-age=3600',))
 
 
 class App:
@@ -312,6 +312,7 @@ ROUTES = {
     ('GET', '/api/bluetooth'): ('bluetooth', lambda app, q, b: bluetooth.devices()),
     ('GET', '/api/backup'): ('backup', lambda app, q, b: backup.status()),
     ('POST', '/api/backup'): ('backup', lambda app, q, b: backup.start()),
+    ('GET', '/api/screen'): ('screen', lambda app, q, b: Raw(host.system.screenshot(), 'image/jpeg', 'no-store')),
     ('GET', '/api/awake'): ('power', lambda app, q, b: app.awake.status()),
     ('POST', '/api/awake'): ('power', lambda app, q, b: app.awake.set(bool(b.get('on')), b.get('minutes'))),
     ('GET', '/api/appearance'): ('appearance', lambda app, q, b: {'dark': host.system.dark_mode()}),
@@ -377,7 +378,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json(500, {'error': str(e)})
 
         if isinstance(result, Raw):
-            self._send(200, result.ctype, result.data, cache='max-age=3600')
+            self._send(200, result.ctype, result.data, cache=result.cache)
         else:
             self._send_json(200, result)
 

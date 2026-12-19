@@ -699,6 +699,8 @@ input, textarea, select {
 .bt-device { padding: 6px 0; }
 .bt-level { font-size: 14px; color: rgba(235, 235, 245, 0.6); }
 .backup-state { font-size: 15px; color: rgba(235, 235, 245, 0.6); padding-top: 6px; }
+.screen-view { border-radius: 8px; background: no-repeat center; -webkit-background-size: contain; background-size: contain; }
+.screen-view.live { background-color: #000; }
 
 /* Quick Settings */
 .qs-row { font-size: 16px; }
