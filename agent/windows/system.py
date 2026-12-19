@@ -9,8 +9,9 @@ import sys
 import uuid
 from ctypes import wintypes
 
-from ..errors import ActionError, CommandError
+from ..errors import CommandError
 from ..process import run
+from . import mac_only
 from .script import powershell
 
 # --- Sound: Core Audio's IAudioEndpointVolume, called through its COM vtable ---------------------------------------
@@ -101,6 +102,10 @@ def set_mic(muted):
 
 def clipboard_text():
     return powershell('Get-Clipboard -Raw')
+
+
+def set_clipboard_text(text):
+    powershell('Set-Clipboard -Value $argv[0]', text)
 
 
 # --- Power -----------------------------------------------------------------
@@ -217,8 +222,5 @@ def uninstall():
 
 # --- Not on Windows yet (their permissions are in UNSUPPORTED) ---------------
 
-def _mac_only(*args, **kwargs):
-    raise ActionError('This only works on macOS for now')
-
-
-stay_awake = run_command = speed_test = dark_mode = set_dark_mode = backup_status = start_backup = screenshot = _mac_only
+stay_awake = run_command = speed_test = dark_mode = set_dark_mode = backup_status = start_backup = screenshot = mac_only
+open_file = reveal = eject = mac_only

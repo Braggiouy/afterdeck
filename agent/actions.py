@@ -38,7 +38,7 @@ def set_mic(muted):
     return host.system.get_volume()
 
 
-MAX_CLIPBOARD = 8192  # a long link or manifest URL, not a document
+MAX_CLIPBOARD = 8192  # a long link, a note or a snippet, not a document
 
 
 def clipboard_text():
@@ -52,6 +52,16 @@ def clipboard_text():
     if len(text) > MAX_CLIPBOARD:
         raise ActionError('The Mac\'s clipboard holds too much text to paste')
     return {'text': text}
+
+
+def set_clipboard(text):
+    """Puts text from the iPad on the computer's clipboard, to paste there."""
+    if not isinstance(text, str) or not text.strip():
+        raise ActionError('Type or paste some text first')
+    if len(text) > MAX_CLIPBOARD:
+        raise ActionError('That is too much text to send')
+    host.system.set_clipboard_text(text)
+    return {'ok': True}
 
 
 # --- Apps and URLs ---------------------------------------------------------

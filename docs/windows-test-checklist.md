@@ -44,7 +44,8 @@ a real PC. Go through this list with the iPad, then the rest of [the iPad checkl
 - [ ] Controls: Lock locks the PC; Screen off turns the display off; Sleep sleeps it
 - [ ] Dim When PC Is Idle: leave the PC alone and the iPad dims; use it and the iPad wakes within 15 seconds
 - [ ] Shortcuts and Apple Reminders show greyed out; the Focus switch explains that Windows doesn't allow it
-- [ ] Quick Settings, Command, Internet Speed, Bluetooth Batteries, Time Machine and Mac Screen show greyed out
+- [ ] Quick Settings, Command, Internet Speed, Bluetooth Batteries, Time Machine, Mac Screen, Downloads, Drives and Unread Mail show greyed out
+- [ ] Clipboard: From PC brings the PC's copied text (accents intact); To PC puts the box's text on the PC's clipboard
 - [ ] The PC's low battery alert says "PC battery low" (and "Batería de PC baja" in Spanish)
 - [ ] Video, GitHub (`winget install GitHub.cli`, then `gh auth login`), Weather and the checklist work as on the Mac
 - [ ] No action says "PC unreachable" while the PC is on, even the first one after a restart: the iPad waits 10 seconds

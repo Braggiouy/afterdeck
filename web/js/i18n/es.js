@@ -103,6 +103,7 @@ LD.addStrings('es', {
   'July': 'julio', 'August': 'agosto', 'September': 'septiembre', 'October': 'octubre', 'November': 'noviembre',
   'December': 'diciembre',
   '{weekday}, {month} {date}': '{weekday}, {date} de {month}',
+  '{month} {date}': '{date} de {month}',
   'AM': 'a. m.',
   'PM': 'p. m.',
   'Today': 'Hoy',
@@ -458,11 +459,30 @@ LD.addStrings('es', {
   // Mac Screen
   'Mac Screen': 'Pantalla del Mac',
   'Couldn\'t capture the screen. Allow Screen Recording for the app running the agent.': 'No se pudo capturar la pantalla. Permite la grabación de pantalla a la app que ejecuta el agente.',
+  // Downloads
+  'Downloads': 'Descargas',
+  'Nothing in Downloads': 'No hay nada en Descargas',
+  // Drives
+  'Drives': 'Discos',
+  '{free} free of {total}': '{free} libres de {total}',
+  '{name} was ejected': 'Se expulsó {name}',
+  // Clipboard
+  'Clipboard': 'Portapapeles',
+  'Copied on your Mac': 'Copiado en tu Mac',
+  'From Mac': 'Desde el Mac',
+  'To Mac': 'Al Mac',
+  'Type or paste here, or get the text copied on the Mac': 'Escribe o pega aquí, o trae el texto copiado en el Mac',
+  // Unread Mail
+  'Unread Mail': 'Correo sin leer',
+  'Mail isn\'t open on your Mac': 'Mail no está abierto en tu Mac',
+  'No unread mail': 'No hay correo sin leer',
+  'No subject': 'Sin asunto',
   // Messages from the agent (LD.errorText)
   'A notification needs a title': 'Una notificación necesita un título',
   'A speed test is already running': 'Ya se está midiendo la velocidad',
   'Allow calendar access on the Mac: {pane}': 'Permite el acceso a los calendarios en el Mac: {pane}',
   'No command named "{name}" in config.json': 'No hay ningún comando llamado "{name}" en config.json',
+  'Open {name} on the Mac itself: it would run': 'Abre {name} en el propio Mac: se ejecutaría',
   'System Settings > Privacy & Security > Calendars': 'Ajustes del Sistema > Privacidad y seguridad > Calendarios',
   'System Preferences > Security & Privacy > Privacy > Calendars': 'Preferencias del Sistema > Seguridad y privacidad > Privacidad > Calendarios',
   'Artwork too large': 'La carátula es demasiado grande',
@@ -504,6 +524,8 @@ LD.addStrings('es', {
   'Saved lists are full: remove some items': 'Las listas guardadas están llenas: quita algunos elementos',
   'Sign in to GitHub first: run gh auth login on the Mac': 'Inicia sesión en GitHub primero: ejecuta gh auth login en el Mac',
   'That app is not running': 'Esa app no está abierta',
+  'That is too much text to send': 'Es demasiado texto para enviar',
+  'That message is no longer unread': 'Ese mensaje ya no está sin leer',
   'The Mac\'s clipboard has no text': 'El portapapeles del Mac no tiene texto',
   'The Mac\'s clipboard holds too much text to paste': 'El portapapeles del Mac tiene demasiado texto para pegarlo',
   'The Mac\'s clipboard is empty': 'El portapapeles del Mac está vacío',
@@ -511,6 +533,7 @@ LD.addStrings('es', {
   'This event has no meeting link': 'Este evento no tiene enlace de reunión',
   'Time Machine isn\'t set up on this Mac': 'Time Machine no está configurado en este Mac',
   'Too many saved lists': 'Demasiadas listas guardadas',
+  'Type or paste some text first': 'Primero escribe o pega algún texto',
   'Unknown competition: {league}': 'Competición desconocida: {league}',
   'Unknown music command': 'Orden de música desconocida',
   'Unknown player': 'Reproductor desconocido',
@@ -519,5 +542,7 @@ LD.addStrings('es', {
   'Unknown time zone: {zone}': 'Zona horaria desconocida: {zone}',
   'Use the app name, not a path': 'Usa el nombre de la app, no una ruta',
   'Use the full number with its country code, e.g. +44 7700 900123': 'Usa el número completo con el prefijo del país, p. ej. +34 600 123 456',
-  '{name} is already running': '{name} ya se está ejecutando'
+  '{name} is already running': '{name} ya se está ejecutando',
+  '{name} is no longer in Downloads': '{name} ya no está en Descargas',
+  '{name} is not connected': '{name} no está conectado'
 });

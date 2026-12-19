@@ -5,7 +5,7 @@ import unittest
 from unittest import mock
 
 from agent.errors import ActionError, CommandError
-from agent.windows import calendar, meetings, music, script, stats, system
+from agent.windows import calendar, mail, meetings, music, script, stats, system
 
 
 class StatsTest(unittest.TestCase):
@@ -86,10 +86,16 @@ class SystemTest(unittest.TestCase):
         self.assertEqual(system.format_mac(bytes([0x12, 0x3, 0xab, 0, 0xff, 1])), '12:03:ab:00:ff:01')
 
     def test_mac_only_features_are_explained_not_crashed(self):
-        for feature in (system.stay_awake, system.dark_mode, system.run_command, system.backup_status, system.screenshot):
+        for feature in (system.stay_awake, system.dark_mode, system.run_command, system.backup_status, system.screenshot,
+                        system.open_file, system.eject, stats.volumes, mail.unread):
             with self.assertRaisesRegex(ActionError, 'only works on macOS'):
                 feature('x', 1)
         self.assertEqual(stats.bluetooth_devices(), [])
+
+    def test_clipboard_text_travels_as_an_argument(self):
+        with mock.patch.object(system, 'powershell') as powershell:
+            system.set_clipboard_text('Año "x"; exit')
+        self.assertEqual(powershell.call_args.args, ('Set-Clipboard -Value $argv[0]', 'Año "x"; exit'))
 
 
 if __name__ == '__main__':

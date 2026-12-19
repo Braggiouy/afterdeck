@@ -7,9 +7,10 @@ import unittest
 from datetime import datetime, timezone
 from unittest import mock
 
-from agent import actions, awake, backup, bluetooth, commands, events, fetch, github, host, icons, speedtest, weather
+from agent import actions, awake, backup, bluetooth, commands, downloads, drives, mail, events, fetch, github, host, icons, speedtest, weather
 from agent.errors import CommandError
 from agent.mac import apps, meetings, music, stats, system
+from agent.mac import mail as mac_mail
 from agent.live import Hub
 
 
@@ -204,6 +205,20 @@ class ClipboardTest(unittest.TestCase):
         for reply in (CommandError("Can't make picture into type text"), '', 'x' * (actions.MAX_CLIPBOARD + 1)):
             with mock.patch.object(host.system, 'clipboard_text', side_effect=[reply]), self.assertRaises(actions.ActionError):
                 actions.clipboard_text()
+
+
+class SetClipboardTest(unittest.TestCase):
+    def test_text_goes_to_the_macs_clipboard_as_an_argument(self):
+        with mock.patch.object(system, 'osascript') as osascript:
+            actions.set_clipboard('Café "quoted" end tell')
+        self.assertEqual(osascript.call_args.args[1:], ('Café "quoted" end tell',))
+
+    def test_empty_or_long_text_is_refused(self):
+        with mock.patch.object(host.system, 'set_clipboard_text') as set_text:
+            for text in ('', '  ', None, 'x' * (actions.MAX_CLIPBOARD + 1)):
+                with self.assertRaises(actions.ActionError):
+                    actions.set_clipboard(text)
+        set_text.assert_not_called()
 
 
 class RouterAddressTest(unittest.TestCase):
@@ -691,6 +706,101 @@ class TimeMachineTest(unittest.TestCase):
             last = backup.status()['last']
         self.assertEqual(last['days'], 3)
         self.assertRegex(last['time'], r'^\d\d:\d\d$')
+
+
+class DownloadsTest(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        for i, name in enumerate(['old.pdf', 'Tool.app', 'photos', '.DS_Store', 'movie.mp4.crdownload', 'new.zip']):
+            path = os.path.join(tmp.name, name)
+            if '.' in name and not name.endswith('.app'):
+                with open(path, 'w') as f:
+                    f.write('x' * 10)
+            else:
+                os.mkdir(path)
+            time.sleep(0.01)  # each arrives after the last
+        patcher = mock.patch.object(downloads, 'FOLDER', tmp.name)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_newest_first_without_hidden_or_unfinished_files(self):
+        files = downloads.recent()['files']
+        self.assertEqual([f['name'] for f in files], ['new.zip', 'photos', 'Tool.app', 'old.pdf'])
+        self.assertEqual([(f['folder'], f['size'], f['runnable']) for f in files],
+                         [(False, 10, False), (True, None, False), (False, mock.ANY, True), (False, 10, False)])
+
+    def test_only_files_in_the_folder_open_and_apps_only_show(self):
+        with mock.patch.object(host.system, 'open_file') as open_file, mock.patch.object(host.system, 'reveal') as reveal:
+            downloads.open_file('new.zip')
+            open_file.assert_called_once_with(os.path.join(downloads.FOLDER, 'new.zip'))
+            with self.assertRaisesRegex(actions.ActionError, 'it would run'):
+                downloads.open_file('Tool.app')
+            downloads.reveal('Tool.app')
+            reveal.assert_called_once_with(os.path.join(downloads.FOLDER, 'Tool.app'))
+            for name in ('../.ssh/id_rsa', '/etc/hosts', '.DS_Store', None):
+                with self.assertRaises(actions.ActionError):
+                    downloads.open_file(name)
+            self.assertEqual(open_file.call_count, 1)
+
+
+class DrivesTest(unittest.TestCase):
+    VOLUMES = [{'name': 'Macintosh HD', 'path': '/', 'total': 100, 'free': 40, 'ejectable': False},
+               {'name': 'Backup', 'path': '/Volumes/Backup', 'total': 50, 'free': 5, 'ejectable': True}]
+
+    def test_the_ipad_sees_names_and_space_but_no_paths(self):
+        with mock.patch.object(host.stats, 'volumes', return_value=self.VOLUMES):
+            self.assertEqual(drives.drives()['drives'][1], {'name': 'Backup', 'total': 50, 'free': 5, 'ejectable': True})
+
+    def test_only_a_connected_ejectable_drive_is_ejected(self):
+        with mock.patch.object(host.stats, 'volumes', return_value=self.VOLUMES), \
+                mock.patch.object(host.system, 'eject') as eject:
+            drives.eject('Backup')
+            for name in ('Macintosh HD', 'Gone', '/Volumes/Backup', None):
+                with self.assertRaisesRegex(actions.ActionError, 'is not connected'):
+                    drives.eject(name)
+        eject.assert_called_once_with('/Volumes/Backup')
+
+    def test_a_share_that_isnt_a_disk_is_unmounted(self):
+        with mock.patch.object(system, 'run', side_effect=[CommandError('not a disk'), '']) as run:
+            system.eject('/Volumes/share')
+        self.assertEqual([c.args[0][:2] for c in run.call_args_list], [['diskutil', 'eject'], ['diskutil', 'unmount']])
+
+
+class MailTest(unittest.TestCase):
+    UNREAD = {'running': True, 'accounts': [{'name': 'Work', 'unread': 3}, {'name': 'Home', 'unread': 1}],
+              'latest': [{'id': 'a1@example.com', 'sender': '"Ana Pérez" <ana@example.com>', 'subject': 'Lunch?',
+                          'account': 'Home', 'at': time.time()}]}
+
+    def setUp(self):
+        mail._cache.clear()
+        self.addCleanup(mail._cache.clear)
+
+    def test_sender_names(self):
+        self.assertEqual(mail.sender_name('Ana Pérez <ana@example.com>'), 'Ana Pérez')
+        self.assertEqual(mail.sender_name('"Pérez, Ana" <ana@example.com>'), 'Pérez, Ana')
+        self.assertEqual(mail.sender_name('<ana@example.com>'), 'ana@example.com')
+        self.assertEqual(mail.sender_name('ana@example.com'), 'ana@example.com')
+
+    def test_unread_totals_and_messages(self):
+        with mock.patch.object(host.mail, 'unread', return_value=self.UNREAD):
+            data = mail.unread()
+        self.assertEqual((data['total'], data['latest'][0]['sender']), (4, 'Ana Pérez'))
+        self.assertEqual(set(data['latest'][0]), {'id', 'sender', 'subject', 'account', 'day', 'time'})
+
+    def test_mail_that_isnt_open_isnt_launched(self):
+        with mock.patch.object(host.mail, 'unread', return_value={'running': False}):
+            self.assertEqual(mail.unread(), {'running': False})
+
+    def test_only_a_listed_message_opens(self):
+        with mock.patch.object(host.mail, 'unread', return_value=self.UNREAD), \
+                mock.patch.object(mac_mail, 'run') as run:
+            with self.assertRaisesRegex(actions.ActionError, 'no longer unread'):
+                mail.open_message('a1@example.com')  # not listed yet
+            mail.unread()
+            mail.open_message('a1@example.com')
+        run.assert_called_once_with(['open', 'message://%3Ca1@example.com%3E'])
 
 
 if __name__ == '__main__':

@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, backup, bluetooth, commands, events, football, github, host, speedtest, tls, video, weather
+from . import __version__, actions, backup, bluetooth, commands, downloads, drives, events, football, github, host, mail, speedtest, tls, video, weather
 from . import icons
 from .icons import IconCache
 from .awake import Awake
@@ -298,6 +298,7 @@ ROUTES = {
         'shortcuts': actions.list_shortcuts(), 'folder': actions.SHORTCUTS_FOLDER}),
     ('POST', '/api/shortcuts/run'): ('shortcuts', lambda app, q, b: {'name': actions.run_shortcut(b.get('id'))}),
     ('GET', '/api/clipboard'): ('clipboard', lambda app, q, b: actions.clipboard_text()),
+    ('POST', '/api/clipboard'): ('clipboard', lambda app, q, b: actions.set_clipboard(b.get('text'))),
     ('GET', '/api/video'): ('video', None),  # streamed, so Handler._video answers it
     ('GET', '/api/video/problem'): ('video', lambda app, q, b: video.problem(q.get('url', ''))),
     ('GET', '/api/football/scores'): ('football', lambda app, q, b: football.scores(q.get('league'), q.get('team'))),
@@ -313,6 +314,13 @@ ROUTES = {
     ('GET', '/api/bluetooth'): ('bluetooth', lambda app, q, b: bluetooth.devices()),
     ('GET', '/api/backup'): ('backup', lambda app, q, b: backup.status()),
     ('POST', '/api/backup'): ('backup', lambda app, q, b: backup.start()),
+    ('GET', '/api/downloads'): ('downloads', lambda app, q, b: downloads.recent()),
+    ('POST', '/api/downloads/open'): ('downloads', lambda app, q, b: downloads.open_file(b.get('name'))),
+    ('POST', '/api/downloads/reveal'): ('downloads', lambda app, q, b: downloads.reveal(b.get('name'))),
+    ('GET', '/api/drives'): ('drives', lambda app, q, b: drives.drives()),
+    ('POST', '/api/drives/eject'): ('drives', lambda app, q, b: drives.eject(b.get('name'))),
+    ('GET', '/api/mail'): ('mail', lambda app, q, b: mail.unread()),
+    ('POST', '/api/mail/open'): ('mail', lambda app, q, b: mail.open_message(b.get('id'))),
     ('GET', '/api/screen'): ('screen', lambda app, q, b: Raw(host.system.screenshot(), 'image/jpeg', 'no-store')),
     ('GET', '/api/awake'): ('power', lambda app, q, b: app.awake.status()),
     ('POST', '/api/awake'): ('power', lambda app, q, b: app.awake.set(bool(b.get('on')), b.get('minutes'))),

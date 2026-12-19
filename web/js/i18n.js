@@ -54,6 +54,13 @@
     return LD.dayName(LD.parseDay(day).getDay());
   };
 
+  /** When something happened on the Mac's calendar: "Today 10:32", "Monday 10:32", or "December 3" over a week ago. */
+  LD.dayTime = function (day, hhmm, today) {
+    var date = LD.parseDay(day);
+    if ((LD.parseDay(today) - date) / 86400000 < 7) { return LD.dayLabel(day, today) + ' ' + LD.clockTime(hhmm); }
+    return LD.t('{month} {date}', { month: LD.monthName(date.getMonth()), date: date.getDate() });
+  };
+
   /** The Mac's 'HH:MM' as "21:05", or "9:05 PM" with 24-hour time off. */
   LD.clockTime = function (hhmm) {
     if (LD.hour24 || !hhmm) { return hhmm; }

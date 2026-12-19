@@ -6,6 +6,8 @@ import socket
 import time
 from ctypes import wintypes
 
+from . import mac_only
+
 
 class MEMORYSTATUSEX(ctypes.Structure):
     _fields_ = [('dwLength', wintypes.DWORD), ('dwMemoryLoad', wintypes.DWORD)] + \
@@ -139,3 +141,6 @@ def network_bytes():
 def bluetooth_devices():
     """Windows has no simple way to read Bluetooth battery levels yet, so none are reported."""
     return []
+
+
+volumes = mac_only

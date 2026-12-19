@@ -1,4 +1,4 @@
-"""The Mac itself: sound, clipboard, power, Time Machine, the screen, opening links and apps, its network and name, and starting at login."""
+"""The Mac itself: sound, clipboard, power, drives, Time Machine, the screen, opening links and apps, its network and name, and starting at login."""
 import json
 import os
 import plistlib
@@ -47,6 +47,11 @@ def set_mic(muted):
 def clipboard_text():
     """The clipboard as text; CommandError when it holds no text (an image or a file, say)."""
     return osascript('get the clipboard as text')
+
+
+def set_clipboard_text(text):
+    # Not pbcopy: run without a UTF-8 locale (as a login item), it garbles accented text.
+    osascript('on run argv\nset the clipboard to (item 1 of argv)\nend run', text)
 
 
 # --- Power -----------------------------------------------------------------
@@ -114,6 +119,16 @@ def set_dark_mode(on):
     osascript('tell application "System Events" to tell appearance preferences to set dark mode to %s' % ('true' if on else 'false'))
 
 
+# --- Drives ----------------------------------------------------------------
+
+def eject(path):
+    """Ejects a disk so it can be unplugged. A network share isn't a disk of its own, so it is unmounted instead."""
+    try:
+        run(['diskutil', 'eject', path], timeout=30)
+    except CommandError:
+        run(['diskutil', 'unmount', path], timeout=30)
+
+
 # --- Time Machine ----------------------------------------------------------
 
 TIME_MACHINE_PREFS = '/Library/Preferences/com.apple.TimeMachine.plist'
@@ -170,6 +185,15 @@ def open_url(url):
 
 def open_app(name):
     run(['open', '-a', name])
+
+
+def open_file(path):
+    run(['open', path])
+
+
+def reveal(path):
+    """Shows the file selected in a Finder window."""
+    run(['open', '-R', path])
 
 
 def open_whatsapp(digits=None):

@@ -701,6 +701,13 @@ input, textarea, select {
 .backup-state { font-size: 15px; color: rgba(235, 235, 245, 0.6); padding-top: 6px; }
 .screen-view { border-radius: 8px; background: no-repeat center; -webkit-background-size: contain; background-size: contain; }
 .screen-view.live { background-color: #000; }
+.item-text { min-width: 0; padding: 6px 8px 6px 0; }
+.item-meta { font-size: 13px; color: rgba(235, 235, 245, 0.6); }
+.drive-bar { height: 4px; margin: 5px 0 4px; border-radius: 2px; background: rgba(120, 120, 128, 0.32); overflow: hidden; }
+.drive-fill { height: 4px; background: #ff9f0a; }
+.clip-text { margin: 6px 0 8px; padding: 8px; border-radius: 8px; background: rgba(120, 120, 128, 0.24); font-size: 15px; resize: none; }
+.clip-buttons .btn + .btn { margin-left: 8px; }
+.mail-sender { font-weight: 600; margin-right: 8px; }
 
 /* Quick Settings */
 .qs-row { font-size: 16px; }
@@ -817,7 +824,7 @@ input, textarea, select {
 .light .np, .light .wx { color: #fff; }
 .light .widget-title, .light .widget-msg, .light .empty-hint, .light .ring-label,
 .light .cal-day, .light .cal-time, .light .group-label, .light .group-footer, .light .round-label, .light .clock-date,
-.light .gh-section, .light .qs-note, .light .cmd-meta, .light .speed-label, .light .speed-meta, .light .bt-level, .light .backup-state, .light .notif-meta, .light .notif-body, .light .cell input, .light .cell-value, .light .cell select { color: rgba(60, 60, 67, 0.6); }
+.light .gh-section, .light .qs-note, .light .cmd-meta, .light .speed-label, .light .speed-meta, .light .bt-level, .light .backup-state, .light .item-meta, .light .notif-meta, .light .notif-body, .light .cell input, .light .cell-value, .light .cell select { color: rgba(60, 60, 67, 0.6); }
 .light .tertiary, .light .ring-sub, .light .rem-check, .light .rem-del, .light .rem-item.done .rem-text,
 .light .notif-close { color: rgba(60, 60, 67, 0.3); }
 .light ::-webkit-input-placeholder { color: rgba(60, 60, 67, 0.3); }
