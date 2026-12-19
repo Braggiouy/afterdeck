@@ -8,12 +8,19 @@ const vm = require('vm');
 
 const WEB = path.join(__dirname, '..', '..', 'web', 'js');
 
-function load() {
+function load(extra = []) {
   const timers = [];
   const streams = [];
   const requests = [];
+  const images = [];
   let now = 0;
-  const el = () => ({ style: {}, className: '', appendChild() {}, setAttribute() {}, addEventListener() {} });
+  const add = (t) => { timers.push(t); return t; };
+  const el = () => ({
+    style: {}, className: '', textContent: '', children: [], setAttribute() {}, addEventListener() {},
+    appendChild(child) { this.children.push(child); },
+    removeChild(child) { this.children.splice(this.children.indexOf(child), 1); },
+    querySelector(selector) { return this.children.find((c) => '.' + c.className === selector) || null; },
+  });
   class FakeEventSource {
     constructor(url) { this.url = url; this.readyState = 1; this.listeners = {}; streams.push(this); }
     addEventListener(type, fn) { this.listeners[type] = fn; }
@@ -30,16 +37,21 @@ function load() {
       open(method, url) { this.url = url; }
       setRequestHeader() {}
       send() {}
+      respond(data) {
+        Object.assign(this, { readyState: 4, status: 200, responseText: JSON.stringify(data) });
+        this.onreadystatechange();
+      }
     },
+    Image: class { constructor() { images.push(this); } },
     navigator: {},
-    Date: Object.assign(function (...a) { return new Date(...a); }, { now: () => now }),
-    setTimeout: (fn, ms) => timers.push({ at: now + ms, fn }),
-    clearTimeout() {},
-    setInterval: (fn, ms) => timers.push({ at: now + ms, fn, every: ms }),
+    Date: Object.assign(function (...a) { return new Date(...a); }, { now: () => now, UTC: Date.UTC }),
+    setTimeout: (fn, ms) => add({ at: now + ms, fn }),
+    clearTimeout: (t) => { if (timers.includes(t)) { timers.splice(timers.indexOf(t), 1); } },
+    setInterval: (fn, ms) => add({ at: now + ms, fn, every: ms }),
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  for (const file of ['core.js', 'i18n.js', 'i18n/es.js']) {
+  for (const file of ['core.js', 'i18n.js', 'i18n/es.js'].concat(extra)) {
     vm.runInContext(fs.readFileSync(path.join(WEB, file), 'utf8'), sandbox, { filename: file });
   }
   function advance(ms) {
@@ -54,7 +66,7 @@ function load() {
     }
     now = end;
   }
-  return { LD: sandbox.LD, streams, requests, advance };
+  return { LD: sandbox.LD, streams, requests, images, advance, el };
 }
 
 test('day labels name today, tomorrow, yesterday, then the weekday', () => {
@@ -145,4 +157,88 @@ test('requests the Mac may take long over wait longer than the rest', () => {
   LD.api('GET', '/api/reminders?list=', null);
   LD.api('GET', '/api/stats', null);
   assert.deepStrictEqual(requests.map((r) => r.timeout), [65000, 25000, 10000]);
+});
+
+test('the slideshow fades through every photo, skips one that fails and says when the folder is empty', () => {
+  const { LD, requests, images, advance, el } = load(['ambient.js']);
+  const frame = el();
+  const stop = LD.slideshow(frame, 60);
+  requests[0].respond({ photos: ['a.jpg', 'b.jpg'], folder: '~/Pictures/Afterdeck' });
+  images[0].onload();
+  const layers = frame.children;
+  assert.deepStrictEqual([layers[0].style.opacity, layers[1].style.opacity], [0, 1]);
+  assert.strictEqual(layers[1].style.backgroundImage, 'url("' + images[0].src + '")');
+  advance(60000);
+  images[1].onerror();
+  assert.deepStrictEqual(images.map((i) => i.src.split('name=')[1]).sort(), ['a.jpg', 'b.jpg']);
+  advance(2000); // both shown: a new shuffle
+  requests[1].respond({ photos: [], folder: '~/Pictures/Afterdeck' });
+  assert.strictEqual(frame.querySelector('.widget-msg').textContent, 'Add photos to ~/Pictures/Afterdeck on your Mac');
+  stop();
+  advance(120000);
+  assert.strictEqual(requests.length, 2);
+});
+
+test('the night clock names the next timed event, skipping all-day and past ones', () => {
+  const { LD } = load(['ambient.js']);
+  const data = { now: 1000, today: '2026-12-19', events: [
+    { allDay: false, start: 900, day: '2026-12-19', from: '08:00', title: 'Gym' },
+    { allDay: true, start: 1100, day: '2026-12-20', from: '00:00', title: 'Holiday' },
+    { allDay: false, start: 1200, day: '2026-12-20', from: '09:30', title: 'Standup' }
+  ] };
+  assert.strictEqual(LD.nextEventText(data), 'Tomorrow 09:30 · Standup');
+  LD.setLanguage('es');
+  assert.strictEqual(LD.nextEventText(data), 'Mañana 09:30 · Standup');
+  assert.strictEqual(LD.nextEventText({ now: 1000, today: '2026-12-19', events: [] }), '');
+});
+
+test('countdowns count days to a date, or to the next one every year', () => {
+  const { LD } = load(['widgets/countdown.js']);
+  assert.strictEqual(LD.daysUntil('2026-12-31', '2026-12-19'), 12);
+  assert.strictEqual(LD.daysUntil('2026-12-19', '2026-12-19'), 0);
+  assert.strictEqual(LD.daysUntil('2026-12-01', '2026-12-19'), -18); // passed: not shown
+  assert.strictEqual(LD.daysUntil('12-25', '2026-12-19'), 6);
+  assert.strictEqual(LD.daysUntil('01-01', '2026-12-19'), 13); // next year's
+  assert.strictEqual(LD.daysUntil('3-1', '2027-02-27'), 2);
+  for (const bad of ['13-01', '2027-02-40', 'next friday', '']) { assert.strictEqual(LD.daysUntil(bad, '2026-12-19'), null); }
+});
+
+test("the Mac's wall time and day follow its own zone once known", () => {
+  const { LD } = load();
+  LD.setMacTime(Date.UTC(2026, 11, 19, 23, 30), 3600); // 00:30 on the 20th in a zone an hour ahead
+  assert.strictEqual(LD.macWall().getUTCHours(), 0);
+  assert.strictEqual(LD.isoDay(LD.macWall()), '2026-12-20');
+  LD.setMacTime(Date.UTC(2026, 11, 19, 23, 30)); // a clock answer without a zone keeps the zone
+  assert.strictEqual(LD.isoDay(LD.macWall()), '2026-12-20');
+});
+
+test('sunrise and sunset by the sunrise equation, and the days the sun never rises or sets', () => {
+  const { LD } = load(['widgets/sky.js']);
+  const hhmm = (ms, hours) => new Date(ms + hours * 3600000).toISOString().slice(11, 16);
+  const london = LD.sunTimes('2026-06-21', 51.5074, -0.1278);
+  assert.deepStrictEqual([hhmm(london.rise, 1), hhmm(london.set, 1)], ['04:43', '21:21']); // published: 04:43, 21:21 BST
+  const winter = LD.sunTimes('2026-12-19', 51.5074, -0.1278);
+  assert.deepStrictEqual([hhmm(winter.rise, 0), hhmm(winter.set, 0)], ['08:02', '15:52']);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(LD.sunTimes('2026-12-19', 69.65, 18.96))), { always: 'down' }); // Tromsø
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(LD.sunTimes('2026-06-21', 69.65, 18.96))), { always: 'up' });
+});
+
+test('the moon phase, part lit and name', () => {
+  const { LD } = load(['widgets/sky.js']);
+  const full = LD.moonPhase(Date.UTC(2026, 11, 24, 1, 28));
+  assert.strictEqual(full.name, 'Full Moon');
+  assert.ok(full.lit > 0.99);
+  assert.strictEqual(LD.moonPhase(Date.UTC(2026, 11, 9, 0, 52)).name, 'New Moon');
+  assert.strictEqual(LD.moonPhase(Date.UTC(2026, 11, 13)).name, 'Waxing Crescent');
+  assert.strictEqual(LD.moonPhase(Date.UTC(2026, 11, 31)).name, 'Last Quarter');
+});
+
+test("world clocks say how far each city's clock is from the Mac's", () => {
+  const { LD } = load(['widgets/clock.js']);
+  assert.strictEqual(LD.timeDifference(180), '+3 h');
+  assert.strictEqual(LD.timeDifference(-270), '−4:30 h');
+  assert.strictEqual(LD.timeDifference(330), '+5:30 h');
+  assert.strictEqual(LD.timeDifference(0), 'Same time');
+  LD.setLanguage('es');
+  assert.strictEqual(LD.timeDifference(0), 'Misma hora');
 });

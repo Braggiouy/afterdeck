@@ -5,7 +5,7 @@
   var COLS = 6;
   var ROWS = 4;
   var WALLPAPERS = ['dusk', 'ocean', 'forest', 'graphite'];
-  var DEFAULT_SETTINGS = { nightStart: 22, nightEnd: 7, dimOpacity: 0.7, pixelShift: true, wallpaper: 'dusk', theme: 'dark', banners: true, idleDim: 0, language: 'en' };
+  var DEFAULT_SETTINGS = { nightStart: 22, nightEnd: 7, dimOpacity: 0.7, pixelShift: true, wallpaper: 'dusk', theme: 'dark', banners: true, idleDim: 0, idleScreen: 'dim', nightScreen: 'dim', language: 'en' };
   // Small orbit the whole UI moves along, one step every 2 minutes.
   var SHIFTS = [[0, 0], [2, 0], [2, 2], [0, 2], [-2, 2], [-2, 0], [-2, -2], [0, -2], [2, -2]];
   var TAP_SLOP = 10;
@@ -14,7 +14,6 @@
   var permissions = {};
   var templates = [];
   var about = {};
-  var macOffset = null; // the Mac's UTC offset in s: the iPad's own time zone may be off
   var meetingLive = false;
   var micMuted = false;
   var audioOff = null;
@@ -101,7 +100,7 @@
       about = { version: data.version, host: data.host };
       LD.platform = data.platform;
       if (data.platform === 'windows') { document.body.className += ' windows'; }
-      setMacClock(data.clock);
+      LD.setMacTime(data.clock.now, data.clock.offset);
       layout.settings = merge(DEFAULT_SETTINGS, merge({ hour24: hour24From(layout) }, layout.settings));
       LD.hour24 = layout.settings.hour24;
       pageIndex = clamp(pageIndex, 0, layout.pages.length - 1);
@@ -307,12 +306,12 @@
 
   function updateTray() {
     if (!trayEl) { return; }
-    var d = macOffset === null ? null : LD.macDate(macOffset);
-    var h = d ? d.getUTCHours() : new Date().getHours();
-    var m = d ? d.getUTCMinutes() : new Date().getMinutes();
-    var day = d ? d.getUTCDate() : new Date().getDate();
-    var month = (d ? d.getUTCMonth() : new Date().getMonth()) + 1;
-    var year = d ? d.getUTCFullYear() : new Date().getFullYear();
+    var d = LD.macWall();
+    var h = d.getUTCHours();
+    var m = d.getUTCMinutes();
+    var day = d.getUTCDate();
+    var month = d.getUTCMonth() + 1;
+    var year = d.getUTCFullYear();
     var mm = (m < 10 ? '0' : '') + m;
     var time = LD.lang === 'en' ? ((h % 12) || 12) + ':' + mm + ' ' + (h < 12 ? 'AM' : 'PM') : h + ':' + mm;
     // Windows' own formats: 12/5/2026 in English (United States), 05/12/2026 in Spanish (Spain)
@@ -755,14 +754,20 @@
         form([
           { key: 'nightStart', label: 'Dim from', type: 'select', options: hours },
           { key: 'nightEnd', label: 'Until', type: 'select', options: hours },
+          { key: 'nightScreen', label: 'At Night, Show', type: 'select', options: [
+            { value: 'dim', label: 'Dimmed Dashboard' }, { value: 'clock', label: 'Night Clock' }
+          ] },
           { key: 'dimOpacity', label: 'Strength', type: 'select', options: [
             { value: 0.5, label: 'Low' }, { value: 0.7, label: 'Medium' }, { value: 0.85, label: 'High' }
           ] },
           { key: 'idleDim', label: 'Dim When Mac Is Idle', type: 'select', options: [
             { value: 0, label: 'Off' }, { value: 5, label: 'After 5 min' }, { value: 15, label: 'After 15 min' }, { value: 30, label: 'After 30 min' }
+          ] },
+          { key: 'idleScreen', label: 'While Idle, Show', type: 'select', options: [
+            { value: 'dim', label: 'Dimmed Dashboard' }, { value: 'photos', label: 'Photo Frame' }
           ] }
         ]),
-        LD.el('div', 'group-footer', LD.t('Same start and end turns night dimming off. Idle dimming waits while a meeting is on. When dimmed, a tap wakes the screen for 5 minutes.'))
+        LD.el('div', 'group-footer', LD.t('Same start and end turns night dimming off. The Night Clock shows the time and your next event in soft amber, as bright as Strength allows. Idle dimming waits while a meeting is on. The Photo Frame shows the photos in Pictures/Afterdeck on the Mac. When dimmed, a tap wakes the screen for 5 minutes.'))
       ] },
       { label: 'General', parts: [
         form([
@@ -869,15 +874,8 @@
 
   // ---- Dimming and burn-in protection ----
 
-  function setMacClock(clock) {
-    LD.setMacTime(clock.now);
-    macOffset = clock.offset;
-  }
-
   // The hour on the Mac's clock: the iPad's own clock and time zone may be off.
-  function macHour() {
-    return macOffset === null ? new Date().getHours() : LD.macDate(macOffset).getUTCHours();
-  }
+  function macHour() { return LD.macWall().getUTCHours(); }
 
   function isNight() {
     var s = layout.settings;
@@ -896,11 +894,17 @@
     var theme = layout.settings.theme;
     LD.setTheme(theme === 'light' || (theme === 'auto' && !night));
     var idle = layout.settings.idleDim > 0 && macIdle >= layout.settings.idleDim && !meetingLive;
-    var dim = (dimOverride === null ? night : dimOverride) || idle;
-    if (Date.now() < wakeUntil) { dim = false; }
-    dimEl.style.opacity = dim ? layout.settings.dimOpacity : 0;
-    LD.setDimmed(dim);
-    dimEl.style.pointerEvents = dim ? 'auto' : 'none'; // the first tap only wakes, it never presses what's underneath
+    var screen = ''; // '' shows the dashboard; 'dim' darkens it; 'photos' and 'clock' cover it
+    if (Date.now() >= wakeUntil && (dimOverride === null ? night : dimOverride)) {
+      screen = layout.settings.nightScreen === 'clock' ? 'clock' : 'dim';
+    } else if (Date.now() >= wakeUntil && idle) {
+      screen = layout.settings.idleScreen === 'photos' && permissions.photos ? 'photos' : 'dim';
+    }
+    var darken = screen === 'dim' || screen === 'clock'; // the dim layer also softens the night clock
+    dimEl.style.opacity = darken ? layout.settings.dimOpacity : 0;
+    LD.showAmbient(screen);
+    LD.setDimmed(screen !== '');
+    dimEl.style.pointerEvents = darken ? 'auto' : 'none'; // the first tap only wakes, it never presses what's underneath
   }
 
   function wake() {
@@ -968,6 +972,7 @@
 
   LD.onTap(notifEl, hideBanner);
   LD.onTap(dimEl, wake);
+  LD.onTap(document.getElementById('ambient'), wake);
   LD.onStatus(function (status) {
     document.getElementById('banner-text').textContent = LD.t('Mac unreachable') + ' \u00B7 ' + LD.t('Reconnecting\u2026');
     bannerEl.className = status === 'offline' ? '' : 'hidden';
@@ -982,7 +987,7 @@
   setInterval(function () { if (layout) { watchMeeting(); } }, 60000);
   // Hourly, so a change of time zone or daylight saving on the Mac reaches the night schedule.
   setInterval(function () {
-    LD.api('GET', '/api/time', null, function (err, data) { if (!err) { setMacClock(data); } });
+    LD.api('GET', '/api/time', null, function (err, data) { if (!err) { LD.setMacTime(data.now, data.offset); } });
   }, 3600000);
   setInterval(pixelShift, 120000);
   load();

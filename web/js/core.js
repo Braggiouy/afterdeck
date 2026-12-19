@@ -265,15 +265,29 @@
 
   // The Mac's clock, which the iPad shows: old iPads drift, and their time zone may be wrong.
   var macSkew = 0; // Mac minus iPad, in ms
+  var macOffset = null; // the Mac's UTC offset in s, once known
 
-  /** Records the Mac's time (ms since 1970) from one of its answers. */
-  LD.setMacTime = function (now) { macSkew = now - Date.now(); };
+  /** Records the Mac's time (ms since 1970) from one of its answers, and its UTC offset in seconds when given. */
+  LD.setMacTime = function (now, offset) {
+    macSkew = now - Date.now();
+    if (offset !== undefined) { macOffset = offset; }
+  };
 
   /** Now on the Mac's clock, in ms since 1970. */
   LD.macNow = function () { return Date.now() + macSkew; };
 
   /** The wall time in a zone offset seconds east of UTC, read with getUTCHours() and the like (Safari 9 has no Intl). */
   LD.macDate = function (offset) { return new Date(LD.macNow() + offset * 1000); };
+
+  /** The wall time on the Mac, read like LD.macDate (in the iPad's own zone until the Mac's is known). */
+  LD.macWall = function () {
+    return LD.macDate(macOffset === null ? -new Date().getTimezoneOffset() * 60 : macOffset);
+  };
+
+  /** A wall time from LD.macDate as its 'YYYY-MM-DD' day. */
+  LD.isoDay = function (wall) {
+    return wall.getUTCFullYear() + '-' + LD.pad2(wall.getUTCMonth() + 1) + '-' + LD.pad2(wall.getUTCDate());
+  };
 
   /** Playback position as "m:ss", or "h:mm:ss" past an hour. */
   LD.formatTime = function (seconds) {
@@ -433,6 +447,11 @@
     grid: [fill('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')],
     timeMachine: [stroke('M4.2 12a7.8 7.8 0 1 0 2.3-5.5M4 4v4h4M12 8v4.3l3 1.8')],
     eject: [fill('M12 4.5l7.5 8.5h-15zM4.5 16h15v3h-15z')],
+    photo: [stroke('M4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11A1.5 1.5 0 0 1 4.5 5z', 1.8),
+      fill('M5.5 17l4.5-5.5 3.5 4 2.5-2.5 2.5 4z'), ['circle', { cx: 15.5, cy: 9.2, r: 1.6, fill: 'currentColor' }]],
+    globe: [['circle', { cx: 12, cy: 12, r: 9, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8 }],
+      stroke('M3 12h18M12 3c-2.6 2.6-3.6 5.6-3.6 9s1 6.4 3.6 9M12 3c2.6 2.6 3.6 5.6 3.6 9s-1 6.4-3.6 9', 1.8)],
+    hourglass: [stroke('M6.5 3.5h11M6.5 20.5h11M8 3.5c0 4.5 8 5 8 8.5s-8 4-8 8.5M16 3.5c0 4.5-8 5-8 8.5s8 4 8 8.5', 1.8)],
     clipboard: [stroke('M9 4.5h6v2.5H9zM9 5.5H6.5A1.5 1.5 0 0 0 5 7v12.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V7a1.5 1.5 0 0 0-1.5-1.5H15M8.5 11.5h7M8.5 15h5', 1.8)],
     envelope: [stroke('M4.5 6h15A1.5 1.5 0 0 1 21 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5v-9A1.5 1.5 0 0 1 4.5 6zM3.5 7l8.5 6.5L20.5 7', 1.8)],
     clock: [['circle', { cx: 12, cy: 12, r: 9, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }], stroke('M12 7v5.2l3.4 2.1')],

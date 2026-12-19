@@ -164,6 +164,16 @@ svg { display: block; }
   transition: opacity 1.2s;
 }
 
+/* Screensaver over the dashboard, under the dim layer */
+#ambient { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 80; background: #000; color: #fff; }
+#ambient .widget-msg { position: absolute; top: 45%; left: 0; right: 0; font-size: 20px; text-align: center; color: rgba(235, 235, 245, 0.6); }
+.ambient-clock { position: absolute; left: 40px; bottom: 60px; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6); }
+.ambient-time { font-size: 104px; font-weight: 200; line-height: 1; }
+.ambient-date { margin-top: 6px; font-size: 26px; font-weight: 500; }
+#ambient.clock .ambient-clock { top: 26%; left: 0; right: 0; bottom: auto; color: #ff9f0a; text-align: center; text-shadow: none; }
+#ambient.clock .ambient-time { font-size: 200px; }
+.ambient-next { margin-top: 22px; font-size: 22px; opacity: 0.75; }
+
 /* ---- Buttons ---- */
 button {
   margin: 0;
@@ -708,6 +718,23 @@ input, textarea, select {
 .clip-text { margin: 6px 0 8px; padding: 8px; border-radius: 8px; background: rgba(120, 120, 128, 0.24); font-size: 15px; resize: none; }
 .clip-buttons .btn + .btn { margin-left: 8px; }
 .mail-sender { font-weight: 600; margin-right: 8px; }
+.sky-arc { margin: 2px 0 8px; }
+.sky-time { font-size: 22px; font-weight: 300; }
+.sky-times svg { display: inline-block; vertical-align: -1px; }
+.sky-moon { -webkit-box-align: center; align-items: center; }
+.sky-moon svg { margin-right: 10px; }
+.world-row { -webkit-box-align: center; align-items: center; }
+.world-day, .world-night { width: 28px; }
+.world-day { color: #ffd60a; }
+.world-night { color: rgba(235, 235, 245, 0.6); }
+.world-time { margin-left: 10px; font-size: 26px; font-weight: 300; }
+.count { margin-left: 10px; text-align: right; }
+.count-num { font-size: 30px; font-weight: 300; line-height: 1; }
+.count-today { margin-left: 10px; font-size: 17px; font-weight: 600; color: #ff375f; }
+.photo-frame { position: relative; margin: -16px; height: -webkit-calc(100% + 32px); height: calc(100% + 32px); }
+.photo-frame .widget-msg { padding: 16px; }
+.slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; background: no-repeat center;
+  -webkit-background-size: cover; background-size: cover; -webkit-transition: opacity 2s; transition: opacity 2s; }
 
 /* Quick Settings */
 .qs-row { font-size: 16px; }
@@ -824,7 +851,7 @@ input, textarea, select {
 .light .np, .light .wx { color: #fff; }
 .light .widget-title, .light .widget-msg, .light .empty-hint, .light .ring-label,
 .light .cal-day, .light .cal-time, .light .group-label, .light .group-footer, .light .round-label, .light .clock-date,
-.light .gh-section, .light .qs-note, .light .cmd-meta, .light .speed-label, .light .speed-meta, .light .bt-level, .light .backup-state, .light .item-meta, .light .notif-meta, .light .notif-body, .light .cell input, .light .cell-value, .light .cell select { color: rgba(60, 60, 67, 0.6); }
+.light .gh-section, .light .qs-note, .light .cmd-meta, .light .speed-label, .light .speed-meta, .light .bt-level, .light .backup-state, .light .item-meta, .light .world-night, .light .notif-meta, .light .notif-body, .light .cell input, .light .cell-value, .light .cell select { color: rgba(60, 60, 67, 0.6); }
 .light .tertiary, .light .ring-sub, .light .rem-check, .light .rem-del, .light .rem-item.done .rem-text,
 .light .notif-close { color: rgba(60, 60, 67, 0.3); }
 .light ::-webkit-input-placeholder { color: rgba(60, 60, 67, 0.3); }

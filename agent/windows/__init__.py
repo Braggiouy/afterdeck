@@ -3,7 +3,7 @@ from ..errors import ActionError
 
 # Permissions for features that only exist on a Mac, or have no Windows version yet, so the iPad shows their widgets greyed out.
 UNSUPPORTED = ('reminders', 'shortcuts', 'appearance', 'commands', 'speedtest', 'bluetooth', 'backup', 'screen',
-               'downloads', 'drives', 'mail')
+               'downloads', 'drives', 'mail', 'photos')
 
 
 def mac_only(*args, **kwargs):

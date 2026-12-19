@@ -87,7 +87,7 @@ class SystemTest(unittest.TestCase):
 
     def test_mac_only_features_are_explained_not_crashed(self):
         for feature in (system.stay_awake, system.dark_mode, system.run_command, system.backup_status, system.screenshot,
-                        system.open_file, system.eject, stats.volumes, mail.unread):
+                        system.open_file, system.eject, system.resize_photo, stats.volumes, mail.unread):
             with self.assertRaisesRegex(ActionError, 'only works on macOS'):
                 feature('x', 1)
         self.assertEqual(stats.bluetooth_devices(), [])

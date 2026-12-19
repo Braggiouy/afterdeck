@@ -65,7 +65,9 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] During a calendar meeting the dock shows a mic button that mutes and turns red; it goes away when the meeting ends
 - [ ] When dimmed, a tap only wakes the screen (nothing underneath is pressed) and it dims again 5 minutes later
 - [ ] Dim When Mac Is Idle set to 5 min: leave the Mac alone and the iPad dims; touch the Mac and it wakes within 15 seconds
+- [ ] While Idle, Show set to Photo Frame: leave the Mac alone and the iPad shows the photos full screen with the time and date; a tap brings the dashboard back for 5 minutes; at night hours it dims instead
 - [ ] Night dimming follows the Mac's clock: set the iPad to another time zone and the dimming doesn't change
+- [ ] At Night, Show set to Night Clock: during night hours (and with ☾) the iPad shows a large amber clock, the date and the next timed event, softer with a higher Strength; a tap brings the dashboard back for 5 minutes
 - [ ] A meeting reminder with a link shows **Tap to join**; tapping the banner or the card opens the meeting on the Mac
 - [ ] Notifications: `python3 -m agent --notify "Test"` shows a banner and a card; Clear empties the list
 - [ ] Reminders widget with Source = Apple Reminders: shows the list, adds, completes and deletes in Reminders on the Mac
@@ -80,6 +82,10 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Drives: the startup disk and any external disk, disk image or share with free space; Eject removes it from the list (a busy disk explains why it can't)
 - [ ] Clipboard: From Mac fills the box with the Mac's copied text (accents intact); To Mac puts the box's text on the Mac's clipboard; an empty box explains
 - [ ] Unread Mail: total and per-account counts; newest unread first with sender, subject and time; tapping one opens it in Mail; with Mail closed it says so and doesn't open Mail
+- [ ] Photo Frame: with photos in Pictures/Afterdeck it fades to a new one at the chosen interval, portrait photos upright and HEIC photos shown; an empty folder says where to add photos
+- [ ] Countdowns: dates are listed nearest first with the days left; today's says Today; an every-year date (12-25) rolls over to next year once passed; a past one-off date disappears; a date written wrong explains the format; the count changes at midnight on the Mac's clock
+- [ ] Sky: the place name, sunrise and sunset within a couple of minutes of a weather app, the sun on its arc during the day and gone after sunset, and the moon phase and percent lit matching a moon calendar
+- [ ] World Clocks: each chosen city's time, a sun by day and a moon by night, Today/Tomorrow/Yesterday and the difference from the Mac (+5:30 h for Mumbai); None hides a row; no cities explains how to choose them
 - [ ] Quick Settings: Keep Awake shows "Until" the right time and the Mac doesn't sleep until then (`pmset -g assertions` lists caffeinate); turning it off, or stopping the agent, lets it sleep again. Dark Mode switches the Mac's appearance, and a change made on the Mac shows within 30 seconds
 - [ ] Launcher: app buttons open apps, URL buttons open in the Mac's default browser
 - [ ] Checklist: add (button and Return key), tick, delete, Clear done; survives a reload

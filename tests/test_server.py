@@ -167,6 +167,15 @@ class ServerTests(unittest.TestCase):
         self.config['permissions']['downloads'] = False
         self.assertEqual(self.request('POST', '/api/downloads/open', {'name': 'a.pdf'})[0], 403)
 
+    def test_photos_follow_their_permission(self):
+        with mock.patch('agent.photos.photo', return_value=b'\xff\xd8\xffjpeg') as photo:
+            req = urllib.request.Request(self.base + '/api/photos/photo?t=' + self.config['token'] + '&name=beach.jpg')
+            with urllib.request.urlopen(req) as resp:
+                self.assertEqual((resp.headers['Content-Type'], resp.read()), ('image/jpeg', b'\xff\xd8\xffjpeg'))
+            self.assertEqual(photo.call_args[0][2], 'beach.jpg')
+        self.config['permissions']['photos'] = False
+        self.assertEqual(self.request('GET', '/api/photos')[0], 403)
+
     def test_drives_follow_their_permission(self):
         with mock.patch.object(host.stats, 'volumes', return_value=[]):
             self.assertEqual(json.loads(self.request('GET', '/api/drives')[1]), {'drives': []})

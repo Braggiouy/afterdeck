@@ -1,4 +1,4 @@
-"""The Mac itself: sound, clipboard, power, drives, Time Machine, the screen, opening links and apps, its network and name, and starting at login."""
+"""The Mac itself: sound, clipboard, power, drives, Time Machine, the screen, photos, opening links and apps, its network and name, and starting at login."""
 import json
 import os
 import plistlib
@@ -11,7 +11,7 @@ from datetime import timezone
 
 from ..errors import CommandError
 from ..process import run
-from .script import osascript
+from .script import jxa, osascript
 
 # --- Sound -----------------------------------------------------------------
 
@@ -175,6 +175,27 @@ def screenshot(width=1280):
             return f.read()
     finally:
         os.remove(path)
+
+
+# --- Photos ----------------------------------------------------------------
+
+# ImageIO rather than sips: it also turns the photo upright as the camera recorded it, which Safari 9 ignores on backgrounds.
+PHOTO_SCRIPT = '''ObjC.import('ImageIO');
+function run(argv) {
+  var source = $.CGImageSourceCreateWithURL($.NSURL.fileURLWithPath(argv[0]), null);
+  var image = $.CGImageSourceCreateThumbnailAtIndex(source, 0, $({ kCGImageSourceCreateThumbnailFromImageAlways: true,
+    kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: +argv[2] }));
+  if (!image) { return false; }
+  var out = $.CGImageDestinationCreateWithURL($.NSURL.fileURLWithPath(argv[1]), $('public.jpeg'), 1, null);
+  $.CGImageDestinationAddImage(out, image, $({ kCGImageDestinationLossyCompressionQuality: 0.8 }));
+  return $.CGImageDestinationFinalize(out);
+}'''
+
+
+def resize_photo(src, dest, size):
+    """Saves the photo at src as an upright JPEG at dest, at most size pixels on its longest side."""
+    if jxa(PHOTO_SCRIPT, src, dest, size, timeout=30) != 'true':
+        raise CommandError('Could not read %s' % os.path.basename(src))
 
 
 # --- Opening links and apps (already checked by the caller) ----------------
