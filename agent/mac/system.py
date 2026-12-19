@@ -1,4 +1,4 @@
-"""The Mac itself: sound, clipboard, power, opening links and apps, its network and name, and starting at login."""
+"""The Mac itself: sound, clipboard, power, Time Machine, opening links and apps, its network and name, and starting at login."""
 import json
 import os
 import plistlib
@@ -6,6 +6,7 @@ import re
 import signal
 import subprocess
 import sys
+from datetime import timezone
 
 from ..errors import CommandError
 from ..process import run
@@ -110,6 +111,38 @@ def dark_mode():
 
 def set_dark_mode(on):
     osascript('tell application "System Events" to tell appearance preferences to set dark mode to %s' % ('true' if on else 'false'))
+
+
+# --- Time Machine ----------------------------------------------------------
+
+TIME_MACHINE_PREFS = '/Library/Preferences/com.apple.TimeMachine.plist'
+
+
+def parse_backup(status, prefs):
+    """{'configured', 'running', 'percent' (while it runs, when known), 'last' (timestamp of the newest backup, or
+    None)} from `tmutil status -X` and Time Machine's preferences."""
+    destinations = prefs.get('Destinations') or []
+    dates = [d for dest in destinations for d in dest.get('SnapshotDates') or []]
+    running = bool(status.get('Running'))
+    percent = status.get('Percent')
+    known = running and isinstance(percent, (int, float)) and percent >= 0
+    return {'configured': bool(destinations), 'running': running, 'percent': round(percent * 100) if known else None,
+            # plistlib gives dates as UTC without a zone
+            'last': max(dates).replace(tzinfo=timezone.utc).timestamp() if dates else None}
+
+
+def backup_status():
+    status = plistlib.loads(run(['tmutil', 'status', '-X']).encode())
+    try:
+        with open(TIME_MACHINE_PREFS, 'rb') as f:
+            prefs = plistlib.load(f)
+    except (OSError, plistlib.InvalidFileException):
+        prefs = {}
+    return parse_backup(status, prefs)
+
+
+def start_backup():
+    run(['tmutil', 'startbackup'])
 
 
 # --- Opening links and apps (already checked by the caller) ----------------

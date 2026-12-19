@@ -138,6 +138,13 @@ class ServerTests(unittest.TestCase):
         self.config['permissions']['bluetooth'] = False
         self.assertEqual(self.request('GET', '/api/bluetooth')[0], 403)
 
+    def test_time_machine_follows_its_permission(self):
+        state = {'configured': True, 'running': True, 'percent': 10, 'last': None}
+        with mock.patch.object(host.system, 'backup_status', return_value=state):
+            self.assertEqual(json.loads(self.request('GET', '/api/backup')[1])['percent'], 10)
+        self.config['permissions']['backup'] = False
+        self.assertEqual(self.request('POST', '/api/backup', {})[0], 403)
+
     def test_templates_fit_the_grid_and_use_known_widgets(self):
         with open(os.path.join(ROOT, 'agent', 'templates.json')) as f:
             templates = json.load(f)

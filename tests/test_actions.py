@@ -4,9 +4,10 @@ import socket
 import threading
 import time
 import unittest
+from datetime import datetime, timezone
 from unittest import mock
 
-from agent import actions, awake, bluetooth, commands, events, fetch, github, host, icons, speedtest, weather
+from agent import actions, awake, backup, bluetooth, commands, events, fetch, github, host, icons, speedtest, weather
 from agent.errors import CommandError
 from agent.mac import apps, meetings, music, stats, system
 from agent.live import Hub
@@ -656,6 +657,40 @@ class BluetoothTest(unittest.TestCase):
         with mock.patch.object(host.stats, 'bluetooth_devices', return_value=stats.parse_bluetooth(self.OUTPUT)):
             self.assertEqual([d['name'] for d in bluetooth.devices()['devices']], ['AirPods Pro', 'Magic Keyboard', 'MX Master 3S'])
         bluetooth._cache.clear()
+
+
+class TimeMachineTest(unittest.TestCase):
+    PREFS = {'Destinations': [{'SnapshotDates': [datetime(2026, 12, 17, 9, 0), datetime(2026, 12, 18, 21, 30)]},
+                              {'SnapshotDates': [datetime(2026, 12, 18, 8, 0)]}]}
+
+    def test_reads_the_newest_backup_across_destinations(self):
+        state = system.parse_backup({'Running': False, 'Percent': -1}, self.PREFS)
+        self.assertEqual(state, {'configured': True, 'running': False, 'percent': None,
+                                 'last': datetime(2026, 12, 18, 21, 30, tzinfo=timezone.utc).timestamp()})
+
+    def test_a_running_backup_shows_its_progress(self):
+        state = system.parse_backup({'Running': True, 'BackupPhase': 'Copying', 'Percent': 0.4237}, self.PREFS)
+        self.assertEqual((state['running'], state['percent']), (True, 42))
+        self.assertIsNone(system.parse_backup({'Running': True, 'Percent': -1}, self.PREFS)['percent'])
+
+    def test_no_destination_means_not_set_up(self):
+        self.assertEqual(system.parse_backup({'Running': False}, {'PreferencesVersion': 6}),
+                         {'configured': False, 'running': False, 'percent': None, 'last': None})
+
+    def test_backing_up_without_a_destination_is_refused(self):
+        state = {'configured': False, 'running': False, 'percent': None, 'last': None}
+        with mock.patch.object(host.system, 'backup_status', return_value=state), \
+                mock.patch.object(host.system, 'start_backup') as start:
+            with self.assertRaisesRegex(actions.ActionError, "isn't set up"):
+                backup.start()
+        start.assert_not_called()
+
+    def test_the_last_backup_is_given_on_the_macs_clock(self):
+        state = {'configured': True, 'running': False, 'percent': None, 'last': time.time() - 3 * 86400 - 60}
+        with mock.patch.object(host.system, 'backup_status', return_value=state):
+            last = backup.status()['last']
+        self.assertEqual(last['days'], 3)
+        self.assertRegex(last['time'], r'^\d\d:\d\d$')
 
 
 if __name__ == '__main__':
