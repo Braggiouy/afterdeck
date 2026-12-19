@@ -1,4 +1,4 @@
-"""The Mac itself: sound, clipboard, power, Time Machine, opening links and apps, its network and name, and starting at login."""
+"""The Mac itself: sound, clipboard, power, Time Machine, the screen, opening links and apps, its network and name, and starting at login."""
 import json
 import os
 import plistlib
@@ -6,6 +6,7 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 from datetime import timezone
 
 from ..errors import CommandError
@@ -143,6 +144,22 @@ def backup_status():
 
 def start_backup():
     run(['tmutil', 'startbackup'])
+
+
+# --- Screen ----------------------------------------------------------------
+
+def screenshot(width=1280):
+    """The main display as a JPEG at most width pixels across. Needs Screen Recording permission for the app running the
+    agent (e.g. Terminal)."""
+    fd, path = tempfile.mkstemp(suffix='.jpg')
+    os.close(fd)
+    try:
+        run(['screencapture', '-x', '-m', '-t', 'jpg', path])
+        run(['sips', '-Z', str(width), '-s', 'formatOptions', '60', path])
+        with open(path, 'rb') as f:
+            return f.read()
+    finally:
+        os.remove(path)
 
 
 # --- Opening links and apps (already checked by the caller) ----------------

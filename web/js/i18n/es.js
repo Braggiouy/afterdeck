@@ -456,6 +456,9 @@ LD.addStrings('es', {
   'Last backup {days} days ago': 'Última copia hace {days} días',
   'Last backup {day} at {time}': 'Última copia: {day} a las {time}',
   'No backups yet': 'Aún no hay copias',
+  // Mac Screen
+  'Mac Screen': 'Pantalla del Mac',
+  'Couldn\'t capture the screen. Allow Screen Recording for the app running the agent.': 'No se pudo capturar la pantalla. Permite la grabación de pantalla a la app que ejecuta el agente.',
   // Messages from the agent (LD.errorText)
   'A notification needs a title': 'Una notificación necesita un título',
   'A speed test is already running': 'Ya se está midiendo la velocidad',
