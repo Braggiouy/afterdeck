@@ -78,6 +78,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Mac Screen: the Mac's display updates every refresh interval; it stops while dimmed or on another page; without Screen Recording it explains what to allow
 - [ ] Downloads: newest files first with size and day; tapping one opens it on the Mac; Show selects it in Finder; an app or installer only shows
 - [ ] Drives: the startup disk and any external disk, disk image or share with free space; Eject removes it from the list (a busy disk explains why it can't)
+- [ ] Clipboard: From Mac fills the box with the Mac's copied text (accents intact); To Mac puts the box's text on the Mac's clipboard; an empty box explains
 - [ ] Quick Settings: Keep Awake shows "Until" the right time and the Mac doesn't sleep until then (`pmset -g assertions` lists caffeinate); turning it off, or stopping the agent, lets it sleep again. Dark Mode switches the Mac's appearance, and a change made on the Mac shows within 30 seconds
 - [ ] Launcher: app buttons open apps, URL buttons open in the Mac's default browser
 - [ ] Checklist: add (button and Return key), tick, delete, Clear done; survives a reload
