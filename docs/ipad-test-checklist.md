@@ -83,6 +83,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Clipboard: From Mac fills the box with the Mac's copied text (accents intact); To Mac puts the box's text on the Mac's clipboard; an empty box explains
 - [ ] Unread Mail: total and per-account counts; newest unread first with sender, subject and time; tapping one opens it in Mail; with Mail closed it says so and doesn't open Mail
 - [ ] Photo Frame: with photos in Pictures/Afterdeck it fades to a new one at the chosen interval, portrait photos upright and HEIC photos shown; an empty folder says where to add photos
+- [ ] Countdowns: dates are listed nearest first with the days left; today's says Today; an every-year date (12-25) rolls over to next year once passed; a past one-off date disappears; a date written wrong explains the format; the count changes at midnight on the Mac's clock
 - [ ] Quick Settings: Keep Awake shows "Until" the right time and the Mac doesn't sleep until then (`pmset -g assertions` lists caffeinate); turning it off, or stopping the agent, lets it sleep again. Dark Mode switches the Mac's appearance, and a change made on the Mac shows within 30 seconds
 - [ ] Launcher: app buttons open apps, URL buttons open in the Mac's default browser
 - [ ] Checklist: add (button and Return key), tick, delete, Clear done; survives a reload

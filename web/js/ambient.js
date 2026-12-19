@@ -114,14 +114,14 @@
     stops.push(function () { clearInterval(timer); });
   }
 
-  function clockFace(wall) {
+  function clockFace() {
     var face = LD.el('div', 'ambient-clock');
     var time = LD.el('div', 'ambient-time');
     var date = LD.el('div', 'ambient-date');
     face.appendChild(time);
     face.appendChild(date);
     every(10000, function () {
-      var d = wall();
+      var d = LD.macWall();
       var text = LD.clockTime(LD.pad2(d.getUTCHours()) + ':' + LD.pad2(d.getUTCMinutes()));
       if (time.textContent === text) { return; }
       time.textContent = text;
@@ -153,8 +153,8 @@
   }
 
   /** Covers the dashboard with the photo screensaver ('photos') or the night clock ('clock'); any other mode uncovers it.
-   *  wall() is the Mac's time, read with getUTCHours() and the like. */
-  LD.showAmbient = function (mode, wall) {
+   *  Both show the time on the Mac's clock. */
+  LD.showAmbient = function (mode) {
     if (mode !== 'photos' && mode !== 'clock') { mode = ''; }
     if (mode === shown) { return; }
     shown = mode;
@@ -163,7 +163,7 @@
     LD.clear(screenEl);
     screenEl.className = mode || 'hidden';
     if (!mode) { return; }
-    var face = clockFace(wall);
+    var face = clockFace();
     if (mode === 'photos') {
       stops.push(LD.slideshow(screenEl, SCREENSAVER_SECONDS));
     } else {
