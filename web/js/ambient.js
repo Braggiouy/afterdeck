@@ -122,7 +122,7 @@
     face.appendChild(date);
     every(10000, function () {
       var d = LD.macWall();
-      var text = LD.clockTime(LD.pad2(d.getUTCHours()) + ':' + LD.pad2(d.getUTCMinutes()));
+      var text = LD.wallTime(d);
       if (time.textContent === text) { return; }
       time.textContent = text;
       date.textContent = LD.longDate(d.getUTCDay(), d.getUTCMonth(), d.getUTCDate());

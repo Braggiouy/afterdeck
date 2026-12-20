@@ -68,8 +68,7 @@
   }
 
   function wallTime(ms, offset) {
-    var d = new Date(ms + offset * 1000);
-    return LD.clockTime(LD.pad2(d.getUTCHours()) + ':' + LD.pad2(d.getUTCMinutes()));
+    return LD.wallTime(new Date(ms + offset * 1000));
   }
 
   LD.registerWidget({
@@ -151,13 +150,12 @@
             failed(err, done);
             return;
           }
-          ctx.api('GET', '/api/time?tz=' + encodeURIComponent(p.timezone), null, function (err2, data) {
+          LD.zoneOffset(p.timezone, function (err2, offset) {
             if (err2) {
               failed(err2, done);
               return;
             }
-            LD.setMacTime(data.now);
-            here = { lat: p.lat, lon: p.lon, offset: data.offset };
+            here = { lat: p.lat, lon: p.lon, offset: offset };
             place.textContent = p.name;
             nextFetch = Date.now() + 1800000;
             render();
