@@ -15,6 +15,7 @@ configuration and the security details.
 - [Music players and location](#music-players-and-location)
 - [Configuration](#configuration)
 - [Security](#security)
+- [On a Windows PC](#on-a-windows-pc)
 
 ## Widgets
 
@@ -248,3 +249,23 @@ still recognised.
 
 If the Mac's name changes, delete `~/.afterdeck/tls`, restart the agent and install the new certificate (remove the old one
 under **Settings › General › Profiles**). To report a vulnerability, see the [Security Policy](SECURITY.md).
+
+## On a Windows PC
+
+The agent runs on Windows 10 and 11 in preview; setting it up is in the [README](../README.md#-on-a-windows-pc-preview).
+What's different on a PC:
+
+- **The look** follows Windows 11: the dock becomes a taskbar along the bottom, with the pages in the middle and the
+  PC's time and date on the right. Settings opens as a Windows dialog with **Done** and **Cancel** at the bottom and a
+  card for each setting, switches and sliders look like Windows' own, notifications and messages slide in at the
+  bottom right, and edit mode outlines each widget instead of making it wobble. Light and dark appearance both apply.
+  The iPad says "PC" where it says "Mac".
+- **Now Playing** shows whatever is in Windows' media controls (Spotify, Media Player, a browser tab), and its volume is the PC's.
+- **Calendar** and **Next Meeting** read classic Outlook's calendar. The new Outlook for Windows has no way in yet.
+- **Meeting** buttons work with Teams (new and classic), Zoom and Webex. Google Meet can't be found in a browser on Windows.
+- **Shortcuts**, **Reminders** synced with Apple Reminders, and the **Focus** switch need a Mac, so they show greyed out.
+  So do **Quick Settings**, **Command**, **Internet Speed**, **Bluetooth Batteries**, **Time Machine**, **Mac Screen**,
+  **Downloads**, **Drives**, **Unread Mail** and the **Photo Frame**, which have no Windows version yet. **Sound Output**
+  says it only works on a Mac for now. **Clipboard** works both ways, and the Night Clock, Countdowns, Sky, World Clocks,
+  the Clock's other cities and pages by time of day work the same as on a Mac.
+- The one-line installer is for Macs; on a PC, run the agent from a clone as above.

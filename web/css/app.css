@@ -902,3 +902,232 @@ input, textarea, select {
 .wa-logo { width: 30px; height: 30px; border-radius: 7px; background-color: #25d366; font-weight: 700; }
 .wa-chat { width: 100%; text-align: left; font-size: 16px; -webkit-box-align: center; align-items: center; }
 .wa-avatar { width: 32px; height: 32px; margin-right: 12px; border-radius: 16px; background: #25d366; color: #fff; font-weight: 600; }
+
+/* ---- Windows 11 look (body.windows), when the agent runs on Windows ----
+ * Fluent design in place of iOS: acrylic surfaces (the tint is in core.js), 8px corners on cards and dialogs and 4px on
+ * controls, Windows' accent blue, a taskbar for the dock, Settings-style cards, ContentDialog-style dialogs with their
+ * buttons at the bottom, toggle switches and sliders with a thumb, underlined tabs, and notifications in the bottom-right
+ * corner. Segoe UI is used where the device has it; an iPad falls back to its own sans-serif.
+ */
+.windows, .windows button, .windows input, .windows textarea, .windows select {
+  font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+.windows .glass { border-color: rgba(255, 255, 255, 0.08); box-shadow: 0 8px 16px rgba(0, 0, 0, 0.26); }
+.windows.light .glass { border-color: rgba(0, 0, 0, 0.06); box-shadow: 0 8px 16px rgba(0, 0, 0, 0.14); }
+.windows .widget-body, .windows .edit-overlay, .windows .group, .windows .notif, .windows .np-art { border-radius: 8px; }
+.windows .dock-btn, .windows .btn, .windows .btn.small, .windows .segmented, .windows .round-btn, .windows .tile,
+.windows .wallpaper-pick, .windows .notif-icon, .windows .app-glyph { border-radius: 4px; }
+.windows .widget-title { font-weight: 600; color: rgba(255, 255, 255, 0.79); }
+.windows .clock-time, .windows .wx-temp, .windows .cal-date { font-weight: 600; letter-spacing: 0; }
+
+/* Taskbar: full width along the bottom edge, the pages centred like taskbar apps, and the time and date at the end */
+.windows #grid { bottom: 62px; }
+.windows #dock { left: 0; right: 0; bottom: 0; height: 56px; padding: 0 6px; border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
+.windows #dock .segmented {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  /* room for the buttons and the clock on the right, mirrored on the left so the tabs stay centred */
+  max-width: -webkit-calc(100% - 520px);
+  max-width: calc(100% - 520px);
+  -webkit-transform: translateX(-50%);
+  transform: translateX(-50%);
+}
+.windows .dock-btn { width: 44px; height: 44px; margin-left: 2px; background: transparent; }
+.windows .dock-btn:active, .windows .segment:active { opacity: 1; background: rgba(255, 255, 255, 0.06); }
+.windows .dock-btn.muted { background: #c42b1c; }
+.windows .dock-title { font-size: 15px; font-weight: 600; }
+.windows #dock .btn { min-height: 36px; }
+.tray-clock { min-width: 84px; padding: 0 10px; font-size: 12px; line-height: 1.35; text-align: right; -webkit-box-align: end; align-items: flex-end; }
+
+/* Tabs (pages in the taskbar, Settings tabs): plain text, with the accent pill under the one that is on */
+.windows .segmented { padding: 0; background: transparent; }
+.windows .segment { position: relative; min-width: 64px; height: 44px; padding: 0 10px; border-radius: 4px; color: rgba(255, 255, 255, 0.79); font-weight: 400; }
+.windows .segment.on { background: rgba(255, 255, 255, 0.06); box-shadow: none; color: #fff; font-weight: 600; }
+.windows .segment.on:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 16px;
+  height: 3px;
+  margin-left: -8px;
+  border-radius: 2px;
+  background: #4cc2ff;
+}
+.windows .sheet-tabs { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+
+/* Buttons: a quiet fill with a hairline border; the main one in the accent colour */
+.windows .btn {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom-color: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 15px;
+  font-weight: 400;
+}
+.windows .btn:active { opacity: 1; background: rgba(255, 255, 255, 0.03); color: rgba(255, 255, 255, 0.79); }
+.windows .btn.primary { border-color: rgba(255, 255, 255, 0.08); border-bottom-color: rgba(0, 0, 0, 0.14); background: #4cc2ff; color: #000; }
+.windows .btn.primary:active { background: #42a7dc; color: rgba(0, 0, 0, 0.6); }
+.windows .btn.plain { border: 0; background: none; color: #99ebff; }
+.windows .btn.danger { background: rgba(255, 153, 164, 0.12); color: #ff99a4; }
+.windows .next-btn.join { background: #6ccb5f; color: #000; }
+
+/* Quick Settings-style toggles and meeting buttons: square tiles, filled with the accent when on */
+.windows .round-btn { border: 1px solid rgba(255, 255, 255, 0.07); background: rgba(255, 255, 255, 0.06); }
+.windows .round-btn.on { border-color: transparent; background: #4cc2ff; color: #000; }
+.windows .meet-btn { border-radius: 8px; background: rgba(255, 255, 255, 0.06); }
+.windows .meet-btn.muted, .windows .meet-btn.leave { background: #c42b1c; }
+
+/* Toggle switch: an outlined pill with a small thumb, filled with the accent and a bigger thumb when on */
+.windows .switch { width: 44px; height: 22px; margin: 4px 0; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 11px; background: rgba(0, 0, 0, 0.1); }
+.windows .switch:after { top: 4px; left: 4px; width: 12px; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.79); box-shadow: none; }
+.windows .switch.on { border-color: #4cc2ff; background: #4cc2ff; }
+.windows .switch.on:after { top: 3px; width: 14px; height: 14px; border-radius: 7px; background: #000;
+  -webkit-transform: translateX(21px); transform: translateX(21px); }
+
+/* Slider: a thin track filled with the accent, and a round thumb at the end of the fill */
+.windows .slider.horizontal, .windows .slider.horizontal.active { height: 4px; overflow: visible; -webkit-mask-image: none; background: rgba(255, 255, 255, 0.54); }
+.windows .slider.horizontal .slider-fill { background: #4cc2ff; }
+.windows .slider.horizontal .slider-fill:after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -10px;
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  border: 5px solid #454545;
+  border-radius: 10px;
+  background: #4cc2ff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+.windows .slider.horizontal.active .slider-fill:after { border-width: 4px; }
+.windows .slider.vertical { border-radius: 8px; }
+.windows .slider.vertical .slider-fill { background: #4cc2ff; }
+.windows .np-progress, .windows .np-progress div { border-radius: 2px; }
+.windows .np-progress div { background: #4cc2ff; }
+
+/* Settings: each row its own card, section headers in plain semibold text, as in Windows' Settings app */
+.windows .sheet, .windows .alert { border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; background: #2b2b2b; box-shadow: 0 32px 64px rgba(0, 0, 0, 0.37); }
+.windows .sheet-bar { height: 64px; padding: 0 24px; border-bottom: 0; }
+.windows .sheet-title { position: static; width: 100%; font-size: 20px; font-weight: 600; text-align: left; }
+.windows .sheet-body { max-height: 540px; padding: 0 24px 20px; }
+.windows .sheet-footer { padding: 24px; border-top: 1px solid rgba(255, 255, 255, 0.08); background: #202020; }
+.windows .sheet-footer .btn { height: 36px; min-height: 36px; }
+.windows .sheet-footer .btn + .btn { margin-left: 8px; }
+.windows .group-label { margin: 20px 2px 8px; font-size: 15px; font-weight: 600; text-transform: none; color: #fff; }
+.windows .group-footer { margin: 6px 2px 0; }
+.windows .group { overflow: visible; border-radius: 0; background: transparent; }
+.windows .cell { min-height: 56px; margin-bottom: 2px; padding: 8px 16px; border: 1px solid rgba(0, 0, 0, 0.1); border-radius: 4px; background: rgba(255, 255, 255, 0.05); }
+.windows .cell:after { display: none; }
+.windows .cell.tappable:active { background: rgba(255, 255, 255, 0.03); }
+.windows .cell .check, .windows .cell.accent { color: #99ebff; }
+.windows .cell.destructive { color: #ff99a4; }
+.windows .list-item:after { background: rgba(255, 255, 255, 0.08); }
+
+/* Dialogs (ContentDialog): title and text on the left, buttons side by side in a footer, the main one first */
+.windows .alert { width: 380px; margin: -110px 0 0 -190px; text-align: left; -webkit-animation: fade 0.15s; animation: fade 0.15s; }
+.windows .alert-title { padding: 24px 24px 8px; font-size: 20px; font-weight: 600; }
+.windows .alert-text { padding: 0 24px 24px; font-size: 15px; }
+.windows .alert-actions { padding: 24px; border-top: 1px solid rgba(255, 255, 255, 0.08); background: #202020;
+  -webkit-box-direction: reverse; -webkit-flex-direction: row-reverse; flex-direction: row-reverse; }
+.windows .alert-actions button { height: 36px; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 4px; background: rgba(255, 255, 255, 0.06); font-size: 15px; color: #fff; }
+.windows .alert-actions button + button { margin-right: 8px; border-left: 1px solid rgba(255, 255, 255, 0.07); }
+.windows .alert-actions button:last-child, .windows .alert-actions .destructive { border-color: transparent; background: #4cc2ff; color: #000; font-weight: 400; }
+.windows .alert-actions button:only-child { background: rgba(255, 255, 255, 0.06); color: #fff; }
+
+/* Notifications and messages come up in the bottom-right corner, above the taskbar, sliding in from the right */
+@-webkit-keyframes slide-in { from { -webkit-transform: translateX(120%); } to { -webkit-transform: translateX(0); } }
+@keyframes slide-in { from { transform: translateX(120%); } to { transform: translateX(0); } }
+.windows #notif-banner { top: auto; left: auto; right: 12px; bottom: 68px; width: 380px; margin: 0; -webkit-animation: slide-in 0.3s ease-out; animation: slide-in 0.3s ease-out; }
+.windows #notif-banner .notif { border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(44, 44, 44, 0.97); box-shadow: 0 8px 16px rgba(0, 0, 0, 0.26); }
+.windows .toast { top: auto; left: auto; right: 12px; bottom: 68px; width: 380px; margin: 0; border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px; background: rgba(44, 44, 44, 0.97); font-weight: 400; text-align: left; -webkit-animation: slide-in 0.3s ease-out; animation: slide-in 0.3s ease-out; }
+/* The "PC unreachable" banner is an InfoBar: a rectangle with the warning colour's dot */
+.windows #banner { border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 4px; background: #433519; font-weight: 400; }
+.windows .banner-dot { background: #fce100; }
+
+/* Edit mode: no jiggle, which is an iPhone thing; each widget gets an outline, and a close button in its top-right corner */
+.windows .editing .widget, .windows .editing .widget:nth-child(2n) { -webkit-animation: none; animation: none; }
+.windows .edit-overlay { border: 2px solid rgba(255, 255, 255, 0.5); }
+.windows .editing .widget.dragging .edit-overlay { border-color: #4cc2ff; }
+.windows .edit-remove { top: 6px; left: auto; right: 6px; width: 32px; height: 32px; border-radius: 4px; background: #c42b1c; box-shadow: none; }
+.windows .resize-handle:after { right: 8px; bottom: 8px; width: 14px; height: 14px; border-width: 0 3px 3px 0; border-radius: 0; }
+
+/* Launcher: Windows' icons have no margin to zoom away and sit on no tile, as in the Start menu */
+.windows .app-tile.real-app { border-radius: 4px; background-color: transparent; background-size: 72%; box-shadow: none; }
+.windows .app-tile { border-radius: 4px; box-shadow: none; }
+
+.windows .video-live { border-radius: 2px; background: #c42b1c; }
+.windows .video-live.behind { background: rgba(255, 255, 255, 0.25); }
+.windows .gh-dot.success { background: #6ccb5f; }
+.windows .gh-dot.failure { background: #ff99a4; }
+.windows .gh-dot.pending { background: #fce100; }
+
+/* Light mode: Windows' light colours and its darker accent */
+.windows.light .widget-title { color: rgba(0, 0, 0, 0.61); }
+.windows.light .btn { border-color: rgba(0, 0, 0, 0.06); border-bottom-color: rgba(0, 0, 0, 0.16); background: rgba(255, 255, 255, 0.7); color: #1b1b1b; }
+.windows.light .btn:active { background: rgba(249, 249, 249, 0.5); color: rgba(0, 0, 0, 0.61); }
+.windows.light .btn.primary, .windows.light .round-btn.on, .windows.light .switch.on { border-color: #0067c0; background: #0067c0; color: #fff; }
+.windows.light .btn.plain, .windows.light .notif-join, .windows.light .rem-title, .windows.light .rem-count,
+.windows.light .rem-check.done, .windows.light .rem-add, .windows.light .cell .check, .windows.light .cell.accent { color: #0067c0; }
+.windows .notif-join, .windows .rem-title, .windows .rem-count, .windows .rem-check.done, .windows .rem-add { color: #99ebff; }
+.windows .wallpaper-pick.on { border-color: #4cc2ff; }
+.windows.light .wallpaper-pick.on { border-color: #0067c0; }
+.windows.light .dock-btn { background: transparent; color: #1b1b1b; }
+.windows.light .dock-btn:active, .windows.light .segment:active { background: rgba(0, 0, 0, 0.04); }
+.windows.light .meet-btn { background: rgba(0, 0, 0, 0.05); color: #1b1b1b; }
+.windows.light .btn.danger { background: rgba(196, 43, 28, 0.08); color: #c42b1c; }
+.windows.light .dock-btn.muted, .windows.light .meet-btn.muted, .windows.light .meet-btn.leave { background: #c42b1c; color: #fff; }
+.windows.light .segment { color: rgba(0, 0, 0, 0.61); }
+.windows.light .segment.on { background: rgba(0, 0, 0, 0.04); color: #1b1b1b; }
+.windows.light .segment.on:after { background: #0067c0; }
+.windows.light .sheet-tabs { border-bottom-color: rgba(0, 0, 0, 0.08); }
+.windows.light .round-btn { border-color: rgba(0, 0, 0, 0.06); background: rgba(255, 255, 255, 0.7); color: #1b1b1b; }
+.windows.light .switch { border-color: rgba(0, 0, 0, 0.61); background: rgba(0, 0, 0, 0.02); }
+.windows.light .switch:after { background: rgba(0, 0, 0, 0.61); }
+.windows.light .switch.on:after { background: #fff; }
+.windows.light .slider.horizontal { background: rgba(0, 0, 0, 0.45); }
+.windows.light .slider.horizontal .slider-fill, .windows.light .slider.vertical .slider-fill,
+.windows.light .np-progress div { background: #0067c0; }
+.windows.light .slider.horizontal .slider-fill:after { border-color: #fff; background: #0067c0; }
+.windows.light .sheet, .windows.light .alert { border-color: rgba(0, 0, 0, 0.06); background: #f9f9f9; box-shadow: 0 32px 64px rgba(0, 0, 0, 0.19); }
+.windows.light .sheet-footer, .windows.light .alert-actions { border-top-color: rgba(0, 0, 0, 0.06); background: #f3f3f3; }
+.windows.light .group-label { color: #1b1b1b; }
+.windows.light .cell { border-color: rgba(0, 0, 0, 0.06); background: #fff; }
+.windows.light .cell.tappable:active { background: #f9f9f9; }
+.windows.light .cell.destructive { color: #c42b1c; }
+.windows.light .alert-actions button { border-color: rgba(0, 0, 0, 0.06); background: #fff; color: #1b1b1b; }
+.windows.light .alert-actions button:last-child, .windows.light .alert-actions .destructive { border-color: transparent; background: #0067c0; color: #fff; }
+.windows.light .alert-actions button:only-child { border-color: rgba(0, 0, 0, 0.06); background: #fff; color: #1b1b1b; }
+.windows.light #notif-banner .notif, .windows.light .toast { border-color: rgba(0, 0, 0, 0.06); background: rgba(252, 252, 252, 0.97); color: #1b1b1b; }
+.windows.light #banner { border-color: rgba(0, 0, 0, 0.06); background: #fff4ce; color: #1b1b1b; }
+.windows.light .banner-dot { background: #9d5d00; }
+.windows.light .edit-overlay { border-color: rgba(0, 0, 0, 0.35); }
+.windows.light .edit-remove { color: #fff; }
+.windows.light .resize-handle:after { border-color: rgba(0, 0, 0, 0.6); }
+.windows.light .list-item:after { background: rgba(0, 0, 0, 0.08); }
+.windows.light .next-btn.join { background: #0f7b0f; color: #fff; }
+.windows.light .gh-dot.success { background: #0f7b0f; }
+.windows.light .gh-dot.failure { background: #c42b1c; }
+.windows.light .gh-dot.pending { background: #9d5d00; }
+
+/* Windows 11's progress ring: an arc that grows and shrinks as it turns (the circle is 107 long) */
+.spinner.progress-ring svg { display: block; width: 40px; height: 40px; -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%;
+  -webkit-animation: ring-turn 2s linear infinite; animation: ring-turn 2s linear infinite; }
+.spinner.progress-ring circle {
+  fill: none; stroke: #4cc2ff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 107;
+  -webkit-animation: ring-arc 1.5s ease-in-out infinite; animation: ring-arc 1.5s ease-in-out infinite;
+}
+@-webkit-keyframes ring-turn { to { -webkit-transform: rotate(360deg); } }
+@keyframes ring-turn { to { transform: rotate(360deg); } }
+@-webkit-keyframes ring-arc {
+  0% { stroke-dasharray: 1 107; stroke-dashoffset: 0; }
+  50% { stroke-dasharray: 70 107; stroke-dashoffset: -20; }
+  100% { stroke-dasharray: 1 107; stroke-dashoffset: -106; }
+}
+@keyframes ring-arc {
+  0% { stroke-dasharray: 1 107; stroke-dashoffset: 0; }
+  50% { stroke-dasharray: 70 107; stroke-dashoffset: -20; }
+  100% { stroke-dasharray: 1 107; stroke-dashoffset: -106; }
+}

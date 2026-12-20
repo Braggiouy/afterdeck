@@ -29,7 +29,7 @@ class Notifications:
         self.focus_end = None  # when Join's Focus turns off again; saved, so a restart can't leave Focus on
         self.focus_timer = None
         self.alerted = set()  # (title, start) of meetings already announced
-        self.low_batteries = set()  # batteries already announced as low: 'mac', or ('bluetooth', name)
+        self.low_batteries = set()  # batteries already announced as low: 'computer', or ('bluetooth', name)
         self.watchers = []  # more alert sources (football), each a function called on every check
         self.watching = False  # a run of the watchers is under way
         self.lock = threading.Lock()
@@ -194,7 +194,8 @@ class Notifications:
         battery = self.stats.battery() if permissions.get('stats') else None
         if battery:
             discharging = battery['state'] == 'discharging'
-            self._low_battery('mac', battery['percent'] if discharging else None, ['Mac battery low', {}], 'Battery')
+            title = ['{device} battery low', {'device': host.NAME}]
+            self._low_battery('computer', battery['percent'] if discharging else None, title, 'Battery')
         if permissions.get('bluetooth'):
             try:
                 devices = bluetooth.devices()['devices']
