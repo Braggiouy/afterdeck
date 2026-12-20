@@ -281,6 +281,23 @@
     return LD.macDate(macOffset === null ? -new Date().getTimezoneOffset() * 60 : macOffset);
   };
 
+  /** A wall time from LD.macDate as the clock shows it: "09:30" or "9:30 AM". */
+  LD.wallTime = function (wall) {
+    return LD.clockTime(LD.pad2(wall.getUTCHours()) + ':' + LD.pad2(wall.getUTCMinutes()));
+  };
+
+  /** A time zone's UTC offset in seconds, from the Mac (Safari 9 has no Intl); also records the Mac's time. */
+  LD.zoneOffset = function (zone, callback) {
+    LD.api('GET', '/api/time?tz=' + encodeURIComponent(zone), null, function (err, data) {
+      if (err) {
+        callback(err);
+        return;
+      }
+      LD.setMacTime(data.now);
+      callback(null, data.offset);
+    });
+  };
+
   /** A wall time from LD.macDate as its 'YYYY-MM-DD' day. */
   LD.isoDay = function (wall) {
     return wall.getUTCFullYear() + '-' + LD.pad2(wall.getUTCMonth() + 1) + '-' + LD.pad2(wall.getUTCDate());

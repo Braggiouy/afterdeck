@@ -119,14 +119,13 @@
       }
 
       function fetchTime() {
-        ctx.api('GET', '/api/time?tz=' + encodeURIComponent(tz || ''), null, function (err, data) {
+        LD.zoneOffset(tz || '', function (err, zoneOffset) {
           if (err) {
             nextFetch = Date.now() + 30000;
             if (tz) { date.textContent = err; }
             return;
           }
-          offset = data.offset;
-          LD.setMacTime(data.now);
+          offset = zoneOffset;
         });
       }
 
@@ -224,7 +223,7 @@
           LD.timeDifference(Math.round((wall - here) / 60000))));
         item.appendChild(icon);
         item.appendChild(text);
-        item.appendChild(LD.el('div', 'world-time', LD.clockTime(LD.pad2(h) + ':' + LD.pad2(wall.getUTCMinutes()))));
+        item.appendChild(LD.el('div', 'world-time', LD.wallTime(wall)));
         return item;
       }
 
@@ -241,13 +240,12 @@
         var failed = null;
         nextFetch = Date.now() + OFFSETS_MS;
         LD.each(zones, function (zone) {
-          ctx.api('GET', '/api/time?tz=' + encodeURIComponent(zone), null, function (err, data) {
+          LD.zoneOffset(zone, function (err, offset) {
             if (err) {
               failed = err;
               nextFetch = Date.now() + 30000;
             } else {
-              offsets[zone] = data.offset;
-              LD.setMacTime(data.now);
+              offsets[zone] = offset;
             }
             waiting -= 1;
             if (!waiting) {
