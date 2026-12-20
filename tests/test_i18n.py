@@ -75,14 +75,14 @@ def agent_messages():
     return found
 
 
-def calendar_panes():
-    """Where to allow calendar access, which the calendar error passes as a value to translate."""
+def privacy_panes():
+    """Where to allow access, which the agent's errors pass as a value to translate."""
     from unittest import mock
-    from agent.mac import calendar
+    from agent.mac import system
     panes = set()
     for version in ('12.7', '15.1'):
         with mock.patch('platform.mac_ver', return_value=(version, '', '')):
-            panes.add(calendar.privacy_pane())
+            panes.update(system.privacy_pane(section) for section in ('Calendars', 'Files and Folders'))
     return panes
 
 
@@ -98,7 +98,7 @@ class SpanishTest(unittest.TestCase):
         self.assertIn("The Mac's clipboard is empty", agent_messages())
 
     def test_every_string_is_translated(self):
-        wanted = used_strings() | set(BY_VALUE) | set(weather.WMO.values()) | agent_messages() | calendar_panes()
+        wanted = used_strings() | set(BY_VALUE) | set(weather.WMO.values()) | agent_messages() | privacy_panes()
         missing = sorted(s for s in wanted - set(spanish()) - SAME if re.search('[A-Za-z]', s))
         self.assertEqual(missing, [], 'Add these to web/js/i18n/es.js')
 
