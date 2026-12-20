@@ -216,13 +216,10 @@
         var day = h >= 7 && h < 19;
         var item = LD.el('div', 'list-item row world-row');
         var icon = LD.el('div', day ? 'world-day' : 'world-night');
-        var text = LD.el('div', 'grow item-text');
         icon.appendChild(LD.icon(day ? 'sun' : 'moon', 18));
-        text.appendChild(LD.el('div', 'ellipsis', LD.t(ZONE_NAMES[zone] || zone)));
-        text.appendChild(LD.el('div', 'item-meta ellipsis', LD.dayLabel(LD.isoDay(wall), LD.isoDay(here)) + ', ' +
-          LD.timeDifference(Math.round((wall - here) / 60000))));
         item.appendChild(icon);
-        item.appendChild(text);
+        item.appendChild(LD.itemText(LD.t(ZONE_NAMES[zone] || zone), LD.dayLabel(LD.isoDay(wall), LD.isoDay(here)) + ', ' +
+          LD.timeDifference(Math.round((wall - here) / 60000))));
         item.appendChild(LD.el('div', 'world-time', LD.wallTime(wall)));
         return item;
       }
