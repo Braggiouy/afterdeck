@@ -210,6 +210,19 @@ test("the Mac's wall time and day follow its own zone once known", () => {
   assert.strictEqual(LD.isoDay(LD.macWall()), '2026-12-20');
   LD.setMacTime(Date.UTC(2026, 11, 19, 23, 30)); // a clock answer without a zone keeps the zone
   assert.strictEqual(LD.isoDay(LD.macWall()), '2026-12-20');
+  assert.strictEqual(LD.wallTime(LD.macWall()), '00:30');
+  LD.hour24 = false;
+  assert.strictEqual(LD.wallTime(LD.macWall()), '12:30 AM');
+});
+
+test("a zone's offset comes from the Mac, which also sets the Mac's time", () => {
+  const { LD, requests } = load();
+  let got = null;
+  LD.zoneOffset('Asia/Kolkata', (err, offset) => { got = [err, offset]; });
+  assert.strictEqual(requests[0].url.split('?')[1].split('&')[0], 'tz=Asia%2FKolkata');
+  requests[0].respond({ now: 7000, offset: 19800 });
+  assert.deepStrictEqual(got, [null, 19800]);
+  assert.strictEqual(LD.macNow(), 7000);
 });
 
 test('sunrise and sunset by the sunrise equation, and the days the sun never rises or sets', () => {

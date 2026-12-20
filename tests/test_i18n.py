@@ -8,7 +8,8 @@ from agent import weather
 
 WEB = os.path.join(os.path.dirname(__file__), '..', 'web', 'js')
 AGENT = os.path.join(os.path.dirname(__file__), '..', 'agent')
-STRING = r"'((?:[^'\\]|\\.)*)'"
+# A quoted string literal, quotes included: single or double.
+STRING = r"""('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")"""
 MARKED = re.compile(r'\bLD\.N\(' + STRING + r'\)')
 # Settings labels and widget names are English source text that the form builder and widget lists translate.
 SOURCE_FIELD = re.compile(r"\b(?:name|label|placeholder|footer): " + STRING)
@@ -22,8 +23,9 @@ BY_VALUE = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'S
 SAME = {'Afterdeck', 'GitHub', 'WhatsApp', 'Mac', 'CPU', 'OK', '\u00B0C', '\u00B0F'}
 
 
-def unescape(text):
-    text = re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m.group(1), 16)), text)
+def unquote(literal):
+    """The text of a string literal matched by STRING."""
+    text = re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m.group(1), 16)), literal[1:-1])
     return re.sub(r'\\(.)', r'\1', text)
 
 
@@ -59,8 +61,8 @@ def used_strings():
         with open(path, encoding='utf-8') as f:
             source = f.read()
         for call in re.finditer(r'\bLD\.t\(', source):
-            found.update(unescape(s) for s in re.findall(STRING, first_argument(source, call.end() - 1)))
-        found.update(unescape(s) for s in SOURCE_FIELD.findall(source) + MARKED.findall(source))
+            found.update(unquote(s) for s in re.findall(STRING, first_argument(source, call.end() - 1)))
+        found.update(unquote(s) for s in SOURCE_FIELD.findall(source) + MARKED.findall(source))
     return found
 
 
@@ -69,7 +71,7 @@ def agent_messages():
     found = set()
     for path in glob.glob(os.path.join(AGENT, '**', '*.py'), recursive=True):
         with open(path, encoding='utf-8') as f:
-            found.update(unescape(m) for m in re.findall(r'\b(?:ActionError|NotFound)\(\s*' + STRING, f.read()))
+            found.update(unquote(m) for m in re.findall(r'\b(?:ActionError|NotFound)\(\s*' + STRING, f.read()))
     return found
 
 
@@ -87,7 +89,7 @@ def calendar_panes():
 def spanish():
     with open(os.path.join(WEB, 'i18n', 'es.js'), encoding='utf-8') as f:
         source = f.read()
-    return {unescape(k): unescape(v) for k, v in re.findall(STRING + r'\s*:\s*' + STRING, source)}
+    return {unquote(k): unquote(v) for k, v in re.findall(STRING + r'\s*:\s*' + STRING, source)}
 
 
 class SpanishTest(unittest.TestCase):
