@@ -26,6 +26,6 @@ pull request if you don't.
 
 - One change per pull request, with a short description of what and why, and screenshots for visual changes.
 - Add or update tests for agent changes.
-- Update the README when behaviour changes.
+- Update the README, or the [guide](docs/guide.md) for details, when behaviour changes.
 
 Security issues: please follow the [Security Policy](SECURITY.md) instead of opening an issue.
