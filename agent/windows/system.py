@@ -223,4 +223,4 @@ def uninstall():
 # --- Not on Windows yet (their permissions are in UNSUPPORTED) ---------------
 
 stay_awake = run_command = speed_test = dark_mode = set_dark_mode = backup_status = start_backup = screenshot = mac_only
-open_file = reveal = eject = resize_photo = mac_only
+open_file = reveal = eject = resize_photo = privacy_pane = mac_only
