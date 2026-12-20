@@ -306,6 +306,19 @@
     });
   };
 
+  /** The page set to show automatically in this hour of a wall time from LD.macWall, or -1. A page's showAt is the hour
+   *  and showOn 'daily', 'weekdays' or 'weekends'. */
+  LD.scheduledPage = function (pages, wall) {
+    var weekend = wall.getUTCDay() === 0 || wall.getUTCDay() === 6;
+    for (var i = 0; i < pages.length; i += 1) {
+      var p = pages[i];
+      if (p.showAt === wall.getUTCHours() && (p.showOn === 'weekdays' ? !weekend : p.showOn !== 'weekends' || weekend)) {
+        return i;
+      }
+    }
+    return -1;
+  };
+
   /** A wall time from LD.macDate as its 'YYYY-MM-DD' day. */
   LD.isoDay = function (wall) {
     return wall.getUTCFullYear() + '-' + LD.pad2(wall.getUTCMonth() + 1) + '-' + LD.pad2(wall.getUTCDate());

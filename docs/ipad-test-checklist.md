@@ -26,6 +26,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] ✕ asks before removing
 - [ ] + Page (blank and each template), Page › rename / move / delete
 - [ ] Reload the page: everything is as you left it
+- [ ] Pages › a page's clock: set it for the current hour; within 30 s the dashboard switches to it. Swipe to another page: it stays there. The page's time and days show under its name; Never removes them
 
 ## Widgets
 - [ ] Clock: local time; a second clock with `America/New_York` shows that time; 12 h mode shows AM/PM
