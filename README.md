@@ -50,15 +50,26 @@ What each one does is in the [guide](docs/guide.md#widgets).
 You need a Mac with **macOS 12 or later** and **Python 3.9+**. Python comes with the Xcode Command Line Tools
 (`xcode-select --install`), or get it from [python.org](https://www.python.org/downloads/macos/).
 
-**1. Start the agent on the Mac**
+**1. Install the agent on the Mac**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Braggiouy/afterdeck/main/install.sh | sh
+```
+
+It installs the latest release, starts it now and at every login, and prints two addresses: one to set up the iPad, and
+your dashboard. Run the same command again to update.
+
+<details>
+<summary>Or run it from a clone, to change the code</summary>
 
 ```sh
 git clone https://github.com/Braggiouy/afterdeck.git
 cd afterdeck
-python3 -m agent
+python3 -m agent              # runs until you press Ctrl+C
+python3 -m agent --install    # or: start it at login instead
 ```
 
-It prints two addresses: one to set up the iPad, and your dashboard.
+</details>
 
 **2. Trust the Mac on the iPad (once)**
 
@@ -70,19 +81,13 @@ warning, then **Install Certificate**, and install the profile in **Settings**.
 Open the dashboard address, such as `https://My-Mac.local:8765/?t=k3m9xq2abc`, then tap **Share › Add to Home Screen**.
 Open Afterdeck from the Home Screen and it runs full screen.
 
-**4. Keep it running (optional)**
-
-```sh
-python3 -m agent --install     # start at login and restart if it stops
-```
-
 The first time a widget needs it, macOS asks for a permission, such as Calendars or Automation; see
 [which ones](docs/guide.md#macos-permissions). To keep the iPad's screen on, set **Settings › General › Auto-Lock** to
 **Never** and leave it on a charger.
 
 ## ⌨️ Commands
 
-Run these in the `afterdeck` folder:
+Run these in the agent's folder: `cd ~/Library/Application\ Support/Afterdeck` if you used the installer, or your clone.
 
 | Command | What it does |
 | --- | --- |
@@ -92,10 +97,11 @@ Run these in the `afterdeck` folder:
 | `python3 -m agent --trust Home` | Only listen on this network, and others you trust later |
 | `python3 -m agent --new-token` | Replace the token, for example if someone has seen it |
 | `python3 -m agent --notify "Build done" --body "All tests passed"` | Show a notification on the iPad |
-| `git pull` | Update; then restart the agent and the iPad reloads by itself |
+| `curl -fsSL https://raw.githubusercontent.com/Braggiouy/afterdeck/main/install.sh \| sh` | Update to the latest release (from a clone: `git pull`, then restart the agent). The iPad reloads by itself |
+| `… install.sh \| sh -s -- --uninstall` | Remove the agent; your settings in `~/.afterdeck` stay |
 
 Settings live in `~/.afterdeck/config.json`: turn features off under `permissions`, list the commands the Command widget
-may run, or choose the Photo Frame folder. Restart the agent after editing it. All the options are in the
+may run, or choose the Photo Frame folder. Restart the agent after editing it (`python3 -m agent --install` restarts the one started at login). All the options are in the
 [guide](docs/guide.md#configuration).
 
 ## 🔒 Security
