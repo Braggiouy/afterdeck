@@ -523,12 +523,15 @@ LD.addStrings('es', {
   'None': 'Ninguna',
   'Same time': 'Misma hora',
   'Tap to choose cities': 'Toca para elegir ciudades',
+  // Sound Output
+  'Sound Output': 'Salida de sonido',
   // Messages from the agent (LD.errorText)
   'A notification needs a title': 'Una notificación necesita un título',
   'A speed test is already running': 'Ya se está midiendo la velocidad',
   'Allow calendar access on the Mac: {pane}': 'Permite el acceso a los calendarios en el Mac: {pane}',
   'No command named "{name}" in config.json': 'No hay ningún comando llamado "{name}" en config.json',
   'Open {name} on the Mac itself: it would run': 'Abre {name} en el propio Mac: se ejecutaría',
+  'That sound output is no longer connected': 'Esa salida de sonido ya no está conectada',
   'System Settings > Privacy & Security > Calendars': 'Ajustes del Sistema > Privacidad y seguridad > Calendarios',
   'System Preferences > Security & Privacy > Privacy > Calendars': 'Preferencias del Sistema > Seguridad y privacidad > Privacidad > Calendarios',
   'Allow access to {folder} on the Mac: {pane}': 'Permite el acceso a {folder} en el Mac: {pane}',

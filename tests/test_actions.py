@@ -865,3 +865,42 @@ class MailTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SoundOutputTest(unittest.TestCase):
+    """CoreAudio itself only exists on a Mac, so its calls are replaced by a few fake devices."""
+    DEVICES = {
+        10: {'output': True, 'hidden': False, 'tran': 'bltn', 'lnam': 'Speakers', 'uid ': 'BuiltIn'},
+        11: {'output': False, 'hidden': False, 'tran': 'bltn', 'lnam': 'Microphone', 'uid ': 'Mic'},
+        12: {'output': True, 'hidden': False, 'tran': 'blue', 'lnam': 'AirPods', 'uid ': 'AA-BB'},
+        13: {'output': True, 'hidden': True, 'tran': 'virt', 'lnam': 'Hidden', 'uid ': 'Hide'},
+    }
+
+    def setUp(self):
+        from agent.mac import audio
+        self.audio = audio
+        fakes = {
+            '_devices': lambda: list(self.DEVICES),
+            '_default': lambda: 10,
+            '_is_output': lambda d: self.DEVICES[d]['output'] and not self.DEVICES[d]['hidden'],
+            '_get': lambda d, selector, ctype, scope='glob': ctype(audio._code(self.DEVICES[d]['tran'])),
+            '_string': lambda d, selector: self.DEVICES[d][selector],
+        }
+        for name, fake in fakes.items():
+            patcher = mock.patch.object(audio, name, side_effect=fake)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_lists_outputs_only_with_their_kind_and_the_one_playing(self):
+        self.assertEqual(self.audio.outputs()['outputs'], [
+            {'name': 'Speakers', 'uid': 'BuiltIn', 'kind': 'speaker', 'current': True},
+            {'name': 'AirPods', 'uid': 'AA-BB', 'kind': 'headphones', 'current': False}])
+
+    def test_switching_to_an_output_that_is_gone_says_so(self):
+        with mock.patch.object(self.audio, '_frameworks') as frameworks:
+            frameworks.return_value[0].AudioObjectSetPropertyData.return_value = 0
+            self.audio.set_output('AA-BB')
+            self.assertEqual(frameworks.return_value[0].AudioObjectSetPropertyData.call_count, 1)
+            for uid in ('Mic', 'Hide', 'nope', None):
+                with self.assertRaisesRegex(NotFound, 'no longer connected'):
+                    self.audio.set_output(uid)

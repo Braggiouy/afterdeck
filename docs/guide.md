@@ -31,6 +31,7 @@ configuration and the security details.
 | **WhatsApp** | Open WhatsApp, or a favourite chat, on the Mac |
 | **Shortcuts** | Run the Shortcuts you put in a folder named **Afterdeck** |
 | **Mac Controls** | Volume, mute, lock, screen off, sleep |
+| **Sound Output** | The Mac's speakers, headphones, AirPlay and display outputs, with the one playing ticked. Tap another to switch the Mac's sound to it |
 | **Quick Settings** | **Keep Awake** stops the Mac from sleeping for an hour, three hours or until you turn it off (the screen can still turn off), and **Dark Mode** switches the Mac's appearance |
 | **Launcher** | Open apps and sites, shown with their real icons |
 | **Running Apps** | Every open app, with force quit |
