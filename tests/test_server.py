@@ -145,6 +145,16 @@ class ServerTests(unittest.TestCase):
         self.config['permissions']['bluetooth'] = False
         self.assertEqual(self.request('GET', '/api/bluetooth')[0], 403)
 
+    def test_sound_output_switches_by_uid_and_follows_the_volume_permission(self):
+        outputs = {'outputs': [{'name': 'Speakers', 'uid': 'BuiltIn', 'kind': 'speaker', 'current': True}]}
+        with mock.patch.object(host.audio, 'outputs', return_value=outputs), \
+                mock.patch.object(host.audio, 'set_output') as set_output:
+            self.assertEqual(json.loads(self.request('GET', '/api/sound/outputs')[1]), outputs)
+            self.assertEqual(json.loads(self.request('POST', '/api/sound/output', {'uid': 'BuiltIn'})[1]), outputs)
+            set_output.assert_called_once_with('BuiltIn')
+            self.config['permissions']['volume'] = False
+            self.assertEqual(self.request('POST', '/api/sound/output', {'uid': 'BuiltIn'})[0], 403)
+
     def test_time_machine_follows_its_permission(self):
         state = {'configured': True, 'running': True, 'percent': 10, 'last': None}
         with mock.patch.object(host.system, 'backup_status', return_value=state):

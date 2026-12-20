@@ -328,6 +328,18 @@
     render();
   }
 
+  // Once in each hour a page is set for, on the Mac's clock: swiping away keeps the page chosen until the next one.
+  var scheduledHour = '';
+  function showScheduledPage() {
+    if (!layout || editing) { return; }
+    var wall = LD.macWall();
+    var hour = LD.isoDay(wall) + ' ' + wall.getUTCHours();
+    var i = LD.scheduledPage(layout.pages, wall);
+    if (i < 0 || hour === scheduledHour) { return; }
+    scheduledHour = hour;
+    goTo(i);
+  }
+
   function attachSwipe() {
     var startX = null;
     var startY = 0;
@@ -642,6 +654,36 @@
     };
   }
 
+  var SCHEDULE_DAYS = [{ value: 'daily', label: 'Every Day' }, { value: 'weekdays', label: 'Weekdays' }, { value: 'weekends', label: 'Weekends' }];
+
+  function scheduleLabel(page) {
+    if (!(page.showAt >= 0)) { return ''; }
+    var days = SCHEDULE_DAYS.filter(function (d) { return d.value === (page.showOn || 'daily'); })[0];
+    return hourLabel(page.showAt) + ', ' + LD.t(days.label);
+  }
+
+  function scheduleSheet(page) {
+    var hours = [{ value: -1, label: 'Never' }];
+    for (var h = 0; h < 24; h += 1) { hours.push({ value: h, label: hourLabel(h) }); }
+    var form = buildForm([
+      { key: 'showAt', label: 'At', type: 'select', options: hours },
+      { key: 'showOn', label: 'On', type: 'select', options: SCHEDULE_DAYS,
+        footer: 'The dashboard switches to this page at that time on the Mac\'s clock. You can still swipe away.' }
+    ], { showAt: page.showAt >= 0 ? page.showAt : -1, showOn: page.showOn || 'daily' });
+    LD.sheet(pageName(page), form.el, { onCancel: pagesSheet, onDone: function () {
+      var values = form.read();
+      if (values.showAt >= 0) {
+        page.showAt = values.showAt;
+        page.showOn = values.showOn;
+      } else {
+        delete page.showAt;
+        delete page.showOn;
+      }
+      saveLayout();
+      pagesSheet();
+    } });
+  }
+
   function pagesSheet() {
     var body = LD.el('div');
     var close = null;
@@ -687,10 +729,18 @@
           reopen();
         });
       });
-      LD.each([rename, moveButton('chevronUp', i, i - 1), moveButton('chevronDown', i, i + 1), del], function (b) {
+      var schedule = LD.button(LD.icon('clock', 16), 'btn small' + (page.showAt >= 0 ? ' primary' : ''), function () {
+        close();
+        scheduleSheet(page);
+      });
+      LD.each([schedule, rename, moveButton('chevronUp', i, i - 1), moveButton('chevronDown', i, i + 1), del], function (b) {
         btns.appendChild(b);
       });
-      return cell(pageName(page), btns, 'between');
+      var row = cell(null, btns, 'between');
+      var label = LD.el('div', 'cell-label item-text', pageName(page));
+      if (page.showAt >= 0) { label.appendChild(LD.el('div', 'item-meta', scheduleLabel(page))); }
+      row.insertBefore(label, btns);
+      return row;
     });
     body.appendChild(LD.el('div', 'group-label', LD.t('Pages')));
     body.appendChild(group(rows));
@@ -990,5 +1040,6 @@
     LD.api('GET', '/api/time', null, function (err, data) { if (!err) { LD.setMacTime(data.now, data.offset); } });
   }, 3600000);
   setInterval(pixelShift, 120000);
+  setInterval(showScheduledPage, 30000);
   load();
 })();

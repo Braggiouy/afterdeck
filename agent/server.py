@@ -62,6 +62,7 @@ class App:
         self.notifications = Notifications(self.hub, config, stats, store)
         self.hub.add('music', host.music.status, lambda d: 2 if d.get('state') == 'playing' else 5, 'music')
         self.hub.add('audio', host.system.get_volume, 2, 'volume')
+        self.hub.add('outputs', host.audio.outputs, 3, 'volume')
         self.hub.add('stats', stats.get, 2, 'stats')
         self.hub.add('notifications', self.notifications.check, 30, 'notifications')
         self.hub.add('idle', lambda: {'minutes': host.stats.idle_minutes()}, 15, 'stats')
@@ -218,6 +219,12 @@ def set_volume(app, query, body):
     return result
 
 
+def set_output(app, query, body):
+    host.audio.set_output(body.get('uid'))
+    app.hub.poke('outputs')
+    return host.audio.outputs()
+
+
 def set_mic(app, query, body):
     """Mute the Mac's input, which silences every app, and press the meeting's own mute so it shows there too."""
     result = actions.set_mic(bool(body.get('muted')))
@@ -282,6 +289,8 @@ ROUTES = {
         'name': actions.force_quit(b.get('pid'))}),
     ('GET', '/api/volume'): ('volume', lambda app, q, b: host.system.get_volume()),
     ('POST', '/api/volume'): ('volume', set_volume),
+    ('GET', '/api/sound/outputs'): ('volume', lambda app, q, b: host.audio.outputs()),
+    ('POST', '/api/sound/output'): ('volume', set_output),
     ('POST', '/api/mic'): ('meeting', set_mic),
     ('POST', '/api/camera'): ('meeting', lambda app, q, b: {'app': host.meetings.press('camera')}),
     ('POST', '/api/meeting/leave'): ('meeting', lambda app, q, b: {'app': host.meetings.press('leave')}),

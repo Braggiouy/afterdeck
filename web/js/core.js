@@ -309,6 +309,19 @@
     });
   };
 
+  /** The page set to show automatically in this hour of a wall time from LD.macWall, or -1. A page's showAt is the hour
+   *  and showOn 'daily', 'weekdays' or 'weekends'. */
+  LD.scheduledPage = function (pages, wall) {
+    var weekend = wall.getUTCDay() === 0 || wall.getUTCDay() === 6;
+    for (var i = 0; i < pages.length; i += 1) {
+      var p = pages[i];
+      if (p.showAt === wall.getUTCHours() && (p.showOn === 'weekdays' ? !weekend : p.showOn !== 'weekends' || weekend)) {
+        return i;
+      }
+    }
+    return -1;
+  };
+
   /** A wall time from LD.macDate as its 'YYYY-MM-DD' day. */
   LD.isoDay = function (wall) {
     return wall.getUTCFullYear() + '-' + LD.pad2(wall.getUTCMonth() + 1) + '-' + LD.pad2(wall.getUTCDate());
@@ -445,6 +458,8 @@
     minus: [stroke('M6.5 12h11', 2.8)],
     xmark: [stroke('M7 7l10 10M17 7L7 17', 2.2)],
     check: [stroke('M5 12.5l4.5 4.5L19 7.5', 2.4)],
+    headphones: [stroke('M4.5 15v-3a7.5 7.5 0 0 1 15 0v3', 1.8), fill('M4 14h3.5v6.5H5.5A1.5 1.5 0 0 1 4 19zM20 14h-3.5v6.5h2A1.5 1.5 0 0 0 20 19z')],
+    airplay: [stroke('M7 17H5.5A1.5 1.5 0 0 1 4 15.5v-9A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v9a1.5 1.5 0 0 1-1.5 1.5H17', 1.8), fill('M12 13.5l5 6.5H7z')],
     circle: [['circle', { cx: 12, cy: 12, r: 9.5, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6 }]],
     checkCircle: [['circle', { cx: 12, cy: 12, r: 10.5, fill: 'currentColor' }],
       ['path', { d: 'M7.5 12.3l3 3 6-6.3', fill: 'none', stroke: '#fff', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }]],

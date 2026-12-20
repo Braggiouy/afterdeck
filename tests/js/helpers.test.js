@@ -215,6 +215,18 @@ test("the Mac's wall time and day follow its own zone once known", () => {
   assert.strictEqual(LD.wallTime(LD.macWall()), '12:30 AM');
 });
 
+test('a page set for an hour is due then, on the days it is set for', () => {
+  const { LD } = load();
+  const pages = [{ name: 'Desk' }, { name: 'Work', showAt: 9, showOn: 'weekdays' }, { name: 'Weekend', showAt: 9, showOn: 'weekends' },
+    { name: 'Evening', showAt: 18 }];
+  const at = (day, hour) => new Date(Date.UTC(2026, 11, day, hour, 30)); // December 2026: the 21st is a Monday
+  assert.strictEqual(LD.scheduledPage(pages, at(21, 9)), 1);
+  assert.strictEqual(LD.scheduledPage(pages, at(20, 9)), 2); // Sunday
+  assert.strictEqual(LD.scheduledPage(pages, at(20, 18)), 3); // no showOn: every day
+  assert.strictEqual(LD.scheduledPage(pages, at(21, 10)), -1);
+  assert.strictEqual(LD.scheduledPage([{ name: 'Desk', showAt: 0 }], at(21, 0)), 0); // midnight is an hour too
+});
+
 test("a zone's offset comes from the Mac, which also sets the Mac's time", () => {
   const { LD, requests } = load();
   let got = null;

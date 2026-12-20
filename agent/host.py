@@ -3,8 +3,8 @@ platform, with the same modules and functions, and the rest of the agent reaches
 import sys
 
 if sys.platform == 'win32':
-    from .windows import UNSUPPORTED, apps, calendar, mail, meetings, music, reminders, shortcuts, stats, system  # noqa: F401
+    from .windows import UNSUPPORTED, apps, audio, calendar, mail, meetings, music, reminders, shortcuts, stats, system  # noqa: F401
     PLATFORM, NAME = 'windows', 'PC'
 else:
-    from .mac import UNSUPPORTED, apps, calendar, mail, meetings, music, reminders, shortcuts, stats, system  # noqa: F401
+    from .mac import UNSUPPORTED, apps, audio, calendar, mail, meetings, music, reminders, shortcuts, stats, system  # noqa: F401
     PLATFORM, NAME = 'mac', 'Mac'

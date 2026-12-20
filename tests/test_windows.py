@@ -5,7 +5,7 @@ import unittest
 from unittest import mock
 
 from agent.errors import ActionError, CommandError
-from agent.windows import calendar, mail, meetings, music, script, stats, system
+from agent.windows import audio, calendar, mail, meetings, music, script, stats, system
 
 
 class StatsTest(unittest.TestCase):
@@ -88,7 +88,7 @@ class SystemTest(unittest.TestCase):
     def test_mac_only_features_are_explained_not_crashed(self):
         for feature in (system.stay_awake, system.dark_mode, system.run_command, system.backup_status, system.screenshot,
                         system.open_file, system.eject, system.resize_photo, system.privacy_pane, stats.volumes,
-                        mail.unread):
+                        mail.unread, audio.outputs, audio.set_output):
             with self.assertRaisesRegex(ActionError, 'only works on macOS'):
                 feature('x', 1)
         self.assertEqual(stats.bluetooth_devices(), [])

@@ -16,7 +16,7 @@ the steps to reproduce, and what they can do afterwards. You should hear back wi
 
 ## What's in scope
 
-The threat model and the protections already in place are described in the README's [Security](README.md#-security)
+The threat model and the protections already in place are described in the guide's [Security](docs/guide.md#security)
 section. Reports that show a way around any of them are especially useful, for example:
 
 - reaching the API, or the Mac's local services, without the token
