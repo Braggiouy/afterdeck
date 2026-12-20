@@ -129,6 +129,8 @@ LD.addStrings('es', {
   '24-Hour Time': 'Formato de 24 horas',
   'Show Seconds': 'Mostrar segundos',
   'Show Date': 'Mostrar fecha',
+  'Other City 1': 'Otra ciudad 1',
+  'Other City 2': 'Otra ciudad 2',
   'This Mac': 'Este Mac',
   'Mexico City': 'Ciudad de México',
   'New York': 'Nueva York',

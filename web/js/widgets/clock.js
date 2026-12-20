@@ -18,6 +18,7 @@
     ZONE_OPTIONS.push({ value: z[0], label: z[1] });
     ZONE_NAMES[z[0]] = z[1];
   });
+  var CITY_OPTIONS = [{ value: '', label: 'None' }].concat(ZONE_OPTIONS.slice(1)); // all but "This Mac"
 
   function setText(el, text) {
     if (el.textContent !== text) { el.textContent = text; }
@@ -68,7 +69,9 @@
       { key: 'timezone', label: 'City', type: 'select', 'default': '', options: ZONE_OPTIONS },
       { key: 'label', label: 'Label', type: 'text', 'default': '', placeholder: 'City name' },
       { key: 'seconds', label: 'Show Seconds', type: 'checkbox', 'default': false },
-      { key: 'showDate', label: 'Show Date', type: 'checkbox', 'default': true }
+      { key: 'showDate', label: 'Show Date', type: 'checkbox', 'default': true },
+      { key: 'other1', label: 'Other City 1', type: 'select', 'default': '', options: CITY_OPTIONS },
+      { key: 'other2', label: 'Other City 2', type: 'select', 'default': '', options: CITY_OPTIONS }
     ],
     create: function (ctx) {
       var s = ctx.settings;
@@ -76,8 +79,10 @@
       var nextFetch = 0;
       var tz = s.useLocation ? null : s.timezone; // null until the location is known
       var root = LD.el('div', 'col center fill');
+      var others = []; // up to two more cities, shown small and digital: { zone, time, offset }
+      LD.each([s.other1, s.other2], function (zone) { if (zone) { others.push({ zone: zone, offset: null }); } });
       var w = ctx.el.clientWidth - 32;
-      var h = ctx.el.clientHeight - 32;
+      var h = ctx.el.clientHeight - 32 - (others.length ? 48 : 0);
       var time = LD.el('div', 'clock-time');
       var date = LD.el('div', 'clock-date');
       var hands = null;
@@ -97,11 +102,27 @@
         if (s.showDate) { root.appendChild(date); }
         root.appendChild(time);
       }
+      if (others.length) {
+        var row = LD.el('div', 'row clock-others');
+        LD.each(others, function (other) {
+          var cell = LD.el('div', 'clock-other');
+          other.time = LD.el('div', 'clock-other-time');
+          cell.appendChild(LD.el('div', 'clock-other-name ellipsis', LD.t(ZONE_NAMES[other.zone] || other.zone)));
+          cell.appendChild(other.time);
+          row.appendChild(cell);
+        });
+        root.appendChild(row);
+      }
       ctx.el.appendChild(root);
       LD.onTap(ctx.el, ctx.openSettings);
 
       function fetchClock() {
         nextFetch = Date.now() + 600000;
+        LD.each(others, function (other) {
+          LD.zoneOffset(other.zone, function (err, zoneOffset) {
+            if (err) { nextFetch = Date.now() + 30000; } else { other.offset = zoneOffset; }
+          });
+        });
         if (s.useLocation) {
           LD.locate(function (err, place) {
             if (err) {
@@ -145,6 +166,9 @@
 
       function render() {
         if (Date.now() > nextFetch) { fetchClock(); }
+        LD.each(others, function (other) {
+          if (other.offset !== null) { setText(other.time, LD.wallTime(LD.macDate(other.offset))); }
+        });
         if ((tz || s.useLocation) && offset === null) { return; }
         var p = parts();
         if (hands) {
@@ -175,7 +199,6 @@
 
   // ---- World Clocks: the time in up to four cities, next to the Mac's ----
 
-  var CITY_OPTIONS = [{ value: '', label: 'None' }].concat(ZONE_OPTIONS.slice(1)); // all but "This Mac"
   var OFFSETS_MS = 1800000; // daylight saving moves an offset at most twice a year
 
   /** How far a city's clock is from the Mac's, from the difference in minutes: "+3 h", "−4:30 h" or "Same time". */
