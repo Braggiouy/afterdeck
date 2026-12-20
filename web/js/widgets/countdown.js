@@ -48,10 +48,7 @@
 
       function row(name, meta, count) {
         var item = LD.el('div', 'list-item row');
-        var text = LD.el('div', 'grow item-text');
-        text.appendChild(LD.el('div', 'ellipsis', name));
-        text.appendChild(LD.el('div', 'item-meta ellipsis', meta));
-        item.appendChild(text);
+        item.appendChild(LD.itemText(name, meta));
         if (count) { item.appendChild(count); }
         return item;
       }

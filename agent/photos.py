@@ -3,7 +3,7 @@ import hashlib
 import os
 import tempfile
 
-from . import host
+from . import folders, host
 from .errors import NotFound
 
 FOLDER = '~/Pictures/Afterdeck'
@@ -19,10 +19,7 @@ def folder(config):
 
 def _files(config):
     """Name -> path of each photo in the folder now."""
-    try:
-        entries = os.scandir(os.path.expanduser(folder(config)))
-    except (FileNotFoundError, NotADirectoryError):
-        return {}
+    entries = folders.entries(os.path.expanduser(folder(config)), folder(config))
     return {e.name: e.path for e in entries if e.is_file() and not e.name.startswith('.') and e.name.lower().endswith(TYPES)}
 
 

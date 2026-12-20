@@ -1,6 +1,7 @@
-"""The Mac itself: sound, clipboard, power, drives, Time Machine, the screen, photos, opening links and apps, its network and name, and starting at login."""
+"""The Mac itself: sound, clipboard, power, drives, Time Machine, the screen, photos, opening links and apps, its network and name, privacy settings, and starting at login."""
 import json
 import os
+import platform
 import plistlib
 import re
 import signal
@@ -263,6 +264,19 @@ def local_name():
         return run(['scutil', '--get', 'LocalHostName']).strip() + '.local'
     except CommandError:
         return None
+
+
+# --- Privacy settings ------------------------------------------------------
+
+def privacy_pane(section):
+    """Where to allow access, e.g. to 'Calendars': macOS 13 renamed System Preferences, and its privacy section with it."""
+    try:
+        major = int(platform.mac_ver()[0].split('.')[0])
+    except ValueError:
+        major = 0
+    if major and major < 13:
+        return 'System Preferences > Security & Privacy > Privacy > ' + section
+    return 'System Settings > Privacy & Security > ' + section
 
 
 # --- Starting at login -----------------------------------------------------

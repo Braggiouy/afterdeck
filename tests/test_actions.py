@@ -147,15 +147,15 @@ class EventsTest(unittest.TestCase):
         self.assertIn('requestAccessToEntityTypeCompletion', calendar.REQUEST_SCRIPT)  # macOS 12 and 13
 
 
-class CalendarPrivacyPaneTest(unittest.TestCase):
+class PrivacyPaneTest(unittest.TestCase):
     def test_each_macos_names_its_own_settings_app(self):
-        from agent.mac import calendar
+        from agent.mac import system
         for version, pane in (('12.7.4', 'System Preferences > Security & Privacy > Privacy > Calendars'),
                               ('13.0', 'System Settings > Privacy & Security > Calendars'),
                               ('15.2', 'System Settings > Privacy & Security > Calendars'),
                               ('', 'System Settings > Privacy & Security > Calendars')):
-            with mock.patch.object(calendar.platform, 'mac_ver', return_value=(version, ('', '', ''), '')):
-                self.assertEqual(calendar.privacy_pane(), pane)
+            with mock.patch.object(system.platform, 'mac_ver', return_value=(version, ('', '', ''), '')):
+                self.assertEqual(system.privacy_pane('Calendars'), pane)
 
 
 class MeetingLinkTest(unittest.TestCase):
@@ -744,6 +744,13 @@ class DownloadsTest(unittest.TestCase):
                     downloads.open_file(name)
             self.assertEqual(open_file.call_count, 1)
 
+    def test_a_folder_macos_keeps_private_says_where_to_allow_it(self):
+        with mock.patch('os.scandir', side_effect=PermissionError(1, 'Operation not permitted')):
+            with self.assertRaisesRegex(actions.ActionError, '^Allow access to Downloads on the Mac: .*Files and Folders$'):
+                downloads.recent()
+            with self.assertRaisesRegex(actions.ActionError, '^Allow access to Downloads'):
+                downloads.reveal('new.zip')
+
 
 class PhotosTest(unittest.TestCase):
     def setUp(self):
@@ -771,6 +778,9 @@ class PhotosTest(unittest.TestCase):
         self.assertEqual(photos.photos(self.config), {'photos': ['beach.JPG', 'dog.heic'], 'folder': self.folder})
         self.assertEqual(photos.photos({'photos_folder': os.path.join(self.folder, 'missing')})['photos'], [])
         self.assertEqual(photos.folder({}), '~/Pictures/Afterdeck')
+        with mock.patch('os.scandir', side_effect=PermissionError(1, 'Operation not permitted')):
+            with self.assertRaisesRegex(actions.ActionError, '^Allow access to ~/Desktop/Frame on the Mac: '):
+                photos.photos({'photos_folder': '~/Desktop/Frame'})
 
     def test_a_photo_is_made_small_once_and_never_from_outside_the_folder(self):
         self.assertEqual(photos.photo(self.config, self.home, 'beach.JPG'), b'small beach.JPG')

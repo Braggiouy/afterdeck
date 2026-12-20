@@ -1,7 +1,7 @@
 """The newest files in the Downloads folder, opened or shown on the computer by name."""
 import os
 
-from . import clock, host
+from . import clock, folders, host
 from .errors import ActionError, NotFound
 
 FOLDER = os.path.expanduser('~/Downloads')
@@ -17,10 +17,7 @@ def _added(entry):
 
 
 def _entries():
-    try:
-        return [e for e in os.scandir(FOLDER) if not e.name.startswith('.') and not e.name.endswith(PARTIAL)]
-    except FileNotFoundError:
-        return []
+    return [e for e in folders.entries(FOLDER, 'Downloads') if not e.name.startswith('.') and not e.name.endswith(PARTIAL)]
 
 
 def recent():

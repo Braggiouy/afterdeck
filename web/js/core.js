@@ -250,6 +250,14 @@
     node.appendChild(LD.el('div', 'widget-msg', text));
   };
 
+  /** A list row's text: a title over a grey detail line, each cut short with an ellipsis. */
+  LD.itemText = function (title, meta) {
+    var text = LD.el('div', 'grow item-text');
+    text.appendChild(LD.el('div', 'ellipsis', title));
+    text.appendChild(LD.el('div', 'item-meta ellipsis', meta));
+    return text;
+  };
+
   LD.pad2 = function (n) { return n < 10 ? '0' + n : String(n); };
 
   /** A settings text area's "Label | value" lines as [{ label, value }]; a line with no label is its own label. */
