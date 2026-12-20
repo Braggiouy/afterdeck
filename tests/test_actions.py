@@ -870,19 +870,20 @@ if __name__ == '__main__':
 class SoundOutputTest(unittest.TestCase):
     """CoreAudio itself only exists on a Mac, so its calls are replaced by a few fake devices."""
     DEVICES = {
-        10: {'output': True, 'hidden': False, 'tran': 'bltn', 'lnam': 'Speakers', 'uid ': 'BuiltIn'},
-        11: {'output': False, 'hidden': False, 'tran': 'bltn', 'lnam': 'Microphone', 'uid ': 'Mic'},
-        12: {'output': True, 'hidden': False, 'tran': 'blue', 'lnam': 'AirPods', 'uid ': 'AA-BB'},
-        13: {'output': True, 'hidden': True, 'tran': 'virt', 'lnam': 'Hidden', 'uid ': 'Hide'},
+        10: {'output': True, 'choosable': True, 'tran': 'bltn', 'lnam': 'Speakers', 'uid ': 'BuiltIn'},
+        11: {'output': False, 'choosable': False, 'tran': 'bltn', 'lnam': 'Microphone', 'uid ': 'Mic'},
+        12: {'output': True, 'choosable': True, 'tran': 'blue', 'lnam': 'AirPods', 'uid ': 'AA-BB'},
+        13: {'output': True, 'choosable': False, 'tran': 'virt', 'lnam': 'Meeting App Audio', 'uid ': 'Virtual'},
     }
 
     def setUp(self):
         from agent.mac import audio
         self.audio = audio
+        self.playing = 10
         fakes = {
             '_devices': lambda: list(self.DEVICES),
-            '_default': lambda: 10,
-            '_is_output': lambda d: self.DEVICES[d]['output'] and not self.DEVICES[d]['hidden'],
+            '_default': lambda: self.playing,
+            '_is_output': lambda d: self.DEVICES[d]['output'] and self.DEVICES[d]['choosable'],
             '_get': lambda d, selector, ctype, scope='glob': ctype(audio._code(self.DEVICES[d]['tran'])),
             '_string': lambda d, selector: self.DEVICES[d][selector],
         }
@@ -896,11 +897,18 @@ class SoundOutputTest(unittest.TestCase):
             {'name': 'Speakers', 'uid': 'BuiltIn', 'kind': 'speaker', 'current': True},
             {'name': 'AirPods', 'uid': 'AA-BB', 'kind': 'headphones', 'current': False}])
 
-    def test_switching_to_an_output_that_is_gone_says_so(self):
+    def test_switches_only_to_an_output_there_now_and_says_when_macos_refuses(self):
+        def switch(system, address, qualifier_size, qualifier, size, value):
+            self.playing = 12
+            return 0
         with mock.patch.object(self.audio, '_frameworks') as frameworks:
-            frameworks.return_value[0].AudioObjectSetPropertyData.return_value = 0
+            frameworks.return_value[0].AudioObjectSetPropertyData.side_effect = switch
             self.audio.set_output('AA-BB')
-            self.assertEqual(frameworks.return_value[0].AudioObjectSetPropertyData.call_count, 1)
-            for uid in ('Mic', 'Hide', 'nope', None):
+            self.assertEqual(self.playing, 12)
+            for uid in ('Mic', 'Virtual', 'nope', None):
                 with self.assertRaisesRegex(NotFound, 'no longer connected'):
                     self.audio.set_output(uid)
+            frameworks.return_value[0].AudioObjectSetPropertyData.side_effect = None
+            frameworks.return_value[0].AudioObjectSetPropertyData.return_value = 0  # accepted, yet nothing changed
+            with self.assertRaisesRegex(CommandError, 'could not switch'):
+                self.audio.set_output('BuiltIn')

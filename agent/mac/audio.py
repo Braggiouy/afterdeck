@@ -73,8 +73,9 @@ def _default():
 
 
 def _is_output(device):
-    hidden = _get(device, 'hidn', ctypes.c_uint32)
-    return _size(device, 'stm#', 'outp') > 0 and not (hidden and hidden.value)
+    """Plays sound and may be chosen for it, as in the Sound settings: apps' virtual devices (Zoom, Teams) may not."""
+    chosen = _get(device, 'dflt', ctypes.c_uint32, 'outp')
+    return _size(device, 'stm#', 'outp') > 0 and bool(chosen and chosen.value)
 
 
 def outputs():
@@ -96,7 +97,9 @@ def set_output(uid):
     for device in _devices():
         if _is_output(device) and _string(device, 'uid ') == uid:
             value = ctypes.c_uint32(device)
-            if _frameworks()[0].AudioObjectSetPropertyData(SYSTEM, _address('dOut'), 0, None, ctypes.sizeof(value), ctypes.byref(value)):
+            failed = _frameworks()[0].AudioObjectSetPropertyData(SYSTEM, _address('dOut'), 0, None, ctypes.sizeof(value),
+                                                                 ctypes.byref(value))
+            if failed or _default() != device:  # macOS can refuse without an error
                 raise CommandError('The Mac could not switch its sound output')
             return
     raise NotFound('That sound output is no longer connected')
