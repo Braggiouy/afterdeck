@@ -24,7 +24,8 @@ to `pip install`, nothing to build, nothing to install on the iPad, and everythi
 
 ## ✨ What it does
 
-- **Pages you arrange on the iPad**: add, move and resize widgets in an edit mode like the Home Screen's.
+- **Pages you arrange on the iPad**: add, move and resize widgets in an edit mode like the Home Screen's, and have a
+  page show up by itself at a set time, such as Work at 9:00 on weekdays.
 - **Live**: music, volume, microphone, stats and notifications update the moment they change on the Mac.
 - **Meetings**: a countdown to your next meeting, **Join** in one tap, and one mute button for every app.
 - **Control the Mac**: volume, lock, sleep, keep awake, dark mode, apps, Shortcuts and your own commands.

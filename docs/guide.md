@@ -4,6 +4,7 @@ Everything the [README](../README.md) leaves out: each widget, the macOS permiss
 configuration and the security details.
 
 - [Widgets](#widgets)
+- [Pages](#pages)
 - [Keep the iPad screen on](#keep-the-ipad-screen-on)
 - [macOS permissions](#macos-permissions)
 - [Notifications and Focus](#notifications-and-focus)
@@ -51,6 +52,15 @@ configuration and the security details.
 | **World Clocks** | The time in up to four cities, with whether it's day there and how far ahead or behind your Mac they are |
 | **Mac Screen** | A live view of the Mac's main display, every few seconds while its page is showing and the iPad isn't dimmed |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
+
+## Pages
+
+- Tap the pencil in the dock to edit: add widgets with **+**, drag them, resize them from the corner, and use a widget's ⚙ to
+  change its settings. Afterdeck starts with four pages, **Desk**, **Work**, **Control** and **Football**, and
+  **Pages › Add Page** also offers **Dev** and **Media**. Page names follow the iPad's language until you rename them.
+- **Show a page by itself**: in **Pages**, tap a page's clock and choose a time and days, such as Work at 09:00 on
+  weekdays and Desk at 18:00 every day. At that time on the Mac's clock, the dashboard switches to that page. You can
+  still swipe to another one: it stays there until the next page's time comes round.
 
 ## Keep the iPad screen on
 
