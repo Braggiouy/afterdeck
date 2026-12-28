@@ -932,6 +932,53 @@ if __name__ == '__main__':
     unittest.main()
 
 
+class PointerTest(unittest.TestCase):
+    """CoreGraphics only exists on a Mac, so its calls are replaced, and nothing reaches the real pointer."""
+
+    def setUp(self):
+        from agent.mac import pointer
+        self.pointer = pointer
+        self.cg = mock.MagicMock()
+        for name, value in (('_frameworks', lambda: (self.cg, mock.MagicMock(), mock.MagicMock())), ('_allowed', lambda: True),
+                            ('_location', lambda: pointer._Point(10, 10)), ('_screens', lambda: (0, 0, 99, 99))):
+            patcher = mock.patch.object(pointer, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_moves_stay_on_the_screens(self):
+        self.pointer.move(500, -500)
+        point = self.cg.CGEventCreateMouseEvent.call_args[0][2]
+        self.assertEqual((point.x, point.y), (99, 0))
+
+    def test_distances_and_clicks_are_checked(self):
+        for bad in (True, float('nan'), '5', None):
+            with self.assertRaises(ActionError):
+                self.pointer.move(bad, 0)
+        with self.assertRaises(ActionError):
+            self.pointer.click('middle')
+        with self.assertRaises(ActionError):
+            self.pointer.press('f13')
+        self.cg.CGEventCreateMouseEvent.assert_not_called()
+
+    def test_a_double_click_is_marked_as_the_second_click(self):
+        self.pointer.click('left', 2)
+        kinds = [c[0][1] for c in self.cg.CGEventCreateMouseEvent.call_args_list]
+        self.assertEqual(kinds, [self.pointer.LEFT_DOWN, self.pointer.LEFT_UP])
+        self.assertEqual({c[0][2] for c in self.cg.CGEventSetIntegerValueField.call_args_list}, {2})
+
+    def test_long_text_is_typed_in_pieces_without_splitting_a_character(self):
+        self.pointer.type_text('a' * 19 + '\U0001F44B' + 'b')
+        lengths = [c[0][1] for c in self.cg.CGEventKeyboardSetUnicodeString.call_args_list]
+        self.assertEqual(lengths, [19, 19, 3, 3])  # each piece goes down and up
+
+    def test_without_accessibility_it_says_where_to_allow_it(self):
+        with mock.patch.object(self.pointer, '_allowed', return_value=False):
+            with self.assertRaises(ActionError) as caught:
+                self.pointer.move(1, 1)
+        self.assertIn('Accessibility', str(caught.exception))
+        self.cg.CGEventPost.assert_not_called()
+
+
 class SoundOutputTest(unittest.TestCase):
     """CoreAudio itself only exists on a Mac, so its calls are replaced by a few fake devices."""
     DEVICES = {

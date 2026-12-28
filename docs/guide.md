@@ -52,6 +52,7 @@ configuration and the security details.
 | **World Clocks** | The time in up to four cities, with whether it's day there and how far ahead or behind your Mac they are |
 | **Mac Screen** | A live view of the Mac's main display, every few seconds while its page is showing and the iPad isn't dimmed |
 | **Focus Timer** | Pomodoro-style focus sessions (25 minutes, then a 5-minute break, both adjustable) with a chime at each end and a count of today's sessions. It turns on the Mac's Focus until the session ends (see [Notifications and Focus](#notifications-and-focus)); a reload keeps the session going |
+| **Trackpad** | The iPad as the Mac's trackpad and keyboard: one finger moves the pointer, two scroll, a tap clicks (twice for a double click), a two-finger tap right-clicks; the text field types into whatever is in front on the Mac, with esc, tab and arrow keys beside it. Needs Accessibility |
 | **Headlines** | The latest headlines from any RSS or Atom feed (BBC News until you set one); tap one to open it on the Mac. Only public addresses are fetched |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
@@ -88,6 +89,7 @@ The first time a feature needs one, macOS asks the app that runs the agent (Term
 | Running Apps, force quit, Dark Mode | Automation › System Events |
 | Lock screen, meeting mute and camera buttons | Accessibility (they press ⌃⌘Q, or the meeting's own shortcuts); for Google Meet also Automation › your browser |
 | Mac Screen | Screen Recording |
+| Trackpad | Accessibility (macOS offers to open the setting the first time) |
 | Unread Mail | Automation › Mail |
 | Downloads | Files and Folders › Downloads Folder (macOS asks the first time) |
 | iPad connections | Allow incoming connections if the firewall asks; on macOS 15+, also **Local Network** |
@@ -197,7 +199,7 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true,
     "video": true, "football": true, "appearance": true, "commands": true, "speedtest": true,
     "bluetooth": true, "backup": true, "screen": true,
-    "downloads": true, "drives": true, "mail": true, "photos": true, "news": true
+    "downloads": true, "drives": true, "mail": true, "photos": true, "news": true, "trackpad": true
   },
   "photos_folder": "~/Pictures/Afterdeck",
   "commands": [{"name": "Disk", "run": "df -h /"}, {"name": "Containers", "run": "docker ps"}],
@@ -235,6 +237,8 @@ Set `AFTERDECK_HOME` to use another config folder.
   Downloads only opens files that are in the folder, and never apps, installers or scripts: those it only shows in Finder.
   The Photo Frame only sends photos that are in its folder.
   Mac Screen shows whatever is on the display: switch off the `screen` permission if the iPad sits where others can see it.
+  Trackpad can type into any app once you allow Accessibility, so it's as strong as the token: switch off `trackpad` if you
+  don't use it.
 - **Contained**: site icons are only fetched from public addresses, never from the Mac or your local network. Video links
   are fetched by the Mac too (only `http` and `https`, never the Mac itself, checked on every redirect; switch it off with
   the `video` permission); idle connections are closed after 20 seconds and each

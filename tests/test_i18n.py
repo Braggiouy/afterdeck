@@ -82,7 +82,7 @@ def privacy_panes():
     panes = set()
     for version in ('12.7', '15.1'):
         with mock.patch('platform.mac_ver', return_value=(version, '', '')):
-            panes.update(system.privacy_pane(section) for section in ('Calendars', 'Files and Folders'))
+            panes.update(system.privacy_pane(section) for section in ('Calendars', 'Files and Folders', 'Accessibility'))
     return panes
 
 
