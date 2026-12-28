@@ -758,7 +758,7 @@
     return { el: el, get: function () { return value; } };
   };
 
-  /** Activity-style ring; set(percent, text). */
+  /** Activity-style ring; set(percent, text, subText), and relabel(label, color) to change what it stands for. */
   LD.ring = function (color, size, label) {
     var width = Math.max(6, Math.round(size / 9));
     var r = (size - width) / 2;
@@ -778,11 +778,17 @@
     value.style.fontSize = Math.round(size / 4.6) + 'px';
     ring.appendChild(svg);
     ring.appendChild(value);
+    var labelEl = LD.el('div', 'ring-label', label);
     cell.appendChild(ring);
-    cell.appendChild(LD.el('div', 'ring-label', label));
+    cell.appendChild(labelEl);
     cell.appendChild(sub);
     return {
       el: cell,
+      relabel: function (text, newColor) {
+        labelEl.textContent = text;
+        svg.firstChild.setAttribute('stroke', newColor);
+        svg.lastChild.setAttribute('stroke', newColor);
+      },
       set: function (percent, text, subText) {
         var p = typeof percent === 'number' ? Math.max(0, Math.min(100, percent)) : 0;
         svg.lastChild.setAttribute('stroke-dashoffset', circumference * (1 - p / 100));

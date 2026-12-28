@@ -322,6 +322,20 @@ class ServerTests(unittest.TestCase):
         shortcuts.assert_called_once_with(['shortcuts', 'run', 'Afterdeck Focus On'], timeout=20)
         music.assert_called_once_with('playpause')
 
+    def test_a_timer_turns_focus_on_until_its_end_and_no_longer_than_3_hours(self):
+        notifications = self.server.app.notifications
+        notifications.focus_ready = True
+        with mock.patch.object(host.shortcuts, 'run') as shortcuts:
+            for end in (time.time() + 4 * 3600, time.time() - 1, '9999999999', None):
+                status, _ = self.request('POST', '/api/notifications', {'action': 'focus-until', 'end': end})
+                self.assertEqual(status, 400)
+            shortcuts.assert_not_called()
+            end = time.time() + 25 * 60
+            status, body = self.request('POST', '/api/notifications', {'action': 'focus-until', 'end': end})
+            notifications._cancel_focus_off()
+        self.assertEqual((status, json.loads(body)), (200, {'focus': True}))
+        shortcuts.assert_called_once_with(['shortcuts', 'run', 'Afterdeck Focus On'], timeout=20)
+
     def test_idle_connections_are_closed(self):
         with mock.patch.object(server, 'REQUEST_TIMEOUT', 0.3):
             with socket.create_connection(self.server.server_address, timeout=5) as s:
