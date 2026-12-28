@@ -108,8 +108,9 @@ class FootballTest(unittest.TestCase):
     def test_live_scoreboards_are_cached_briefly(self):
         self.board(event('1', self.now - 60, 'in', competitor('home', '86', 'A', 'A', '0'), competitor('away', '83', 'B', 'B', '0')))
         football.scoreboard('esp.1')
+        downloads = self.download_mock.call_count  # two near a month's end, when the week ahead reaches the next
         football.scoreboard('esp.1')
-        self.assertEqual(self.download_mock.call_count, 1)
+        self.assertEqual(self.download_mock.call_count, downloads)
         expires = [v[0] for k, v in football._cache._items.items() if '/scoreboard' in k][0]
         self.assertLessEqual(expires - time.time(), football.LIVE_SECONDS + 1)
 
