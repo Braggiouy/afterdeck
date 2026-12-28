@@ -7,8 +7,8 @@ import unittest
 from datetime import datetime, timezone
 from unittest import mock
 
-from agent import actions, awake, backup, bluetooth, commands, downloads, drives, mail, events, fetch, github, host, icons, photos, speedtest, weather
-from agent.errors import CommandError, NotFound
+from agent import actions, awake, backup, bluetooth, clock, commands, downloads, drives, mail, events, fetch, github, host, icons, news, photos, speedtest, weather
+from agent.errors import ActionError, CommandError, NotFound
 from agent.mac import apps, meetings, music, stats, system
 from agent.mac import mail as mac_mail
 from agent.live import Hub
@@ -729,6 +729,48 @@ class TimeMachineTest(unittest.TestCase):
             last = backup.status()['last']
         self.assertEqual(last['days'], 3)
         self.assertRegex(last['time'], r'^\d\d:\d\d$')
+
+
+class NewsTest(unittest.TestCase):
+    def setUp(self):
+        news._cache.clear()
+
+    def test_reads_rss_headlines_with_their_links_and_times(self):
+        feed = b"""<?xml version="1.0"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
+            <title><![CDATA[Daily News]]></title><atom:link href="https://x.test/rss" rel="self"/>
+            <item><title>First</title><link>https://x.test/1</link><pubDate>Mon, 28 Dec 2026 14:05:00 GMT</pubDate></item>
+            <item><title>No date</title><link>https://x.test/2</link></item>
+            <item><description>No title, so left out</description></item>
+        </channel></rss>"""
+        with mock.patch.object(fetch, 'get_bytes', return_value=feed) as get:
+            data = news.headlines(' https://x.test/rss ')
+        self.assertEqual(get.call_args[1]['via'], fetch.PUBLIC)  # never the Mac or the local network
+        self.assertEqual(data['title'], 'Daily News')
+        self.assertEqual([i['title'] for i in data['items']], ['First', 'No date'])
+        first = data['items'][0]
+        self.assertEqual(first['link'], 'https://x.test/1')
+        when = datetime(2026, 12, 28, 14, 5, tzinfo=timezone.utc).timestamp()
+        self.assertEqual((first['day'], first['time']), (clock.day(when), clock.hhmm(when)))
+        self.assertIsNone(data['items'][1]['day'])
+
+    def test_reads_atom_entries_and_their_page_link(self):
+        feed = b"""<feed xmlns="http://www.w3.org/2005/Atom"><title>Releases</title>
+            <entry><title>v2</title><link rel="replies" href="https://x.test/c"/><link href="https://x.test/v2"/>
+            <updated>2026-12-15T10:00:00Z</updated></entry></feed>"""
+        with mock.patch.object(fetch, 'get_bytes', return_value=feed):
+            data = news.headlines('https://x.test/atom')
+        self.assertEqual(data['items'][0]['link'], 'https://x.test/v2')
+        self.assertIsNotNone(data['items'][0]['day'])
+
+    def test_a_page_that_is_not_a_feed_is_named_as_such(self):
+        for page in (b'<html><body>Hi</body></html>', b'not xml at all'):
+            news._cache.clear()
+            with mock.patch.object(fetch, 'get_bytes', return_value=page):
+                with self.assertRaises(ActionError) as caught:
+                    news.headlines('https://x.test/')
+            self.assertEqual(caught.exception.text, 'That address is not a news feed')
+        with self.assertRaises(ActionError):
+            news.headlines('  ')
 
 
 class DownloadsTest(unittest.TestCase):

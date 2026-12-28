@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, backup, bluetooth, commands, downloads, drives, events, football, github, host, mail, photos, speedtest, tls, video, weather
+from . import __version__, actions, backup, bluetooth, commands, downloads, drives, events, football, github, host, mail, news, photos, speedtest, tls, video, weather
 from . import icons
 from .icons import IconCache
 from .awake import Awake
@@ -302,6 +302,7 @@ ROUTES = {
         b.get('title'), b.get('body'), b.get('app'))),
     ('POST', '/api/whatsapp'): ('whatsapp', lambda app, q, b: actions.open_whatsapp(b.get('phone')) or {'ok': True}),
     ('GET', '/api/github'): ('github', lambda app, q, b: github.get_pulls()),
+    ('GET', '/api/news'): ('news', lambda app, q, b: news.headlines(q.get('url'))),
     ('GET', '/api/shortcuts'): ('shortcuts', lambda app, q, b: {
         'shortcuts': actions.list_shortcuts(), 'folder': actions.SHORTCUTS_FOLDER}),
     ('POST', '/api/shortcuts/run'): ('shortcuts', lambda app, q, b: {'name': actions.run_shortcut(b.get('id'))}),
