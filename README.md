@@ -3,6 +3,7 @@
 [![iPad](https://img.shields.io/badge/iPad-iOS%209.3.5%2B-000000?style=flat-square&logo=apple)](#which-ipads-work)
 [![Mac agent](https://img.shields.io/badge/Mac%20agent-Python%203%20stdlib-3776AB?style=flat-square&logo=python&logoColor=white)](#-quick-start)
 [![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen?style=flat-square)](#-development)
+[![Windows agent](https://img.shields.io/badge/Windows%20agent-preview-0078D4?style=flat-square&logo=windows&logoColor=white)](#-on-a-windows-pc-preview)
 [![Checks](https://img.shields.io/github/actions/workflow/status/Braggiouy/afterdeck/ci.yml?branch=main&style=flat-square&label=checks)](https://github.com/Braggiouy/afterdeck/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
@@ -11,7 +12,8 @@
 **Turn any iPad, even one stuck on iOS 9, into a desk dashboard and control deck for your Mac.**
 
 Afterdeck is a web app for the iPad and a small agent for the Mac. The agent uses only Python's standard library: nothing
-to `pip install`, nothing to build, nothing to install on the iPad, and everything stays on your own network.
+to `pip install`, nothing to build, nothing to install on the iPad, and everything stays on your own network. A Windows
+PC works too, in preview: see [On a Windows PC](#-on-a-windows-pc-preview).
 
 <p align="center">
   <img src=".github/assets/desk.jpg" width="85%" alt="The Desk page: clock, weather, Mac stats, Now Playing and a countdown to the next meeting" />
@@ -85,6 +87,20 @@ The first time a widget needs it, macOS asks for a permission, such as Calendars
 [which ones](docs/guide.md#macos-permissions). To keep the iPad's screen on, set **Settings › General › Auto-Lock** to
 **Never** and leave it on a charger.
 
+### 🪟 On a Windows PC (preview)
+
+The agent also runs on Windows 10 and 11, and the iPad then takes on a Windows 11 look. It has tests for its own logic
+but hasn't yet been checked on many real PCs, so reports are very welcome.
+
+1. Install [Python 3](https://www.python.org/downloads/windows/) (tick **Add python.exe to PATH**) and
+   [Git for Windows](https://git-scm.com/download/win), which brings the OpenSSL the agent needs for HTTPS.
+2. In a terminal: `git clone https://github.com/Braggiouy/afterdeck.git`, then `cd afterdeck` and `python -m agent`.
+   Allow Python on private networks when Windows Defender Firewall asks.
+3. Carry on from step 2 above with the address the agent prints. `python -m agent --install` starts it at sign-in,
+   with no console window.
+
+Some widgets need a Mac: see [what's different on a PC](docs/guide.md#on-a-windows-pc).
+
 ## ⌨️ Commands
 
 Run these in the agent's folder: `cd ~/Library/Application\ Support/Afterdeck` if you used the installer, or your clone.
@@ -136,7 +152,8 @@ Yes. A widget is one small ES5 file; see [docs/widgets.md](docs/widgets.md).
 ## 👨‍💻 Development
 
 No frameworks, no build step, no dependencies. The iPad side is hand-written HTML, CSS and ES5, because Safari 9 predates
-ES2015, `fetch` and CSS grid. The Mac side is the Python 3 standard library calling macOS tools such as AppleScript.
+ES2015, `fetch` and CSS grid. The Mac side is the Python 3 standard library calling macOS tools such as AppleScript; on Windows, the same standard
+library with `ctypes` calls into Windows and Windows PowerShell 5.1 for the rest.
 
 ```sh
 npm install      # ESLint only
@@ -146,13 +163,14 @@ npm run check    # lint with the Safari 9 rules, then the Python and JavaScript 
 ```
 agent/        the Mac agent: server, actions, live events, notifications, HTTPS
 agent/mac/    everything that talks to macOS, reached only through agent/host.py
+agent/windows/ the same modules for Windows (ctypes and PowerShell), picked by agent/host.py on a PC
 web/          what the iPad loads: index.html, css/, js/core.js (UI kit), js/app.js, js/widgets/, js/i18n/
 tests/        Python tests (unittest) and tests/js (node --test)
-docs/         the guide, the widget guide and the iPad test checklist
+docs/         the guide, the widget guide, and the iPad and Windows test checklists
 ```
 
 No browser emulates iOS 9 reliably, so before each release go through the
-[iPad test checklist](docs/ipad-test-checklist.md) on a real iPad. Contributions are welcome: see the
+[iPad test checklist](docs/ipad-test-checklist.md) on a real iPad, and [docs/windows-test-checklist.md](docs/windows-test-checklist.md) on a real PC. Contributions are welcome: see the
 [Contributing Guide](CONTRIBUTING.md).
 
 Inspired by [phonebox](https://github.com/ersinkoc/phonebox), which does the same with Android phones.

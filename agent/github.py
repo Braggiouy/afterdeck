@@ -31,7 +31,7 @@ CHECKS = {'SUCCESS': 'success', 'FAILURE': 'failure', 'ERROR': 'failure', 'PENDI
 def _gh():
     path = shutil.which('gh') or next((p for p in GH_PATHS if shutil.which(p)), None)
     if not path:
-        raise ActionError('Install the GitHub CLI (brew install gh), then run gh auth login')
+        raise ActionError('Install the GitHub CLI (cli.github.com), then run gh auth login')
     return path
 
 
@@ -58,6 +58,6 @@ def get_pulls():
         out = run([_gh(), 'api', 'graphql', '-f', 'query=' + QUERY], timeout=20)
     except CommandError as e:
         if 'auth login' in str(e):
-            raise ActionError('Sign in to GitHub first: run gh auth login on the Mac')
+            raise ActionError('Sign in to GitHub first: run gh auth login on the Mac')  # PC on Windows, on the iPad
         raise
     return parse(out)

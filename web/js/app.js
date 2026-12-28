@@ -38,7 +38,6 @@
   var NIGHTLY_RELOAD_AFTER = 20 * 3600 * 1000;
 
   // The agent's own alerts, which the iPad translates (see LD.notificationCard). Listed so tests/test_i18n.py checks them.
-  LD.N('Mac battery low');
   LD.N('{device} battery low');
   LD.N('{percent}% remaining');
   LD.N('Starts at {time}');
@@ -99,6 +98,8 @@
       permissions = data.permissions;
       templates = data.templates;
       about = { version: data.version, host: data.host };
+      LD.platform = data.platform;
+      if (data.platform === 'windows') { document.body.className += ' windows'; }
       LD.setMacTime(data.clock.now, data.clock.offset);
       layout.settings = merge(DEFAULT_SETTINGS, merge({ hour24: hour24From(layout) }, layout.settings));
       LD.hour24 = layout.settings.hour24;
@@ -287,8 +288,38 @@
       }
       dockEl.appendChild(dockButton('moon', toggleDim));
       dockEl.appendChild(dockButton('pencil', function () { setEditing(true); }));
+      if (LD.platform === 'windows') { dockEl.appendChild(trayClock()); }
     }
     LD.paintGlass(dockEl);
+  }
+
+  // On Windows the dock is a taskbar, so it ends with the time and date, by the PC's clock, as Windows' own does.
+  var trayEl = null;
+  var trayTimer = null;
+
+  function trayClock() {
+    trayEl = LD.el('div', 'tray-clock col center');
+    updateTray();
+    if (!trayTimer) { trayTimer = setInterval(updateTray, 15000); }
+    return trayEl;
+  }
+
+  function updateTray() {
+    if (!trayEl) { return; }
+    var d = LD.macWall();
+    var h = d.getUTCHours();
+    var m = d.getUTCMinutes();
+    var day = d.getUTCDate();
+    var month = d.getUTCMonth() + 1;
+    var year = d.getUTCFullYear();
+    var mm = (m < 10 ? '0' : '') + m;
+    var time = LD.lang === 'en' ? ((h % 12) || 12) + ':' + mm + ' ' + (h < 12 ? 'AM' : 'PM') : h + ':' + mm;
+    // Windows' own formats: 12/5/2026 in English (United States), 05/12/2026 in Spanish (Spain)
+    var date = LD.lang === 'en' ? month + '/' + day + '/' + year
+      : (day < 10 ? '0' : '') + day + '/' + (month < 10 ? '0' : '') + month + '/' + year;
+    LD.clear(trayEl);
+    trayEl.appendChild(LD.el('div', 'tray-time', time));
+    trayEl.appendChild(LD.el('div', 'tray-date', date));
   }
 
   function goTo(i) {
@@ -377,7 +408,8 @@
     var def = LD.widgets[w.type];
     var overlay = LD.el('div', 'edit-overlay');
     var handle = LD.el('div', 'resize-handle');
-    overlay.appendChild(LD.button(LD.icon('minus', 18), 'edit-remove row center', function () {
+    // iOS removes with a minus in the top-left corner; Windows closes with a cross in the top-right one (see app.css).
+    overlay.appendChild(LD.button(LD.icon(LD.platform === 'windows' ? 'xmark' : 'minus', 18), 'edit-remove row center', function () {
       LD.confirm(LD.t('Remove "{name}"?', { name: def ? LD.t(def.name) : w.type }), LD.t('Removing this widget won\'t delete anything on your Mac.'),
         LD.t('Remove'), function () { removeWidget(w); });
     }));
