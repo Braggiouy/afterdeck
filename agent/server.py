@@ -225,6 +225,25 @@ def set_output(app, query, body):
     return host.audio.outputs()
 
 
+def trackpad(app, query, body):
+    gestures = {'move': lambda: host.pointer.move(body.get('dx'), body.get('dy')),
+               'scroll': lambda: host.pointer.scroll(body.get('dx'), body.get('dy')),
+               'click': lambda: host.pointer.click(body.get('button', 'left'), body.get('count', 1))}
+    gesture = gestures.get(body.get('action'))
+    if not gesture:
+        raise ActionError('Unknown trackpad action')
+    gesture()
+    return {'ok': True}
+
+
+def keyboard(app, query, body):
+    if body.get('key'):
+        host.pointer.press(body['key'])
+    else:
+        host.pointer.type_text(body.get('text'))
+    return {'ok': True}
+
+
 def set_mic(app, query, body):
     """Mute the Mac's input, which silences every app, and press the meeting's own mute so it shows there too."""
     result = actions.set_mic(bool(body.get('muted')))
@@ -345,6 +364,8 @@ ROUTES = {
     ('GET', '/api/appearance'): ('appearance', lambda app, q, b: {'dark': host.system.dark_mode()}),
     ('POST', '/api/appearance'): ('appearance', set_appearance),
     ('POST', '/api/open'): ('open', open_target),
+    ('POST', '/api/trackpad'): ('trackpad', trackpad),
+    ('POST', '/api/keyboard'): ('trackpad', keyboard),
     ('GET', '/api/data'): ('notes', get_data),
     ('POST', '/api/data'): ('notes', set_data),
 }

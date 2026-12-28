@@ -38,6 +38,7 @@ DEFAULT_PERMISSIONS = {
     'mail': True,
     'photos': True,
     'news': True,
+    'trackpad': True,
 }
 
 class Store:

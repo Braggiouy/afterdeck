@@ -503,6 +503,10 @@ input, textarea, select {
 .rem-add { min-height: 46px; color: #0a84ff; }
 .rem-add svg { width: 40px; }
 .rem-add input { color: #fff; }
+.trackpad { margin: 2px 0 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.08); }
+.trackpad-hint { max-width: 260px; padding: 12px; font-size: 13px; text-align: center; color: rgba(235, 235, 245, 0.4); }
+.trackpad-keys .btn { margin-left: 6px; padding: 0 10px; }
+.trackpad-input { min-height: 32px; padding: 0 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.1); font-size: 15px; }
 
 /* ---- Edit mode (home-screen jiggle) ---- */
 @-webkit-keyframes jiggle {
@@ -862,6 +866,8 @@ input, textarea, select {
 .light .tertiary, .light .ring-sub, .light .rem-check, .light .rem-del, .light .rem-item.done .rem-text,
 .light .notif-close { color: rgba(60, 60, 67, 0.3); }
 .light ::-webkit-input-placeholder { color: rgba(60, 60, 67, 0.3); }
+.light .trackpad, .light .trackpad-input { background: rgba(0, 0, 0, 0.06); }
+.light .trackpad-hint { color: rgba(60, 60, 67, 0.5); }
 .light input, .light textarea, .light .rem-add input, .light .cell input.plain-text { color: #000; }
 .light .btn, .light .dock-btn { background: rgba(0, 0, 0, 0.06); color: #000; }
 .light .btn.plain { background: none; color: #007aff; }
