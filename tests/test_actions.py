@@ -483,6 +483,29 @@ class WeatherCacheTest(unittest.TestCase):
                     weather.locate(lat, lon)
         get.assert_not_called()
 
+    def test_air_quality_is_named_by_its_band_and_optional(self):
+        place = {'name': 'X', 'lat': 1, 'lon': 2}
+        forecast = {'current': {'temperature_2m': 1, 'apparent_temperature': 1, 'weather_code': 0, 'wind_speed_10m': 1,
+                                'uv_index': 2.6},
+                    'daily': {'time': [], 'temperature_2m_max': [], 'temperature_2m_min': [], 'weather_code': []}}
+
+        def reply(url, params):
+            if url == weather.AIR_URL:
+                return {'current': {'us_aqi': 101}}
+            return forecast
+        with mock.patch.object(weather, '_get', side_effect=reply):
+            data = weather._forecast(place, 'c', air=True)
+            self.assertNotIn('air', weather._forecast(place, 'c'))
+        self.assertEqual(data['air'], {'index': 101, 'text': 'Unhealthy for some'})
+        self.assertEqual(data['current']['uv'], 2.6)
+
+        def offline(url, params):
+            if url == weather.AIR_URL:
+                raise OSError('down')
+            return forecast
+        with mock.patch.object(weather, '_get', side_effect=offline):
+            self.assertIsNone(weather._forecast(place, 'c', air=True)['air'])  # the forecast still shows
+
     def test_caches_keep_only_the_newest_places(self):
         reply = {'results': [{'name': 'X', 'latitude': 1, 'longitude': 2}]}
         with mock.patch.object(weather, '_get', return_value=reply):

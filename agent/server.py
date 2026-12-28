@@ -276,7 +276,7 @@ ROUTES = {
     ('GET', '/api/time'): (None, tz_time),
     ('GET', '/api/stats'): ('stats', lambda app, q, b: app.stats.get()),
     ('GET', '/api/weather'): ('weather', lambda app, q, b: weather.get_weather(
-        q.get('city') or 'London', 'f' if q.get('units') == 'f' else 'c', q.get('lat'), q.get('lon'))),
+        q.get('city') or 'London', 'f' if q.get('units') == 'f' else 'c', q.get('lat'), q.get('lon'), q.get('air') == '1')),
     ('GET', '/api/locate'): (None, lambda app, q, b: weather.locate(q.get('lat'), q.get('lon'))),
     ('GET', '/api/calendar'): ('calendar', lambda app, q, b: events.get_events(q.get('days') or 1)),
     ('GET', '/api/music'): ('music', lambda app, q, b: host.music.status()),

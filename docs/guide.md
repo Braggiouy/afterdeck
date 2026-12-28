@@ -21,7 +21,7 @@ configuration and the security details.
 | Widget | What it does |
 | --- | --- |
 | **Clock** | Digital or analog, any city or your current location, with up to two more cities shown small underneath |
-| **Weather** | Current conditions and a 3-day forecast from Open-Meteo (no API key) |
+| **Weather** | Current conditions and a 3-day forecast from Open-Meteo (no API key), with air quality and the UV index if you turn them on |
 | **Calendar** | Today's and upcoming events from every account in the Mac's Calendar |
 | **Next Meeting** | Countdown and **Join**, which opens the meeting link found in the event; it turns green two minutes before |
 | **System Stats** | CPU, memory, disk, battery and network |

@@ -30,7 +30,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 
 ## Widgets
 - [ ] Clock: local time; a second clock with `America/New_York` shows that time; 12 h mode shows AM/PM
-- [ ] Weather: city name, temperature and 3-day forecast; °F option works; glyphs are monochrome, not emoji
+- [ ] Weather: city name, temperature and 3-day forecast; °F option works; glyphs are monochrome, not emoji; *Show Air Quality and UV* adds an "Air: Good 28 · UV 3" line on a 2-row widget
 - [ ] System stats: values update every refresh interval; battery hidden on a desktop Mac
 - [ ] Running apps: list matches the Dock; Force quit asks first and then quits the app
 - [ ] Now Playing (Spotify and Apple Music): player logo, title, artist, album art (served by the agent); progress advances every half second; play/pause/prev/next; volume slider has rounded ends

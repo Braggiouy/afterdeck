@@ -55,6 +55,14 @@
     return LD.svg(parts, size);
   }
 
+  /** "Air: Good 28 · UV 3", leaving out what the service didn't give, and the UV after dark. */
+  function airText(d) {
+    var parts = [];
+    if (d.air) { parts.push(LD.t('Air: {text}', { text: LD.t(d.air.text) }) + ' ' + d.air.index); }
+    if (Math.round(d.current.uv) > 0) { parts.push(LD.t('UV {index}', { index: Math.round(d.current.uv) })); }
+    return parts.join(' \u00B7 ');
+  }
+
   function dayName(isoDate) {
     return LD.dayName(LD.parseDay(isoDate).getDay(), true);
   }
@@ -70,6 +78,7 @@
     settings: [
       { key: 'useLocation', label: 'Use Current Location', type: 'checkbox', 'default': false },
       { key: 'city', label: 'City', type: 'text', 'default': 'London' },
+      { key: 'air', label: 'Show Air Quality and UV', type: 'checkbox', 'default': false }, // on 2 rows or more
       { key: 'units', label: 'Units', type: 'select', 'default': 'c', options: [
         { value: 'c', label: '\u00B0C' }, { value: 'f', label: '\u00B0F' }
       ] }
@@ -85,6 +94,7 @@
       var icon = LD.el('div');
       var text = LD.el('div', 'wx-text ellipsis');
       var range = LD.el('div', 'wx-range');
+      var air = LD.el('div', 'wx-range ellipsis');
       var days = LD.el('div', 'row wx-days');
       if (s.useLocation) { place.appendChild(LD.icon('location', 13)); }
       place.appendChild(placeName);
@@ -98,6 +108,7 @@
       root.appendChild(LD.el('div', 'grow'));
       root.appendChild(text);
       root.appendChild(range);
+      if (s.air && ctx.size.h > 1) { root.appendChild(air); }
       if (ctx.size.h > 1) { root.appendChild(days); }
       ctx.el.appendChild(root);
       LD.onTap(ctx.el, ctx.openSettings);
@@ -112,6 +123,7 @@
         icon.appendChild(glyph(c.code, c.day, 40));
         text.textContent = LD.t(c.text); // one of the agent's fixed condition names
         range.textContent = LD.t('H:{max}\u00B0  L:{min}\u00B0', { max: Math.round(d.daily[0].max), min: Math.round(d.daily[0].min) });
+        air.textContent = airText(d);
         LD.clear(days);
         LD.each(d.daily.slice(1, 4), function (day) {
           var col = LD.el('div', 'grow wx-day');
@@ -125,7 +137,7 @@
       return {
         refresh: function (done) {
           function load(query) {
-            ctx.api('GET', '/api/weather?units=' + s.units + query, null, function (err, data) {
+            ctx.api('GET', '/api/weather?units=' + s.units + (s.air ? '&air=1' : '') + query, null, function (err, data) {
               if (err) { text.textContent = err; } else { show(data); }
               done();
             });
