@@ -51,6 +51,7 @@ configuration and the security details.
 | **Sky** | Sunrise, sunset and hours of daylight where the iPad is, the sun along its path, and tonight's moon phase (mirrored south of the equator). Worked out on the iPad: no account or key |
 | **World Clocks** | The time in up to four cities, with whether it's day there and how far ahead or behind your Mac they are |
 | **Mac Screen** | A live view of the Mac's main display, every few seconds while its page is showing and the iPad isn't dimmed |
+| **Headlines** | The latest headlines from any RSS or Atom feed (BBC News until you set one); tap one to open it on the Mac. Only public addresses are fetched |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |
 
 ## Pages
@@ -191,7 +192,7 @@ apps to change Focus. The first time you flip it, Afterdeck offers to create the
     "reminders": true, "notifications": true, "whatsapp": true, "shortcuts": true, "github": true, "clipboard": true,
     "video": true, "football": true, "appearance": true, "commands": true, "speedtest": true,
     "bluetooth": true, "backup": true, "screen": true,
-    "downloads": true, "drives": true, "mail": true, "photos": true
+    "downloads": true, "drives": true, "mail": true, "photos": true, "news": true
   },
   "photos_folder": "~/Pictures/Afterdeck",
   "commands": [{"name": "Disk", "run": "df -h /"}, {"name": "Containers", "run": "docker ps"}],

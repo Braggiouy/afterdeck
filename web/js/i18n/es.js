@@ -498,6 +498,11 @@ LD.addStrings('es', {
   'Type or paste here, or get the text copied on the Mac': 'Escribe o pega aquí, o trae el texto copiado en el Mac',
   // Unread Mail
   'Unread Mail': 'Correo sin leer',
+  'Headlines': 'Titulares',
+  'Feed Address': 'Dirección del feed',
+  'No headlines yet': 'Todavía no hay titulares',
+  'That address is not a news feed': 'Esa dirección no es un feed de noticias',
+  'Add a feed address in the widget settings': 'Añade la dirección de un feed en los ajustes del widget',
   'Mail isn\'t open on your Mac': 'Mail no está abierto en tu Mac',
   'No unread mail': 'No hay correo sin leer',
   'No subject': 'Sin asunto',
