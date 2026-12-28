@@ -78,6 +78,8 @@ LD.addStrings('es', {
   'General': 'General',
   'Language': 'Idioma',
   'Notification Banners': 'Avisos de notificaciones',
+  'Banner Sound': 'Sonido de avisos',
+  'Safari plays sounds only after a tap, so Banner Sound starts once you have touched the screen since the dashboard opened.': 'Safari solo reproduce sonidos después de un toque, así que el sonido de avisos empieza cuando hayas tocado la pantalla desde que se abrió el panel.',
   'About': 'Información',
   'Version': 'Versión',
   'Author': 'Autor',

@@ -70,7 +70,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Night dimming follows the Mac's clock: set the iPad to another time zone and the dimming doesn't change
 - [ ] At Night, Show set to Night Clock: during night hours (and with ☾) the iPad shows a large amber clock, the date and the next timed event, softer with a higher Strength; a tap brings the dashboard back for 5 minutes
 - [ ] A meeting reminder with a link shows **Tap to join**; tapping the banner or the card opens the meeting on the Mac
-- [ ] Notifications: `python3 -m agent --notify "Test"` shows a banner and a card; Clear empties the list
+- [ ] Notifications: `python3 -m agent --notify "Test"` shows a banner and a card; Clear empties the list; with *Banner Sound* on and the screen tapped once, the banner chimes
 - [ ] Reminders widget with Source = Apple Reminders: shows the list, adds, completes and deletes in Reminders on the Mac
 - [ ] Edit › Settings › Appearance: Light, Dark and Auto all readable; opening Pages or Settings in edit mode doesn't flicker
 - [ ] Mac controls: slider changes volume; Mute toggles; Lock locks the Mac; Screen off sleeps the display
