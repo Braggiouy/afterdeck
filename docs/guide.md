@@ -101,6 +101,10 @@ python3 -m agent --notify "Build finished" --body "All tests passed"
 curl -X POST -H "X-Token: <token>" -d '{"title": "Deploy done"}' https://My-Mac.local:8765/api/notify
 ```
 
+Tack it onto a long command to hear when it ends: `make build; python3 -m agent --notify "Build finished"`. Turn on
+*Edit › Settings › General › Banner Sound* for a chime with each banner. Safari plays sounds only after a tap, so the
+chime starts once you've touched the screen since the dashboard opened.
+
 Other apps' notifications aren't mirrored: macOS keeps them in a database only apps with Full Disk Access can read, and
 giving that to Python would let every Python script read your mail and messages.
 

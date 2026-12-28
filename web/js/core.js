@@ -866,6 +866,40 @@
     toastTimer = setTimeout(function () { toast.className = 'toast hidden'; }, 2400);
   };
 
+  // ---- Sound ----
+
+  // iOS plays Web Audio only once a tap has started it, so the first tap after the page loads opens the sound.
+  var audio = null;
+  function openSound() {
+    var Context = window.AudioContext || window.webkitAudioContext;
+    if (audio || !Context) { return; }
+    audio = new Context();
+    var silence = audio.createBufferSource();
+    silence.buffer = audio.createBuffer(1, 1, 22050);
+    silence.connect(audio.destination);
+    silence.start(0);
+  }
+  document.addEventListener('touchend', openSound, false);
+  document.addEventListener('click', openSound, false);
+
+  /** A soft two-note chime. Silent until the screen has been tapped once since the page loaded. */
+  LD.chime = function () {
+    if (!audio) { return; }
+    LD.each([[880, 0], [1318.5, 0.18]], function (note) {
+      var start = audio.currentTime + note[1];
+      var tone = audio.createOscillator();
+      var volume = audio.createGain();
+      tone.frequency.value = note[0];
+      volume.gain.setValueAtTime(0.0001, start);
+      volume.gain.exponentialRampToValueAtTime(0.3, start + 0.02);
+      volume.gain.exponentialRampToValueAtTime(0.0001, start + 1.2);
+      tone.connect(volume);
+      volume.connect(audio.destination);
+      tone.start(start);
+      tone.stop(start + 1.25);
+    });
+  };
+
   // ---- Widget registry (see docs/widgets.md) ----
 
   LD.widgets = {};
