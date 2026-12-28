@@ -14,12 +14,12 @@ Afterdeck is a web app for the iPad and a small agent for the Mac. The agent use
 to `pip install`, nothing to build, nothing to install on the iPad, and everything stays on your own network.
 
 <p align="center">
-  <img src=".github/assets/desk.jpg" width="85%" alt="The Desk page: clock, weather, Mac stats, Now Playing and a countdown to the next meeting" />
+  <img src=".github/assets/desk.jpg" width="85%" alt="The Desk page: a clock with two other cities, weather with air quality, Mac stats, Now Playing and the next meeting" />
 </p>
 
 <p align="center">
-  <img src=".github/assets/work.jpg" width="42%" alt="The Work page: calendar, meeting controls, notifications, reminders and WhatsApp favourites" />
-  <img src=".github/assets/control.jpg" width="42%" alt="The Control page: volume and power controls, Shortcuts, app launcher and running apps" />
+  <img src=".github/assets/work.jpg" width="42%" alt="The Work page: calendar, meeting controls, a focus timer, habits and headlines" />
+  <img src=".github/assets/control.jpg" width="42%" alt="The Control page: the iPad as the Mac's trackpad and keyboard, volume and power controls, and an app launcher" />
 </p>
 
 ## ✨ What it does
@@ -28,7 +28,9 @@ to `pip install`, nothing to build, nothing to install on the iPad, and everythi
   page show up by itself at a set time, such as Work at 9:00 on weekdays.
 - **Live**: music, volume, microphone, stats and notifications update the moment they change on the Mac.
 - **Meetings**: a countdown to your next meeting, **Join** in one tap, and one mute button for every app.
-- **Control the Mac**: volume, lock, sleep, keep awake, dark mode, apps, Shortcuts and your own commands.
+- **Control the Mac**: volume, lock, sleep, keep awake, dark mode, apps, Shortcuts and your own commands, or use the
+  iPad as its trackpad and keyboard.
+- **Your day**: a focus timer that turns on the Mac's Focus, daily habits with streaks, and headlines from any news feed.
 - **A calm screen when you're away**: a photo frame, a night clock, night dimming and pixel shift for an always-on iPad.
 - **Secure by default**: HTTPS, a token on every request, and a switch for each feature.
 - **Light**: about 26 MB of memory and 0.3% of one CPU core on the Mac. English and Spanish.
@@ -127,7 +129,7 @@ Xcode can no longer build for iOS 9, so a native app would leave out exactly the
 A web page is free, updates itself, and the Mac does the work anyway.
 
 **Does it need the internet?**
-Only for weather, location names, album art, site icons, football, speed tests and videos. Everything else stays between
+Only for weather, air quality, location names, album art, site icons, headlines, football, speed tests and videos. Everything else stays between
 the iPad and the Mac.
 
 **Can I add my own widget?**
