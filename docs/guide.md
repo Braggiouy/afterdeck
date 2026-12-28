@@ -278,6 +278,6 @@ What's different on a PC:
   So do **Quick Settings**, **Command**, **Internet Speed**, **Bluetooth Batteries**, **Time Machine**, **Mac Screen**,
   **Downloads**, **Drives**, **Unread Mail**, the **Photo Frame** and the **Trackpad**, which have no Windows version yet. **Sound Output**
   says it only works on a Mac for now. **Clipboard** works both ways, and the Night Clock, Countdowns, Sky, World Clocks,
-  the Clock's other cities, Headlines and pages by time of day work the same as on a Mac. The **Focus Timer** times
+  the Clock's other cities, Headlines, Habits and pages by time of day work the same as on a Mac. The **Focus Timer** times
   sessions and breaks, but can't turn on Do Not Disturb.
 - The one-line installer is for Macs; on a PC, run the agent from a clone as above.
