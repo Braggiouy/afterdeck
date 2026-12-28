@@ -50,6 +50,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
       (its certificate is Let's Encrypt, which iOS 9 can't verify, so it only plays through the Mac)
       the Live badge is red, turns grey with the time behind after seeking back, and tapping it returns to live
 - [ ] Focus Timer: Start counts down from 25:00 and turns the Mac's Focus on; at 0:00 it chimes (after a first tap), shows "1 today" and starts a green break; Stop ends it and turns Focus off; a reload keeps the time; the one-row size puts the button beside the ring
+- [ ] Habits: tapping a habit ticks it and the count goes up (e.g. 1/3); "Streak: 1" appears, and ticking it the next day makes it 2; tapping again unticks it; a reload keeps the ticks; tapping the title opens the settings
 - [ ] Trackpad: the first touch asks for Accessibility (the widget names the setting); once allowed, one finger moves the pointer smoothly, two scroll, a tap clicks, a quick second tap double-clicks, a two-finger tap right-clicks; dragging across it never changes page; typing appears on the Mac, Return and Delete work, and esc, tab and the arrows press those keys
 - [ ] Headlines: BBC News headlines with their times; another feed address (a blog, or GitHub releases ending in `.atom`) shows its own title and items; a normal web page says it is not a news feed; tapping a headline opens it on the Mac
 - [ ] GitHub: lists review requests and your open pull requests with a green, orange or red checks dot; tapping one opens it on the Mac
