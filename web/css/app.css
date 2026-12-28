@@ -503,6 +503,7 @@ input, textarea, select {
 .rem-add { min-height: 46px; color: #0a84ff; }
 .rem-add svg { width: 40px; }
 .rem-add input { color: #fff; }
+.habits .rem-title, .habits .rem-count, .habits .rem-check.done { color: #ff9f0a; }
 .trackpad { margin: 2px 0 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.08); }
 .trackpad-hint { max-width: 260px; padding: 12px; font-size: 13px; text-align: center; color: rgba(235, 235, 245, 0.4); }
 .trackpad-keys .btn { margin-left: 6px; padding: 0 10px; }

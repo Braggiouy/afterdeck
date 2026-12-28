@@ -53,6 +53,7 @@ configuration and the security details.
 | **World Clocks** | The time in up to four cities, with whether it's day there and how far ahead or behind your Mac they are |
 | **Mac Screen** | A live view of the Mac's main display, every few seconds while its page is showing and the iPad isn't dimmed |
 | **Focus Timer** | Pomodoro-style focus sessions (25 minutes, then a 5-minute break, both adjustable) with a chime at each end and a count of today's sessions. It turns on the Mac's Focus until the session ends (see [Notifications and Focus](#notifications-and-focus)); a reload keeps the session going |
+| **Habits** | The habits you want to keep, one per line in its settings (tap the title to change them). Tap one to tick it off for today and see how many days in a row you've kept it up; a habit not ticked yet today keeps its streak until midnight |
 | **Trackpad** | The iPad as the Mac's trackpad and keyboard: one finger moves the pointer, two scroll, a tap clicks (twice for a double click), a two-finger tap right-clicks; the text field types into whatever is in front on the Mac, with esc, tab and arrow keys beside it. Needs Accessibility |
 | **Headlines** | The latest headlines from any RSS or Atom feed (BBC News until you set one); tap one to open it on the Mac. Only public addresses are fetched |
 | **GitHub** | Your open pull requests and review requests with their checks status; tap one to open it on the Mac. Uses the [GitHub CLI](https://cli.github.com) and its sign-in (`gh auth login`) |

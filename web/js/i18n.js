@@ -45,9 +45,14 @@
     return new Date(+p[0], +p[1] - 1, +p[2]);
   };
 
+  /** Whole days from one 'YYYY-MM-DD' day to another: negative when `to` comes first. */
+  LD.daysBetween = function (from, to) {
+    return Math.round((LD.parseDay(to) - LD.parseDay(from)) / 86400000);
+  };
+
   /** "Today", "Tomorrow", "Yesterday" or the weekday, for a 'YYYY-MM-DD' day on the Mac's calendar. */
   LD.dayLabel = function (day, today) {
-    var diff = Math.round((LD.parseDay(day) - LD.parseDay(today)) / 86400000);
+    var diff = LD.daysBetween(today, day);
     if (diff === 0) { return LD.t('Today'); }
     if (diff === 1) { return LD.t('Tomorrow'); }
     if (diff === -1) { return LD.t('Yesterday'); }
@@ -57,7 +62,7 @@
   /** When something happened on the Mac's calendar: "Today 10:32", "Monday 10:32", or "December 3" over a week ago. */
   LD.dayTime = function (day, hhmm, today) {
     var date = LD.parseDay(day);
-    if ((LD.parseDay(today) - date) / 86400000 < 7) { return LD.dayLabel(day, today) + ' ' + LD.clockTime(hhmm); }
+    if (LD.daysBetween(day, today) < 7) { return LD.dayLabel(day, today) + ' ' + LD.clockTime(hhmm); }
     return LD.t('{month} {date}', { month: LD.monthName(date.getMonth()), date: date.getDate() });
   };
 

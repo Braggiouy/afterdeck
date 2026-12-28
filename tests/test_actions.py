@@ -320,13 +320,18 @@ class NotificationsTest(unittest.TestCase):
         from agent.notifications import Notifications
 
         centre = Notifications(Hub(), {'permissions': {'stats': False, 'calendar': False}}, None)
-        started = []
-        centre.watchers.append(lambda: started.append(1) or time.sleep(0.5))
-        before = time.time()
+        started, release, finished = [], threading.Event(), threading.Event()
+
+        def slow():
+            started.append(1)
+            release.wait(5)
+            finished.set()
+        centre.watchers.append(slow)
         centre.check()
         centre.check()  # while the first run is still going: not started again
-        self.assertLess(time.time() - before, 0.2)
-        time.sleep(0.1)
+        self.assertFalse(finished.is_set())  # check() returned while the watcher was still busy
+        release.set()
+        self.assertTrue(finished.wait(1))
         self.assertEqual(started, [1])
 
     def test_low_battery_alerts_once(self):
