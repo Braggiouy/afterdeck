@@ -9,6 +9,7 @@ GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search'
 REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse'
 IP_URL = 'https://ipwho.is/'
 FORECAST_URL = 'https://api.open-meteo.com/v1/forecast'
+AIR_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality'
 CACHE_SECONDS = 600
 MAX_CACHED = 64  # places and forecasts kept; anything typed into a city field adds one
 
@@ -22,6 +23,10 @@ WMO = {
     80: 'Showers', 81: 'Showers', 82: 'Heavy showers', 85: 'Snow showers', 86: 'Snow showers',
     95: 'Thunderstorm', 96: 'Thunderstorm, hail', 99: 'Thunderstorm, hail',
 }
+
+# US AQI bands: the highest index each name covers.
+AIR_BANDS = [(50, 'Good'), (100, 'Moderate'), (150, 'Unhealthy for some'), (200, 'Unhealthy'),
+             (300, 'Very unhealthy'), (float('inf'), 'Hazardous')]
 
 _places = Cache(float('inf'), MAX_CACHED)  # a place's name and coordinates don't change
 _cache = Cache(CACHE_SECONDS, MAX_CACHED)
@@ -69,17 +74,28 @@ def locate(lat=None, lon=None):
     return _places.get(key, load)
 
 
-def get_weather(city, units='c', lat=None, lon=None):
+def get_weather(city, units='c', lat=None, lon=None, air=False):
     here = lat not in (None, '') and lon not in (None, '')
-    key = (_coords(lat, lon) if here else city.strip().lower(), units)
-    return _cache.get(key, lambda: _forecast(locate(lat, lon) if here else geocode(city), units))
+    key = (_coords(lat, lon) if here else city.strip().lower(), units, air)
+    return _cache.get(key, lambda: _forecast(locate(lat, lon) if here else geocode(city), units, air))
 
 
-def _forecast(place, units):
+def _air(place):
+    """The US air quality index and its band's name, or None when the air quality service can't say."""
+    try:
+        index = _get(AIR_URL, {'latitude': place['lat'], 'longitude': place['lon'], 'current': 'us_aqi'})['current']['us_aqi']
+    except (OSError, ValueError, KeyError):
+        return None  # the forecast still shows
+    if index is None:
+        return None
+    return {'index': round(index), 'text': next(name for top, name in AIR_BANDS if index <= top)}
+
+
+def _forecast(place, units, air=False):
     params = {
         'latitude': place['lat'],
         'longitude': place['lon'],
-        'current': 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day',
+        'current': 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day,uv_index',
         'daily': 'weather_code,temperature_2m_max,temperature_2m_min',
         'timezone': 'auto',
         'forecast_days': 4,
@@ -99,6 +115,7 @@ def _forecast(place, units):
             'code': cur['weather_code'],
             'text': WMO.get(cur['weather_code'], ''),
             'day': bool(cur.get('is_day', 1)),
+            'uv': cur.get('uv_index'),
         },
         'daily': [
             {'date': d, 'max': hi, 'min': lo, 'code': c, 'text': WMO.get(c, '')}
@@ -106,4 +123,6 @@ def _forecast(place, units):
                                     daily['temperature_2m_min'], daily['weather_code'])
         ],
     }
+    if air:
+        data['air'] = _air(place)
     return data
