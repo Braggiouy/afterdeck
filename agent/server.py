@@ -30,6 +30,7 @@ MAX_DATA_KEYS = 200  # saved widget lists, so data.json can't grow without bound
 MAX_DATA_BYTES = 4 * 1024 * 1024  # all of them together: each save may be up to MAX_BODY
 REQUEST_TIMEOUT = 20  # seconds a connection may sit without sending, so idle sockets cannot pile up
 MAX_CONNECTIONS = 64
+MAX_FOCUS = 3 * 3600  # the longest Focus a timer may ask for, in seconds
 PING_SECONDS = 15  # the iPad reconnects when it hears nothing for a few of these
 MAX_PER_CLIENT = 12  # Safari opens at most 6 per host; the rest is headroom for a second device
 DATA_ID = re.compile(r'^[\w-]{1,64}$')
@@ -238,6 +239,11 @@ def set_mic(app, query, body):
 def notifications_change(app, query, body):
     if body.get('action') == 'focus':
         return app.notifications.set_focus(body.get('on'))
+    if body.get('action') == 'focus-until':
+        end = body.get('end')
+        if not isinstance(end, (int, float)) or not 0 < end - time.time() <= MAX_FOCUS:
+            raise ActionError('Focus can be set for up to 3 hours')
+        return {'focus': app.notifications.focus_until(end)}
     if body.get('action') == 'setup-focus':
         host.shortcuts.setup_focus(app.store.base_dir)
         return {'ok': True}

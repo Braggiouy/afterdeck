@@ -49,6 +49,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
       buttons and side switch control the sound. On a live stream (https://demo.unified-streaming.com/k8s/live/stable/live.isml/.m3u8)
       (its certificate is Let's Encrypt, which iOS 9 can't verify, so it only plays through the Mac)
       the Live badge is red, turns grey with the time behind after seeking back, and tapping it returns to live
+- [ ] Focus Timer: Start counts down from 25:00 and turns the Mac's Focus on; at 0:00 it chimes (after a first tap), shows "1 today" and starts a green break; Stop ends it and turns Focus off; a reload keeps the time; the one-row size puts the button beside the ring
 - [ ] Headlines: BBC News headlines with their times; another feed address (a blog, or GitHub releases ending in `.atom`) shows its own title and items; a normal web page says it is not a news feed; tapping a headline opens it on the Mac
 - [ ] GitHub: lists review requests and your open pull requests with a green, orange or red checks dot; tapping one opens it on the Mac
 - [ ] Next Meeting: counts down to the next event; Join works any time today (green two minutes before) and opens the link on the Mac,
