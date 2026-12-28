@@ -35,13 +35,13 @@ PC works too, in preview: see [On a Windows PC](#-on-a-windows-pc-preview).
 - **Secure by default**: HTTPS, a token on every request, and a switch for each feature.
 - **Light**: about 26 MB of memory and 0.3% of one CPU core on the Mac. English and Spanish.
 
-### 32 widgets
+### 35 widgets
 
 | | |
 | --- | --- |
-| **At a glance** | Clock, World Clocks, Weather, Sky, Calendar, Countdowns, System Stats, Photo Frame |
-| **Work** | Next Meeting, Meeting controls, Notifications, Reminders, Unread Mail, GitHub, WhatsApp |
-| **Control** | Mac Controls, Sound Output, Quick Settings, Launcher, Running Apps, Shortcuts, Command, Clipboard |
+| **At a glance** | Clock, World Clocks, Weather, Sky, Calendar, Countdowns, Headlines, System Stats, Photo Frame |
+| **Work** | Focus Timer, Next Meeting, Meeting controls, Notifications, Reminders, Unread Mail, GitHub, WhatsApp |
+| **Control** | Trackpad, Mac Controls, Sound Output, Quick Settings, Launcher, Running Apps, Shortcuts, Command, Clipboard |
 | **Your Mac** | Downloads, Drives, Time Machine, Bluetooth Batteries, Internet Speed, Mac Screen |
 | **Fun** | Now Playing (Spotify, Apple Music), Video (MP4 and live streams), Football (live scores) |
 

@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import __version__, actions, backup, bluetooth, commands, downloads, drives, events, football, github, host, mail, photos, speedtest, tls, video, weather
+from . import __version__, actions, backup, bluetooth, commands, downloads, drives, events, football, github, host, mail, news, photos, speedtest, tls, video, weather
 from . import icons
 from .icons import IconCache
 from .awake import Awake
@@ -30,6 +30,7 @@ MAX_DATA_KEYS = 200  # saved widget lists, so data.json can't grow without bound
 MAX_DATA_BYTES = 4 * 1024 * 1024  # all of them together: each save may be up to MAX_BODY
 REQUEST_TIMEOUT = 20  # seconds a connection may sit without sending, so idle sockets cannot pile up
 MAX_CONNECTIONS = 64
+MAX_FOCUS = 3 * 3600  # the longest Focus a timer may ask for, in seconds
 PING_SECONDS = 15  # the iPad reconnects when it hears nothing for a few of these
 MAX_PER_CLIENT = 12  # Safari opens at most 6 per host; the rest is headroom for a second device
 DATA_ID = re.compile(r'^[\w-]{1,64}$')
@@ -225,6 +226,25 @@ def set_output(app, query, body):
     return host.audio.outputs()
 
 
+def trackpad(app, query, body):
+    gestures = {'move': lambda: host.pointer.move(body.get('dx'), body.get('dy')),
+               'scroll': lambda: host.pointer.scroll(body.get('dx'), body.get('dy')),
+               'click': lambda: host.pointer.click(body.get('button', 'left'), body.get('count', 1))}
+    gesture = gestures.get(body.get('action'))
+    if not gesture:
+        raise ActionError('Unknown trackpad action')
+    gesture()
+    return {'ok': True}
+
+
+def keyboard(app, query, body):
+    if body.get('key'):
+        host.pointer.press(body['key'])
+    else:
+        host.pointer.type_text(body.get('text'))
+    return {'ok': True}
+
+
 def set_mic(app, query, body):
     """Mute the Mac's input, which silences every app, and press the meeting's own mute so it shows there too."""
     result = actions.set_mic(bool(body.get('muted')))
@@ -239,6 +259,11 @@ def set_mic(app, query, body):
 def notifications_change(app, query, body):
     if body.get('action') == 'focus':
         return app.notifications.set_focus(body.get('on'))
+    if body.get('action') == 'focus-until':
+        end = body.get('end')
+        if not isinstance(end, (int, float)) or not 0 < end - time.time() <= MAX_FOCUS:
+            raise ActionError('Focus can be set for up to 3 hours')
+        return {'focus': app.notifications.focus_until(end)}
     if body.get('action') == 'setup-focus':
         host.shortcuts.setup_focus(app.store.base_dir)
         return {'ok': True}
@@ -277,7 +302,7 @@ ROUTES = {
     ('GET', '/api/time'): (None, tz_time),
     ('GET', '/api/stats'): ('stats', lambda app, q, b: app.stats.get()),
     ('GET', '/api/weather'): ('weather', lambda app, q, b: weather.get_weather(
-        q.get('city') or 'London', 'f' if q.get('units') == 'f' else 'c', q.get('lat'), q.get('lon'))),
+        q.get('city') or 'London', 'f' if q.get('units') == 'f' else 'c', q.get('lat'), q.get('lon'), q.get('air') == '1')),
     ('GET', '/api/locate'): (None, lambda app, q, b: weather.locate(q.get('lat'), q.get('lon'))),
     ('GET', '/api/calendar'): ('calendar', lambda app, q, b: events.get_events(q.get('days') or 1)),
     ('GET', '/api/music'): ('music', lambda app, q, b: host.music.status()),
@@ -303,6 +328,7 @@ ROUTES = {
         b.get('title'), b.get('body'), b.get('app'))),
     ('POST', '/api/whatsapp'): ('whatsapp', lambda app, q, b: actions.open_whatsapp(b.get('phone')) or {'ok': True}),
     ('GET', '/api/github'): ('github', lambda app, q, b: github.get_pulls()),
+    ('GET', '/api/news'): ('news', lambda app, q, b: news.headlines(q.get('url'))),
     ('GET', '/api/shortcuts'): ('shortcuts', lambda app, q, b: {
         'shortcuts': actions.list_shortcuts(), 'folder': actions.SHORTCUTS_FOLDER}),
     ('POST', '/api/shortcuts/run'): ('shortcuts', lambda app, q, b: {'name': actions.run_shortcut(b.get('id'))}),
@@ -339,6 +365,8 @@ ROUTES = {
     ('GET', '/api/appearance'): ('appearance', lambda app, q, b: {'dark': host.system.dark_mode()}),
     ('POST', '/api/appearance'): ('appearance', set_appearance),
     ('POST', '/api/open'): ('open', open_target),
+    ('POST', '/api/trackpad'): ('trackpad', trackpad),
+    ('POST', '/api/keyboard'): ('trackpad', keyboard),
     ('GET', '/api/data'): ('notes', get_data),
     ('POST', '/api/data'): ('notes', set_data),
 }

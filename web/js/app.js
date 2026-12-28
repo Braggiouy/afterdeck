@@ -5,7 +5,7 @@
   var COLS = 6;
   var ROWS = 4;
   var WALLPAPERS = ['dusk', 'ocean', 'forest', 'graphite'];
-  var DEFAULT_SETTINGS = { nightStart: 22, nightEnd: 7, dimOpacity: 0.7, pixelShift: true, wallpaper: 'dusk', theme: 'dark', banners: true, idleDim: 0, idleScreen: 'dim', nightScreen: 'dim', language: 'en' };
+  var DEFAULT_SETTINGS = { nightStart: 22, nightEnd: 7, dimOpacity: 0.7, pixelShift: true, wallpaper: 'dusk', theme: 'dark', banners: true, bannerSound: false, idleDim: 0, idleScreen: 'dim', nightScreen: 'dim', language: 'en' };
   // Small orbit the whole UI moves along, one step every 2 minutes.
   var SHIFTS = [[0, 0], [2, 0], [2, 2], [0, 2], [-2, 2], [-2, 0], [-2, -2], [0, -2], [2, -2]];
   var TAP_SLOP = 10;
@@ -823,8 +823,10 @@
         form([
           { key: 'language', label: 'Language', type: 'select', options: LD.LANGUAGES },
           { key: 'hour24', label: '24-Hour Time', type: 'checkbox' },
-          { key: 'banners', label: 'Notification Banners', type: 'checkbox' }
+          { key: 'banners', label: 'Notification Banners', type: 'checkbox' },
+          { key: 'bannerSound', label: 'Banner Sound', type: 'checkbox' }
         ]),
+        LD.el('div', 'group-footer', LD.t('Safari plays sounds only after a tap, so Banner Sound starts once you have touched the screen since the dashboard opened.')),
         LD.el('div', 'group-label', LD.t('About')),
         group([
           cell(LD.t('Version'), LD.el('div', 'cell-value', about.version)),
@@ -884,6 +886,7 @@
       notifEl.className = '';
       clearTimeout(notifTimer);
       notifTimer = setTimeout(hideBanner, 6000);
+      if (layout.settings.bannerSound) { LD.chime(); }
     });
   }
 

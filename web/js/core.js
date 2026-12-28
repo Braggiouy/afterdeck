@@ -503,6 +503,9 @@
     chat: [fill('M12 3.5c-4.9 0-8.5 3.4-8.5 7.7 0 2.2 1 4.2 2.6 5.6l-.6 3.7 4-1.8c.8.2 1.6.3 2.5.3 4.9 0 8.5-3.4 8.5-7.8S16.9 3.5 12 3.5z')],
     sliders: [stroke('M4 7.5h16M4 16.5h16'), ['circle', { cx: 9, cy: 7.5, r: 2.8, fill: 'currentColor' }],
       ['circle', { cx: 15, cy: 16.5, r: 2.8, fill: 'currentColor' }]],
+    trackpad: [stroke('M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2zM4.5 15.5h15M12 15.5v4', 1.8)],
+    newspaper: [stroke('M5 4.5h11.5v14a1.5 1.5 0 0 0 1.5 1.5H6.5A1.5 1.5 0 0 1 5 18.5z', 2), stroke('M16.5 9H19v9.5a1.5 1.5 0 0 1-3 0', 2),
+      stroke('M8 8.5h5.5M8 12h5.5M8 15.5h3.5', 2)],
     pullRequest: [['circle', { cx: 6, cy: 5.5, r: 2.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }],
       ['circle', { cx: 6, cy: 18.5, r: 2.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }],
       ['circle', { cx: 18, cy: 18.5, r: 2.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }],
@@ -767,7 +770,7 @@
     return { el: el, get: function () { return value; } };
   };
 
-  /** Activity-style ring; set(percent, text). */
+  /** Activity-style ring; set(percent, text, subText), and relabel(label, color) to change what it stands for. */
   LD.ring = function (color, size, label) {
     var width = Math.max(6, Math.round(size / 9));
     var r = (size - width) / 2;
@@ -787,11 +790,17 @@
     value.style.fontSize = Math.round(size / 4.6) + 'px';
     ring.appendChild(svg);
     ring.appendChild(value);
+    var labelEl = LD.el('div', 'ring-label', label);
     cell.appendChild(ring);
-    cell.appendChild(LD.el('div', 'ring-label', label));
+    cell.appendChild(labelEl);
     cell.appendChild(sub);
     return {
       el: cell,
+      relabel: function (text, newColor) {
+        labelEl.textContent = text;
+        svg.firstChild.setAttribute('stroke', newColor);
+        svg.lastChild.setAttribute('stroke', newColor);
+      },
       set: function (percent, text, subText) {
         var p = typeof percent === 'number' ? Math.max(0, Math.min(100, percent)) : 0;
         svg.lastChild.setAttribute('stroke-dashoffset', circumference * (1 - p / 100));
@@ -889,6 +898,40 @@
     toast.className = 'toast';
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toast.className = 'toast hidden'; }, 2400);
+  };
+
+  // ---- Sound ----
+
+  // iOS plays Web Audio only once a tap has started it, so the first tap after the page loads opens the sound.
+  var audio = null;
+  function openSound() {
+    var Context = window.AudioContext || window.webkitAudioContext;
+    if (audio || !Context) { return; }
+    audio = new Context();
+    var silence = audio.createBufferSource();
+    silence.buffer = audio.createBuffer(1, 1, 22050);
+    silence.connect(audio.destination);
+    silence.start(0);
+  }
+  document.addEventListener('touchend', openSound, false);
+  document.addEventListener('click', openSound, false);
+
+  /** A soft two-note chime. Silent until the screen has been tapped once since the page loaded. */
+  LD.chime = function () {
+    if (!audio) { return; }
+    LD.each([[880, 0], [1318.5, 0.18]], function (note) {
+      var start = audio.currentTime + note[1];
+      var tone = audio.createOscillator();
+      var volume = audio.createGain();
+      tone.frequency.value = note[0];
+      volume.gain.setValueAtTime(0.0001, start);
+      volume.gain.exponentialRampToValueAtTime(0.3, start + 0.02);
+      volume.gain.exponentialRampToValueAtTime(0.0001, start + 1.2);
+      tone.connect(volume);
+      volume.connect(audio.destination);
+      tone.start(start);
+      tone.stop(start + 1.25);
+    });
   };
 
   // ---- Widget registry (see docs/widgets.md) ----

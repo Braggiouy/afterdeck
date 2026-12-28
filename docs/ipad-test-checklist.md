@@ -30,7 +30,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 
 ## Widgets
 - [ ] Clock: local time; a second clock with `America/New_York` shows that time; 12 h mode shows AM/PM
-- [ ] Weather: city name, temperature and 3-day forecast; °F option works; glyphs are monochrome, not emoji
+- [ ] Weather: city name, temperature and 3-day forecast; °F option works; glyphs are monochrome, not emoji; *Show Air Quality and UV* adds an "Air: Good 28 · UV 3" line on a 2-row widget
 - [ ] System stats: values update every refresh interval; battery hidden on a desktop Mac
 - [ ] Running apps: list matches the Dock; Force quit asks first and then quits the app
 - [ ] Now Playing (Spotify and Apple Music): player logo, title, artist, album art (served by the agent); progress advances every half second; play/pause/prev/next; volume slider has rounded ends
@@ -49,6 +49,9 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
       buttons and side switch control the sound. On a live stream (https://demo.unified-streaming.com/k8s/live/stable/live.isml/.m3u8)
       (its certificate is Let's Encrypt, which iOS 9 can't verify, so it only plays through the Mac)
       the Live badge is red, turns grey with the time behind after seeking back, and tapping it returns to live
+- [ ] Focus Timer: Start counts down from 25:00 and turns the Mac's Focus on; at 0:00 it chimes (after a first tap), shows "1 today" and starts a green break; Stop ends it and turns Focus off; a reload keeps the time; the one-row size puts the button beside the ring
+- [ ] Trackpad: the first touch asks for Accessibility (the widget names the setting); once allowed, one finger moves the pointer smoothly, two scroll, a tap clicks, a quick second tap double-clicks, a two-finger tap right-clicks; dragging across it never changes page; typing appears on the Mac, Return and Delete work, and esc, tab and the arrows press those keys
+- [ ] Headlines: BBC News headlines with their times; another feed address (a blog, or GitHub releases ending in `.atom`) shows its own title and items; a normal web page says it is not a news feed; tapping a headline opens it on the Mac
 - [ ] GitHub: lists review requests and your open pull requests with a green, orange or red checks dot; tapping one opens it on the Mac
 - [ ] Next Meeting: counts down to the next event; Join works any time today (green two minutes before) and opens the link on the Mac,
       turns Focus on (off again when the meeting ends) and pauses the music
@@ -70,7 +73,7 @@ Run `npm run check` first, then go through this list on the iPad with the agent 
 - [ ] Night dimming follows the Mac's clock: set the iPad to another time zone and the dimming doesn't change
 - [ ] At Night, Show set to Night Clock: during night hours (and with ☾) the iPad shows a large amber clock, the date and the next timed event, softer with a higher Strength; a tap brings the dashboard back for 5 minutes
 - [ ] A meeting reminder with a link shows **Tap to join**; tapping the banner or the card opens the meeting on the Mac
-- [ ] Notifications: `python3 -m agent --notify "Test"` shows a banner and a card; Clear empties the list
+- [ ] Notifications: `python3 -m agent --notify "Test"` shows a banner and a card; Clear empties the list; with *Banner Sound* on and the screen tapped once, the banner chimes
 - [ ] Reminders widget with Source = Apple Reminders: shows the list, adds, completes and deletes in Reminders on the Mac
 - [ ] Edit › Settings › Appearance: Light, Dark and Auto all readable; opening Pages or Settings in edit mode doesn't flicker
 - [ ] Mac controls: slider changes volume; Mute toggles; Lock locks the Mac; Screen off sleeps the display

@@ -7,8 +7,8 @@ import unittest
 from datetime import datetime, timezone
 from unittest import mock
 
-from agent import actions, awake, backup, bluetooth, commands, downloads, drives, mail, events, fetch, github, host, icons, photos, speedtest, weather
-from agent.errors import CommandError, NotFound
+from agent import actions, awake, backup, bluetooth, clock, commands, downloads, drives, mail, events, fetch, github, host, icons, news, photos, speedtest, weather
+from agent.errors import ActionError, CommandError, NotFound
 from agent.mac import apps, meetings, music, stats, system
 from agent.mac import mail as mac_mail
 from agent.live import Hub
@@ -483,6 +483,29 @@ class WeatherCacheTest(unittest.TestCase):
                     weather.locate(lat, lon)
         get.assert_not_called()
 
+    def test_air_quality_is_named_by_its_band_and_optional(self):
+        place = {'name': 'X', 'lat': 1, 'lon': 2}
+        forecast = {'current': {'temperature_2m': 1, 'apparent_temperature': 1, 'weather_code': 0, 'wind_speed_10m': 1,
+                                'uv_index': 2.6},
+                    'daily': {'time': [], 'temperature_2m_max': [], 'temperature_2m_min': [], 'weather_code': []}}
+
+        def reply(url, params):
+            if url == weather.AIR_URL:
+                return {'current': {'us_aqi': 101}}
+            return forecast
+        with mock.patch.object(weather, '_get', side_effect=reply):
+            data = weather._forecast(place, 'c', air=True)
+            self.assertNotIn('air', weather._forecast(place, 'c'))
+        self.assertEqual(data['air'], {'index': 101, 'text': 'Unhealthy for some'})
+        self.assertEqual(data['current']['uv'], 2.6)
+
+        def offline(url, params):
+            if url == weather.AIR_URL:
+                raise OSError('down')
+            return forecast
+        with mock.patch.object(weather, '_get', side_effect=offline):
+            self.assertIsNone(weather._forecast(place, 'c', air=True)['air'])  # the forecast still shows
+
     def test_caches_keep_only_the_newest_places(self):
         reply = {'results': [{'name': 'X', 'latitude': 1, 'longitude': 2}]}
         with mock.patch.object(weather, '_get', return_value=reply):
@@ -708,6 +731,48 @@ class TimeMachineTest(unittest.TestCase):
         self.assertRegex(last['time'], r'^\d\d:\d\d$')
 
 
+class NewsTest(unittest.TestCase):
+    def setUp(self):
+        news._cache.clear()
+
+    def test_reads_rss_headlines_with_their_links_and_times(self):
+        feed = b"""<?xml version="1.0"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
+            <title><![CDATA[Daily News]]></title><atom:link href="https://x.test/rss" rel="self"/>
+            <item><title>First</title><link>https://x.test/1</link><pubDate>Mon, 28 Dec 2026 14:05:00 GMT</pubDate></item>
+            <item><title>No date</title><link>https://x.test/2</link></item>
+            <item><description>No title, so left out</description></item>
+        </channel></rss>"""
+        with mock.patch.object(fetch, 'get_bytes', return_value=feed) as get:
+            data = news.headlines(' https://x.test/rss ')
+        self.assertEqual(get.call_args[1]['via'], fetch.PUBLIC)  # never the Mac or the local network
+        self.assertEqual(data['title'], 'Daily News')
+        self.assertEqual([i['title'] for i in data['items']], ['First', 'No date'])
+        first = data['items'][0]
+        self.assertEqual(first['link'], 'https://x.test/1')
+        when = datetime(2026, 12, 28, 14, 5, tzinfo=timezone.utc).timestamp()
+        self.assertEqual((first['day'], first['time']), (clock.day(when), clock.hhmm(when)))
+        self.assertIsNone(data['items'][1]['day'])
+
+    def test_reads_atom_entries_and_their_page_link(self):
+        feed = b"""<feed xmlns="http://www.w3.org/2005/Atom"><title>Releases</title>
+            <entry><title>v2</title><link rel="replies" href="https://x.test/c"/><link href="https://x.test/v2"/>
+            <updated>2026-12-15T10:00:00Z</updated></entry></feed>"""
+        with mock.patch.object(fetch, 'get_bytes', return_value=feed):
+            data = news.headlines('https://x.test/atom')
+        self.assertEqual(data['items'][0]['link'], 'https://x.test/v2')
+        self.assertIsNotNone(data['items'][0]['day'])
+
+    def test_a_page_that_is_not_a_feed_is_named_as_such(self):
+        for page in (b'<html><body>Hi</body></html>', b'not xml at all'):
+            news._cache.clear()
+            with mock.patch.object(fetch, 'get_bytes', return_value=page):
+                with self.assertRaises(ActionError) as caught:
+                    news.headlines('https://x.test/')
+            self.assertEqual(caught.exception.text, 'That address is not a news feed')
+        with self.assertRaises(ActionError):
+            news.headlines('  ')
+
+
 class DownloadsTest(unittest.TestCase):
     def setUp(self):
         import tempfile
@@ -865,6 +930,53 @@ class MailTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class PointerTest(unittest.TestCase):
+    """CoreGraphics only exists on a Mac, so its calls are replaced, and nothing reaches the real pointer."""
+
+    def setUp(self):
+        from agent.mac import pointer
+        self.pointer = pointer
+        self.cg = mock.MagicMock()
+        for name, value in (('_frameworks', lambda: (self.cg, mock.MagicMock(), mock.MagicMock())), ('_allowed', lambda: True),
+                            ('_location', lambda: pointer._Point(10, 10)), ('_screens', lambda: (0, 0, 99, 99))):
+            patcher = mock.patch.object(pointer, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_moves_stay_on_the_screens(self):
+        self.pointer.move(500, -500)
+        point = self.cg.CGEventCreateMouseEvent.call_args[0][2]
+        self.assertEqual((point.x, point.y), (99, 0))
+
+    def test_distances_and_clicks_are_checked(self):
+        for bad in (True, float('nan'), '5', None):
+            with self.assertRaises(ActionError):
+                self.pointer.move(bad, 0)
+        with self.assertRaises(ActionError):
+            self.pointer.click('middle')
+        with self.assertRaises(ActionError):
+            self.pointer.press('f13')
+        self.cg.CGEventCreateMouseEvent.assert_not_called()
+
+    def test_a_double_click_is_marked_as_the_second_click(self):
+        self.pointer.click('left', 2)
+        kinds = [c[0][1] for c in self.cg.CGEventCreateMouseEvent.call_args_list]
+        self.assertEqual(kinds, [self.pointer.LEFT_DOWN, self.pointer.LEFT_UP])
+        self.assertEqual({c[0][2] for c in self.cg.CGEventSetIntegerValueField.call_args_list}, {2})
+
+    def test_long_text_is_typed_in_pieces_without_splitting_a_character(self):
+        self.pointer.type_text('a' * 19 + '\U0001F44B' + 'b')
+        lengths = [c[0][1] for c in self.cg.CGEventKeyboardSetUnicodeString.call_args_list]
+        self.assertEqual(lengths, [19, 19, 3, 3])  # each piece goes down and up
+
+    def test_without_accessibility_it_says_where_to_allow_it(self):
+        with mock.patch.object(self.pointer, '_allowed', return_value=False):
+            with self.assertRaises(ActionError) as caught:
+                self.pointer.move(1, 1)
+        self.assertIn('Accessibility', str(caught.exception))
+        self.cg.CGEventPost.assert_not_called()
 
 
 class SoundOutputTest(unittest.TestCase):

@@ -155,6 +155,22 @@ class ServerTests(unittest.TestCase):
             self.config['permissions']['volume'] = False
             self.assertEqual(self.request('POST', '/api/sound/output', {'uid': 'BuiltIn'})[0], 403)
 
+    def test_trackpad_and_keyboard_reach_the_pointer_and_follow_their_permission(self):
+        with mock.patch.object(host.pointer, 'move') as move, mock.patch.object(host.pointer, 'click') as click, \
+                mock.patch.object(host.pointer, 'type_text') as type_text, mock.patch.object(host.pointer, 'press') as press:
+            self.assertEqual(self.request('POST', '/api/trackpad', {'action': 'move', 'dx': 5, 'dy': -3})[0], 200)
+            self.assertEqual(self.request('POST', '/api/trackpad', {'action': 'click', 'button': 'right'})[0], 200)
+            self.assertEqual(self.request('POST', '/api/trackpad', {'action': 'drag'})[0], 400)
+            self.assertEqual(self.request('POST', '/api/keyboard', {'text': 'hola'})[0], 200)
+            self.assertEqual(self.request('POST', '/api/keyboard', {'key': 'return'})[0], 200)
+            move.assert_called_once_with(5, -3)
+            click.assert_called_once_with('right', 1)
+            type_text.assert_called_once_with('hola')
+            press.assert_called_once_with('return')
+            self.config['permissions']['trackpad'] = False
+            self.assertEqual(self.request('POST', '/api/trackpad', {'action': 'move', 'dx': 1, 'dy': 1})[0], 403)
+            self.assertEqual(self.request('POST', '/api/keyboard', {'text': 'x'})[0], 403)
+
     def test_time_machine_follows_its_permission(self):
         state = {'configured': True, 'running': True, 'percent': 10, 'last': None}
         with mock.patch.object(host.system, 'backup_status', return_value=state):
@@ -328,6 +344,20 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(json.loads(body), {'title': 'Daily', 'focus': True, 'paused': True})
         shortcuts.assert_called_once_with(['shortcuts', 'run', 'Afterdeck Focus On'], timeout=20)
         music.assert_called_once_with('playpause')
+
+    def test_a_timer_turns_focus_on_until_its_end_and_no_longer_than_3_hours(self):
+        notifications = self.server.app.notifications
+        notifications.focus_ready = True
+        with mock.patch.object(host.shortcuts, 'run') as shortcuts:
+            for end in (time.time() + 4 * 3600, time.time() - 1, '9999999999', None):
+                status, _ = self.request('POST', '/api/notifications', {'action': 'focus-until', 'end': end})
+                self.assertEqual(status, 400)
+            shortcuts.assert_not_called()
+            end = time.time() + 25 * 60
+            status, body = self.request('POST', '/api/notifications', {'action': 'focus-until', 'end': end})
+            notifications._cancel_focus_off()
+        self.assertEqual((status, json.loads(body)), (200, {'focus': True}))
+        shortcuts.assert_called_once_with(['shortcuts', 'run', 'Afterdeck Focus On'], timeout=20)
 
     def test_idle_connections_are_closed(self):
         with mock.patch.object(server, 'REQUEST_TIMEOUT', 0.3):

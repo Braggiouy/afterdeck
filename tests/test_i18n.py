@@ -82,7 +82,7 @@ def privacy_panes():
     panes = set()
     for version in ('12.7', '15.1'):
         with mock.patch('platform.mac_ver', return_value=(version, '', '')):
-            panes.update(system.privacy_pane(section) for section in ('Calendars', 'Files and Folders'))
+            panes.update(system.privacy_pane(section) for section in ('Calendars', 'Files and Folders', 'Accessibility'))
     return panes
 
 
@@ -98,7 +98,7 @@ class SpanishTest(unittest.TestCase):
         self.assertIn("The Mac's clipboard is empty", agent_messages())
 
     def test_every_string_is_translated(self):
-        wanted = used_strings() | set(BY_VALUE) | set(weather.WMO.values()) | agent_messages() | privacy_panes()
+        wanted = used_strings() | set(BY_VALUE) | set(weather.WMO.values()) | {name for _, name in weather.AIR_BANDS} | agent_messages() | privacy_panes()
         missing = sorted(s for s in wanted - set(spanish()) - SAME if re.search('[A-Za-z]', s))
         self.assertEqual(missing, [], 'Add these to web/js/i18n/es.js')
 
