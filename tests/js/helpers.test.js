@@ -267,3 +267,14 @@ test("world clocks say how far each city's clock is from the Mac's", () => {
   LD.setLanguage('es');
   assert.strictEqual(LD.timeDifference(0), 'Misma hora');
 });
+
+test('a habit streak counts days in a row, still alive until today is over', () => {
+  const { LD } = load(['widgets/habits.js']);
+  assert.strictEqual(LD.habitStreak(['2026-12-28', '2026-12-27', '2026-12-26'], '2026-12-28'), 3);
+  assert.strictEqual(LD.habitStreak(['2026-12-27', '2026-12-26'], '2026-12-28'), 2); // not done yet today
+  assert.strictEqual(LD.habitStreak(['2026-12-26', '2026-12-25'], '2026-12-28'), 0); // missed yesterday
+  assert.strictEqual(LD.habitStreak(['2026-12-28', '2026-12-26'], '2026-12-28'), 1);
+  assert.strictEqual(LD.habitStreak(['2027-01-01', '2026-12-31'], '2027-01-01'), 2); // across a year
+  assert.strictEqual(LD.habitStreak([], '2026-12-28'), 0);
+  assert.strictEqual(LD.daysBetween('2026-12-28', '2026-12-25'), -3);
+});
